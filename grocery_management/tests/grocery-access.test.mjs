@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { canManageGrocery, changeAdminGrant, changeListGrant, matchingNamespace, memberStatus, resolveMembership, roleForList } from '../src/grocery-access.js';
+import { canManageGrocery, changeAdminGrant, changeListGrant, matchingNamespace, memberStatus, preserveRvAccess, resolveMembership, roleForList } from '../src/grocery-access.js';
 import { prepareExistingAdminGrants } from '../migration/prepare-admin-grants.mjs';
 
 const email = 'reader@example.test';
@@ -73,7 +73,7 @@ test('migration preview appoints only the two verified recipients and adds no im
   const other = 'other@example.test';
   const owner = 'owner@example.test';
   const memberRecords = new Map([[email, { email, role: 'member', access: 'view' }],
-    [other, { email: other, role: 'member' }], [owner, { email: owner, role: 'owner', authUid: 'owner-uid' }]]);
+    [other, { email: other, role: 'member', rvAccess: true }], [owner, { email: owner, role: 'owner', authUid: 'owner-uid' }]]);
   const preview = { listCollection, catalogCollection: 'grocery_product_catalog', recipientEmails: [email, other], memberRecords, ownerEmail: owner, ownerUid: 'owner-uid' };
   const grants = prepareExistingAdminGrants(preview);
   assert.deepEqual(grants.map(({ grant }) => grant.email), [email, other]);
@@ -82,6 +82,11 @@ test('migration preview appoints only the two verified recipients and adds no im
     assert.deepEqual(grant.lists, {});
   }
   assert.equal(roleForList(parse(grants[0].grant), 'list-future'), 'write');
+  assert.equal(Object.hasOwn(grants[0].grant, 'rvAccess'), false);
+  assert.equal(grants[1].grant.rvAccess, true);
+  assert.equal(resolveMembership(grants[1].grant, other, 'uid', listCollection, true).admin, true);
+  assert.equal(preserveRvAccess(grants[0].grant, { rvAccess: false }).rvAccess, false);
+  assert.equal(parse({ ...grants[0].grant, rvAccess: 'true' }), null);
   assert.equal(grants[0].before.access, 'view');
   assert.equal(memberRecords.get(email).role, 'member');
   assert.equal(memberRecords.get(owner).role, 'owner');

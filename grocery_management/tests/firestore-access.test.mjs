@@ -191,6 +191,47 @@ for (const [variant, filename] of [['shared', 'firestore.sharing-v2.rules.exampl
       await assertFails(record(admin, `${directory}/list-admin-test`));
     });
 
+    if (variant === 'shared') await t.test('RV stays independent: owner-only boolean, preserved on Grocery updates, no bypass from the fallback', async () => {
+      const trip = 'rv_trip_checklists/fixture-trip';
+      const malformed = 'rv_trip_checklists/Fixture_trip';
+      const guestEmail = 'rv-guest@example.test';
+      const guest = identity(guestEmail);
+      const groceryAdmin = identity(priorEmail);
+      const priorRole = { ...some(priorEmail, {}), role: 'admin' };
+      const grant = some(guestEmail, { 'list-produce': 'view' });
+      const checklist = { checklist: { example: true } };
+      const stranger = env.unauthenticatedContext().firestore();
+      await assertSucceeds(save(owner, trip, checklist));
+      await assertFails(record(stranger, trip));
+      await assertFails(save(stranger, trip, checklist));
+      await assertFails(query(owner, 'rv_trip_checklists'));
+      await assertFails(save(owner, malformed, checklist));
+      await assertFails(save(owner, trip, { checklist: { example: 'bad' } }));
+      await assertFails(record(groceryAdmin, trip));
+      await assertFails(save(groceryAdmin, member('bad-rv@example.test'), { ...some('bad-rv@example.test', {}), rvAccess: true }));
+      await assertSucceeds(save(owner, member(guestEmail), grant));
+      await assertFails(updateDoc(doc(groceryAdmin, member(guestEmail)), { rvAccess: true }));
+      await assertSucceeds(updateDoc(doc(owner, member(guestEmail)), { rvAccess: true }));
+      await assertSucceeds(save(groceryAdmin, member(guestEmail), { ...grant, role: 'admin', rvAccess: true }));
+      await assertFails(save(groceryAdmin, member(guestEmail), { ...grant, role: 'admin' }));
+      await assertFails(save(groceryAdmin, member(guestEmail), { ...grant, rvAccess: false }));
+      await assertSucceeds(record(guest, trip));
+      await assertSucceeds(save(guest, trip, checklist));
+      await assertFails(updateDoc(doc(guest, member(priorEmail)), { rvAccess: true }));
+      await assertFails(updateDoc(doc(owner, member(priorEmail)), { rvAccess: 'true' }));
+      await assertFails(updateDoc(doc(owner, member(priorEmail)), { rvAccess: true, authUid: 'incorrect' }));
+      await assertSucceeds(updateDoc(doc(owner, member(priorEmail)), { rvAccess: true }));
+      await assertSucceeds(record(groceryAdmin, trip));
+      await env.withSecurityRulesDisabled(async context => deleteDoc(doc(context.firestore(), policy)));
+      await assertSucceeds(record(groceryAdmin, trip));
+      await assertFails(save(groceryAdmin, item));
+      await env.withSecurityRulesDisabled(async context => save(context.firestore(), policy, { version: 2 }));
+      await assertSucceeds(updateDoc(doc(owner, member(priorEmail)), { rvAccess: false }));
+      await assertFails(record(groceryAdmin, trip));
+      await assertSucceeds(save(groceryAdmin, item));
+      assert.deepEqual((await assertSucceeds(record(groceryAdmin, member(priorEmail)))).data(), { ...priorRole, rvAccess: false });
+    });
+
     await t.test('previous restrictive policy cannot grant a converted v2 record broad access', async () => {
       const previous = await readFile(new URL(variant === 'shared' ? 'firestore.rules.example' : 'firestore.new-family.rules.txt', projectDir), 'utf8');
       await fetch(`http://${host}:${port}/emulator/v1/projects/${projectId}:securityRules`, {
