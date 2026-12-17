@@ -63,7 +63,7 @@ if(typeof document!=='undefined') {
   next.addEventListener('click',()=>{if(step<cards.length-1&&(step!==0||config)){step++;render(true);}});
   $('studioHost').textContent=location.hostname;
   for(const button of document.querySelectorAll('[data-copy-rules]')) {
-    const files={bootstrap:'./firestore.new-family-bootstrap.rules.txt',final:'./firestore.new-family.rules.txt'};
+    const files={bootstrap:'./firestore.new-family-bootstrap.rules.txt',final:'./firestore.new-family-sharing-v2.rules.txt'};
     button.hidden=false;
     button.addEventListener('click',async()=>{
       const feedback=button.nextElementSibling;

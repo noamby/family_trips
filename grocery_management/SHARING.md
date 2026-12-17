@@ -1,0 +1,36 @@
+# Grocery sharing contract (web and future native client)
+
+The web app and future native client use the same Firebase project, auth, list paths and grants. This branch prepares the change locally; it has not changed production rules or member records.
+
+## Access model
+
+Sign in with Google and require a verified email. The document ID under `grocery_access_members` is that email, trimmed and lowercase. The owner record stays `role: "owner"` with a matching `authUid`. Only a Firebase administrator can create or change it. The owner and delegated admins manage sharing, create lists and can read and edit the global product catalog. Ordinary recipients cannot query the roster or the list directory.
+
+A recipient record uses only explicit list IDs (illustrative email):
+
+```json
+{"email":"friend@example.test","role":"shared","grantVersion":2,"listCollection":"grocery_shopping_list","lists":{"supermarket":"view","list-produce":"write"}}
+```
+
+An admin record has the same fields, with `role: "admin"`. It confers management authority and edit access to every list in its Grocery namespace, including future lists, independent of the stored `lists` map. The map holds the explicit grants that survive demotion. An admin has no access to another namespace through this record. An admin can appoint or demote other admins and cannot change or remove the original owner's record. No client can delete any recipient record or mutate the policy marker.
+
+- **Manage admins** is separate in Settings and available only to the owner and admins while the server policy is active. Promotion and demotion require confirmation. Settings does not manage ordinary sharing. Admin rows in the per-list roster are labeled and have no list-level controls. Admins query membership with a filter for the connected `listCollection`; they never use an unfiltered roster query.
+- Missing key means no access. `view` can read and copy the list but cannot modify it. `write` can also add, edit, check and remove its items. No ordinary list grant automatically covers a new list. An ordinary account is an editor if any entry is `write`, otherwise a viewer. This derived classification adds no permissions: `lists: {}` is a viewer record with no access to any list.
+- The people icon beside the current list title is the only entry point for ordinary sharing. The dialog has one heading, "ניהול גישה ל־<list name>". Each save changes one list and preserves the person's other grants. For an existing grant, the eye shows the fixed view baseline, the pencil toggles editing and the red X revokes access to this list. X does not delete the recipient document. The owner can re-grant access using the add row, where the checkmark saves, clears the input and returns the draft role to view. A guest sees only the eye or pencil for the current list. A setup link contains connection information and confers no access; copying plain-text items is a separate action.
+- The default key `supermarket` maps directly to `<listCollection>/{itemId}`. Other list documents are `grocery_list_groups/<listCollection>/lists/{listId}` and their items are in the `items` subcollection. An ordinary recipient reads their own grant and only the document and items of each explicitly granted list. Firestore rules enforce every request. The list map is limited to 100 entries.
+- Supported namespace pairs: `grocery_shopping_list` / `grocery_product_catalog`, and `supermarket_grocery_v1_shopping_list` / `supermarket_grocery_v1_catalog` for the shared-project template. A record belongs to one pair. Do not overwrite records for another namespace.
+- The administrator-managed `grocery_access_members/grocery-policy-v2` document is `{ "version": 2 }`, using a numeric field. A client must receive that marker and its own grant from the server before using recipient grants; shared content and queued writes must not survive loss of validation, revocation or downgrade. Drop affected subscriptions, screen state, pending writes and shared cache accordingly. Private local data is separate.
+- The old `role: "member"` record and draft broader record shapes are not valid grants under the new rules. The distinct `shared` role avoids legacy rules turning explicit grants into broad access; an older client may only show a denied state until upgraded.
+
+## Release gate for an existing project
+
+1. Confirm the exact Firebase project, active rules, namespace, protected owner email and UID, and exact membership record IDs for both people the owner approved as admins. Neither may be the owner record. If identity, authority or namespace does not match, stop before applying anything. `migration/prepare-admin-grants.mjs` builds a preview from verified inputs only; it has no live reads or writes.
+2. Test the reviewed policy and exact migration sequence in staging. Back up current rules and records via approved tooling and verify that existing clients can upgrade. The shared-project rules file is a review template, not a drop-in replacement for unreviewed rules; overlapping Firestore matches are OR-ed. A broader existing match must not be allowed to cover any Grocery path. The dedicated-project template denies unrelated paths.
+3. After separate production approval, recheck the exact two legacy records and their versions. Publish the reviewed rules, verify the owner still has access and that obsolete grants are denied, then atomically replace only the two verified legacy records with namespace-bound `admin` records and activate the numeric marker using an administrator batch with write preconditions. Leave the owner record unchanged. Use `lists: {}` for the converted legacy accounts: they gain access through their approved admin role, not separate editor grants. If demoted later, their current explicit grants are the only remaining access. During policy propagation or the gap before activation, recipients may temporarily lose access. Never enable the marker to work around failed enforcement.
+4. Verify both admins can edit existing and future lists, create lists, manage sharing and edit the catalog in their namespace. Verify an ordinary recipient cannot read a new unshared list, and verify both admins cannot change or remove the owner record or access another namespace through these grants. Test promotion and demotion in staging. Leave any mismatched record untouched and report it. Disabling the marker suspends non-owner access without restoring legacy authority. Prefer a restrictive forward fix; never restore broad access as a rollback without separate owner approval.
+
+## Local verification
+
+- Node 22+ with `playwright`, `firebase@10` and `@firebase/rules-unit-testing@3`. Install dependencies without changing the repo, for example `npm install --prefix grocery_management/tests --no-save --package-lock=false playwright firebase@10 @firebase/rules-unit-testing@3`. Use Playwright Chromium or point `CHROME_BIN` to a local Chrome.
+- `node --test grocery_management/tests/*.test.mjs` runs app and model tests. Browser tests route Firebase calls to fixtures.
+- With a Firestore Emulator bound to loopback, set `FIRESTORE_EMULATOR_HOST=127.0.0.1:8185` (or the chosen port) and run the same command to include both rule templates. Rules tests use synthetic `demo-grocery-*` projects only. No Firebase deploy or live credentials are needed.

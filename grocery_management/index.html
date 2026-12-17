@@ -65,11 +65,11 @@
           </svg>
           <span class="settings-row-label"><span id="googleAuthLabel" class="settings-row-title">התחברות עם Google</span><span id="googleAuthCaption" class="settings-row-caption"></span></span>
         </button>
-        <button id="openGroceryInviteBtn" type="button" class="settings-row hidden" aria-haspopup="dialog" aria-controls="groceryInviteDialog">
+        <button id="openGroceryAdminsBtn" type="button" class="settings-row hidden" aria-haspopup="dialog" aria-controls="groceryAdminsDialog">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="9" cy="7.5" r="3"/><path d="M3 20v-1a6 6 0 0 1 10-4.5M18 10v8m-4-4h8"/>
+            <path d="m12 22 1.5-.8A12 12 0 0 0 20 11V6l-8-4-8 4v5a12 12 0 0 0 6.5 10.2L12 22Z"/><path d="m9 12 2 2 4-4"/>
           </svg>
-          <span class="settings-row-label"><span class="settings-row-title">שיתוף גישה לקניות</span><span class="settings-row-caption">הוספת כתובת Google מורשית</span></span>
+          <span class="settings-row-label"><span class="settings-row-title">ניהול מנהלים</span><span class="settings-row-caption">מינוי והסרת הרשאת מנהל</span></span>
         </button>
         <button id="openFirebaseConfigBtn" type="button" class="settings-row" aria-haspopup="dialog" aria-controls="firebaseSetupModal">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -143,6 +143,13 @@
     >
       <div class="section-header-bar">
         <div class="section-title-group">
+          <button id="manageShoppingAccessBtn" type="button" class="header-pill-btn shopping-access-trigger hidden" aria-haspopup="dialog" aria-controls="groceryInviteDialog" aria-label="ניהול גישה לרשימה" title="ניהול גישה לרשימה">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m1-15a3 3 0 0 1 0 6m2 3a4 4 0 0 1 3 4v2"/></svg>
+          </button>
+          <span id="shoppingGuestRole" role="img" class="shopping-guest-role hidden">
+            <svg class="shopping-guest-eye" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-6 10-6 10 6 10 6-3 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+            <svg class="shopping-guest-pencil" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 16-1 5 5-1L21 7l-4-4L4 16Zm11-11 4 4"/></svg>
+          </span>
           <bdi id="activeShoppingListTitle" class="section-label">הקנייה הנוכחית</bdi>
           <span id="shoppingCountBadge" class="badge-emerald tabular-nums">0 לקנייה</span>
         </div>
@@ -170,7 +177,8 @@
             <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
             <path d="m8.6 13.5 6.8 4"/><path d="m15.4 6.5-6.8 4"/>
           </svg>
-          <span>שיתוף</span>
+          <svg class="shopping-clipboard-v2 hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+          <span class="copy-shopping-label">שיתוף</span>
         </button>
       </div>
 
@@ -581,27 +589,53 @@
   </dialog>
 
   <dialog id="groceryInviteDialog" closedby="any" aria-labelledby="groceryInviteTitle" class="app-dialog card-dialog">
-    <div class="dialog-body">
+    <div class="dialog-body grocery-invite-layout">
       <div class="sheet-header">
-        <h2 id="groceryInviteTitle" class="sheet-title">שיתוף גישה לקניות</h2>
-        <button id="closeGroceryInviteBtn" type="button" class="close-x-btn" aria-label="סגור שיתוף גישה">✕</button>
+        <h2 id="groceryInviteTitle" class="sheet-title">ניהול גישה</h2>
+        <button id="closeGroceryInviteBtn" type="button" autofocus class="close-x-btn" aria-label="סגור שיתוף גישה">✕</button>
       </div>
-      <p class="sharing-scope-note">הגישה כוללת צפייה ועריכה בכל רשימות הקניות ובקטלוג.</p>
-      <form id="groceryInviteForm" class="form-stack">
-        <div class="field-group">
-          <label for="groceryInviteEmail" class="field-label">כתובת חשבון Google</label>
-          <input id="groceryInviteEmail" type="email" dir="ltr" maxlength="254" autocomplete="off" required autofocus class="text-input">
-        </div>
-        <fieldset id="groceryInviteAccessGroup" class="field-group grocery-invite-access" aria-describedby="groceryInviteAccessNote">
-          <legend class="field-label">הרשאה לשימוש עתידי</legend>
-          <label class="invite-access-option"><input type="radio" name="groceryInviteAccess" value="write" required> צפייה ועריכה</label>
-          <label class="invite-access-option"><input type="radio" name="groceryInviteAccess" value="view"> צפייה בלבד</label>
-          <p id="groceryInviteAccessNote" class="invite-access-note">הבחירה נשמרת במסד הנתונים בלבד ולא נכללת בקישור. כרגע כל החברים עדיין יכולים לצפות ולערוך.</p>
-        </fieldset>
-        <button id="groceryInviteSubmitBtn" type="submit" class="btn-submit-emerald">הוספת כתובת מורשית</button>
+      <div class="grocery-invite-scroll">
+        <div id="groceryInviteRoster" class="grocery-invite-roster"></div>
+        <form id="groceryInviteForm" class="form-stack">
+          <div class="field-group">
+            <label for="groceryInviteEmail" class="field-label">כתובת חשבון Google לשיתוף</label>
+            <div class="grocery-invite-add-row" aria-describedby="groceryInviteAccessNote">
+              <input id="groceryInviteEmail" type="email" dir="ltr" maxlength="254" autocomplete="off" required class="text-input">
+              <div class="grocery-invite-recipient-icons" role="group" aria-label="רמת גישה לאדם חדש">
+                <span id="groceryInviteBaseline" role="img"></span>
+                <button id="groceryInvitePencil" type="button"></button>
+                <button id="groceryInviteSubmitBtn" type="submit"></button>
+              </div>
+            </div>
+            <p id="groceryInviteAccessNote" class="invite-access-note">צפייה כלולה תמיד. העיפרון מוסיף אפשרות לערוך.</p>
+          </div>
+        </form>
+      </div>
+      <div class="grocery-invite-actions">
         <p id="groceryInviteStatus" class="shopping-list-status" role="status"></p>
         <button id="groceryInviteCopyBtn" type="button" class="btn-dialog-neutral hidden">העתקת קישור להגדרה</button>
-      </form>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="groceryAdminsDialog" closedby="any" aria-labelledby="groceryAdminsTitle" class="app-dialog card-dialog">
+    <div class="dialog-body grocery-invite-layout">
+      <div class="sheet-header">
+        <h2 id="groceryAdminsTitle" class="sheet-title">ניהול מנהלים</h2>
+        <button id="closeGroceryAdminsBtn" type="button" autofocus class="close-x-btn" aria-label="סגור ניהול מנהלים">✕</button>
+      </div>
+      <div class="grocery-invite-scroll">
+        <p class="invite-access-note">מנהלים יכולים לערוך וליצור רשימות, לנהל את הקטלוג ולנהל שיתוף. אי אפשר להסיר או לשנות את הרשאת הבעלים.</p>
+        <div id="groceryAdminsRoster" class="grocery-invite-roster"></div>
+        <form id="groceryAdminsForm" class="form-stack">
+          <label for="groceryAdminEmail" class="field-label">כתובת חשבון Google למינוי כמנהל</label>
+          <div class="grocery-invite-add-row">
+            <input id="groceryAdminEmail" type="email" dir="ltr" maxlength="254" autocomplete="off" required class="text-input">
+            <button id="groceryAdminSave" type="submit"></button>
+          </div>
+        </form>
+      </div>
+      <div class="grocery-invite-actions"><p id="groceryAdminsStatus" class="shopping-list-status" role="status"></p></div>
     </div>
   </dialog>
 
@@ -639,6 +673,7 @@
   <script type="module">
     import { createFirebaseClient } from "../shared/firebase-client.js";
     import { buildShoppingListShareText } from "./src/shopping-share.js";
+    import { POLICY_DOCUMENT, DEFAULT_LIST_ID, matchingNamespace, resolveMembership, roleForList, memberStatus, canManageGrocery, changeAdminGrant, changeListGrant } from "./src/grocery-access.js";
     import { stepQuantityValue } from "./src/shopping-quantity.js";
     import { parseCatalogImport, prepareCatalogImportRecords, planCatalogImportWrites } from "./src/catalog-import.js";
     import { cleanDisplayText, normalizeProductName } from "./src/grocery-text.js";
@@ -654,6 +689,8 @@
       getFirestore,
       collection,
       doc,
+      query,
+      where,
       setDoc,
       updateDoc,
       deleteDoc,
@@ -674,7 +711,6 @@
     const DEFAULT_SHOPPING_COLLECTION = "grocery_shopping_list";
     const DEFAULT_CATALOG_COLLECTION = "grocery_product_catalog";
     const SHARED_SHOPPING_TABS_ENABLED = true;
-    const DEFAULT_LIST_ID = "supermarket";
     const DEFAULT_LIST_LABEL = "סופר";
     const LIST_GROUPS_COLLECTION = "grocery_list_groups";
     const MAX_LIST_NAME = 30;
@@ -712,10 +748,22 @@
       authBusy: false,
       unsubAuth: null,
       unsubscribeMembership: null,
+      unsubscribePolicy: null,
+      selectedDirectoryUnsubs: [],
+      unsubscribeRoster: null,
+      rosterReady: false,
+      roster: new Map(),
+      grant: null,
+      policyReady: false,
       accessState: "checking",
       canInvite: false,
       inviteReady: false,
+      inviteListId: null,
+      inviteNewAccess: "view",
+      recentlySharedEmail: null,
       inviteDialogRevision: 0,
+      adminsDialogRevision: 0,
+      adminsBusy: false,
       configGeneration: 0,
       shoppingCollectionName: DEFAULT_SHOPPING_COLLECTION,
       catalogCollectionName: DEFAULT_CATALOG_COLLECTION,
@@ -769,6 +817,8 @@
       shoppingListPanel: document.getElementById("shoppingListPanel"),
       activeShoppingListStatus: document.getElementById("activeShoppingListStatus"),
       shoppingListsNotice: document.getElementById("shoppingListsNotice"),
+      shoppingGuestRole: document.getElementById("shoppingGuestRole"),
+      manageShoppingAccessBtn: document.getElementById("manageShoppingAccessBtn"),
       retryShoppingListsBtn: document.getElementById("retryShoppingListsBtn"),
       newShoppingListBtn: document.getElementById("newShoppingListBtn"),
       newShoppingListDialog: document.getElementById("newShoppingListDialog"),
@@ -851,15 +901,25 @@
       googleAuthBtn: document.getElementById("googleAuthBtn"),
       googleAuthLabel: document.getElementById("googleAuthLabel"),
       googleAuthCaption: document.getElementById("googleAuthCaption"),
-      openGroceryInviteBtn: document.getElementById("openGroceryInviteBtn"),
       groceryInviteDialog: document.getElementById("groceryInviteDialog"),
       closeGroceryInviteBtn: document.getElementById("closeGroceryInviteBtn"),
       groceryInviteForm: document.getElementById("groceryInviteForm"),
       groceryInviteEmail: document.getElementById("groceryInviteEmail"),
-      groceryInviteAccessGroup: document.getElementById("groceryInviteAccessGroup"),
+      groceryInviteBaseline: document.getElementById("groceryInviteBaseline"),
+      groceryInvitePencil: document.getElementById("groceryInvitePencil"),
+      groceryInviteTitle: document.getElementById("groceryInviteTitle"),
+      groceryInviteRoster: document.getElementById("groceryInviteRoster"),
       groceryInviteStatus: document.getElementById("groceryInviteStatus"),
       groceryInviteSubmitBtn: document.getElementById("groceryInviteSubmitBtn"),
       groceryInviteCopyBtn: document.getElementById("groceryInviteCopyBtn"),
+      openGroceryAdminsBtn: document.getElementById("openGroceryAdminsBtn"),
+      closeGroceryAdminsBtn: document.getElementById("closeGroceryAdminsBtn"),
+      groceryAdminsDialog: document.getElementById("groceryAdminsDialog"),
+      groceryAdminsRoster: document.getElementById("groceryAdminsRoster"),
+      groceryAdminsForm: document.getElementById("groceryAdminsForm"),
+      groceryAdminEmail: document.getElementById("groceryAdminEmail"),
+      groceryAdminSave: document.getElementById("groceryAdminSave"),
+      groceryAdminsStatus: document.getElementById("groceryAdminsStatus"),
       saveFirebaseSetupBtn: document.getElementById("saveFirebaseSetupBtn"),
 
       bulkImportModal: document.getElementById("bulkImportModal"),
@@ -985,8 +1045,7 @@
     }
 
     async function executeFirestoreWrite(writePromiseFactory) {
-      if (!state.db || !state.dbReady || state.authStage !== "signed-in" || state.accessState !== "allowed" || state.authBusy ||
-          !state.lists.get(DEFAULT_LIST_ID)?.ready || state.catalogSyncState !== "ready") {
+      if (!state.db || !state.dbReady || state.authStage !== "signed-in" || state.accessState !== "allowed" || state.authBusy) {
         throw new Error("אין חיבור מאומת לרשימת הקניות. בדוק התחברות וסנכרון בתפריט.");
       }
       if (typeof navigator !== "undefined" && navigator.onLine === false) {
@@ -1160,10 +1219,14 @@
       return state.lists.get(state.activeListId)?.name ?? DEFAULT_LIST_LABEL;
     }
 
-    function captureShoppingTarget() {
+    const canReadCatalog = () => canManageGrocery(state.grant);
+    const canWriteCatalog = canReadCatalog;
+    const canEditList = (id = state.activeListId) => roleForList(state.grant, id) === "write";
+
+    function captureShoppingTarget(writing = true) {
       const id = state.activeListId;
       const list = state.lists.get(id);
-      if (!state.db || !state.dbReady || !list?.ready || list.error) return null;
+      if (!state.db || !state.dbReady || !list?.ready || list.error || !roleForList(state.grant, id) || (writing && !canEditList(id))) return null;
       return { id, list, connection: state.connectGeneration, db: state.db, collection: getShoppingCollectionRef(id) };
     }
 
@@ -1173,7 +1236,7 @@
     }
 
     function requireShoppingTarget(target) {
-      if (!isCurrentShoppingTarget(target)) throw new Error("הרשימה השתנתה או אינה מסונכרנת. לא נשמרו שינויים.");
+      if (!isCurrentShoppingTarget(target) || !canEditList(target.id)) throw new Error("הרשימה השתנתה או אינה מסונכרנת. לא נשמרו שינויים.");
       return target.collection;
     }
 
@@ -1202,13 +1265,17 @@
       state.dbReady = false;
       state.unsubCatalog?.();
       state.unsubCatalog = null;
+      state.unsubscribeRoster?.();
+      state.unsubscribeRoster = null;
+      state.rosterReady = false;
+      state.roster.clear();
       resetShoppingLists();
       clearAllLoadedDataInUi();
       hideGlobalError();
       state.pendingDeleteAction = null;
       state.pendingBulkRetryFn = null;
       state.editingShoppingTarget = null;
-      for (const dialog of [dom.shoppingFormModal, dom.catalogFormModal, dom.confirmDeleteModal, dom.bulkImportModal, dom.newShoppingListDialog, dom.groceryInviteDialog]) {
+      for (const dialog of [dom.shoppingFormModal, dom.catalogFormModal, dom.confirmDeleteModal, dom.bulkImportModal, dom.newShoppingListDialog, dom.groceryInviteDialog, dom.groceryAdminsDialog]) {
         closeModalDialog(dialog);
       }
     }
@@ -1227,14 +1294,17 @@
       dom.googleAuthLabel.textContent = signedIn ? "התנתקות מ-Google" : "התחברות עם Google";
       dom.googleAuthCaption.textContent = signedIn ? account : needsSetup ? "נדרשות הגדרות חיבור" : "חשבון שקיבל הרשאה לפרויקט";
       dom.googleAuthBtn.disabled = state.authBusy || stage === "checking";
-      dom.openGroceryInviteBtn.classList.toggle("hidden", !canOpenLists || !state.canInvite);
+      dom.openGroceryAdminsBtn.classList.toggle("hidden", !canOpenLists || !state.canInvite);
       dom.familyConnectionCard.classList.toggle("hidden", canOpenLists);
       dom.shoppingListSwitcher.classList.toggle("hidden", !canOpenLists || !SHARED_SHOPPING_TABS_ENABLED);
       dom.shoppingListPanel.hidden = !canOpenLists;
-      dom.openAddShoppingItemBtn.disabled = !canOpenLists || !state.lists.get(state.activeListId)?.ready;
-      dom.shareShoppingListBtn.disabled = dom.openAddShoppingItemBtn.disabled;
-      dom.openAddCatalogProductBtn.disabled = !canOpenLists;
-      dom.openBulkUploadBtn.disabled = !canOpenLists;
+      dom.openAddShoppingItemBtn.disabled = !canOpenLists || !state.lists.get(state.activeListId)?.ready || !canEditList();
+      dom.shareShoppingListBtn.disabled = !canOpenLists || !state.lists.get(state.activeListId)?.ready;
+      dom.openAddCatalogProductBtn.disabled = !canOpenLists || !canWriteCatalog();
+      dom.openBulkUploadBtn.disabled = !canOpenLists || !canWriteCatalog();
+      dom.navTabCatalogBtn.classList.toggle("hidden", Boolean(state.grant && !canReadCatalog()));
+      if (state.activeTab === "catalog" && state.grant && !canReadCatalog()) switchTab("shopping", false);
+      renderShoppingAccess();
       const blocked = signedIn && state.accessState === "denied";
       const unavailable = signedIn && state.accessState === "unavailable";
       dom.familyConnectionTitle.textContent = isUnconfigured ? "מתחילים עם רשימת קניות משפחתית" : needsSetup ? "חיבור לרשימת הקניות" : signedOut ? "כניסה לרשימת הקניות" : blocked ? "לחשבון הזה אין גישה" : unavailable ? "לא ניתן לאמת גישה" : "בודק התחברות";
@@ -1291,8 +1361,11 @@
 
     function unsubscribeFromMembership() {
       state.unsubscribeMembership?.();
-      state.unsubscribeMembership = null;
+      state.unsubscribePolicy?.();
+      state.unsubscribeMembership = state.unsubscribePolicy = null;
       state.accessState = "checking";
+      state.grant = null;
+      state.policyReady = false;
       state.canInvite = false;
       state.inviteReady = false;
     }
@@ -1307,37 +1380,51 @@
         return;
       }
       const db = client.getDatabase();
-      const memberRef = doc(db, GROCERY_MEMBERS_COLLECTION, email);
+      const members = collection(db, GROCERY_MEMBERS_COLLECTION);
       const current = () => state.auth === auth && state.authUser === user && state.unsubscribeMembership === unsub;
-      const decideAccess = (access, owner = false) => {
+      let member = null;
+      let memberState = "checking";
+      let policyReady = false;
+      const supportsPolicy = matchingNamespace(state.shoppingCollectionName, state.catalogCollectionName);
+      let policySettled = !supportsPolicy;
+      const apply = () => {
         if (!current()) return;
-        const previous = state.accessState;
-        const previouslyOwner = state.canInvite;
+        if (!policySettled && memberState === "loaded" && ["owner", "shared", "admin"].includes(member?.role)) return;
+        const grant = memberState === "loaded"
+          ? resolveMembership(member, email, user.uid, state.shoppingCollectionName, policyReady) : null;
+        const access = grant ? "allowed" : memberState === "loaded" ? "denied" : memberState;
+        const canInvite = canManageGrocery(grant) && policyReady;
+        const changed = JSON.stringify(state.grant) !== JSON.stringify(grant) || state.canInvite !== canInvite;
+        const restoreList = (changed && state.grant && grant) ? state.activeListId : null;
+        state.grant = grant;
+        state.policyReady = policyReady;
         state.accessState = access;
-        state.canInvite = access === "allowed" && owner;
-        if (access !== "allowed" && previous === "allowed") clearFirebaseSession();
-        if (previouslyOwner && !state.canInvite) closeModalDialog(dom.groceryInviteDialog);
+        state.canInvite = canInvite;
+        if (changed) clearFirebaseSession();
         renderAuthUi();
         updateShoppingCloudStatus();
-        if (access === "allowed" && previous !== "allowed") {
+        if (grant && !state.dbReady) {
           state.db = db;
           state.dbReady = true;
-          subscribeToCollections(state.connectGeneration);
-        } else if (access !== "allowed" && access !== "checking") dismissLoadingSplash();
+          subscribeToCollections(state.connectGeneration, restoreList);
+          if (canInvite) subscribeToRoster(members, state.connectGeneration);
+        } else if (!grant && access !== "checking") dismissLoadingSplash();
       };
-      const unsub = onSnapshot(memberRef, { includeMetadataChanges: true }, (snapshot) => {
+      const unsub = onSnapshot(doc(members, email), { includeMetadataChanges: true }, (snapshot) => {
         if (!current()) return;
-        if (snapshot.metadata.fromCache) {
-          decideAccess("checking");
-          return;
-        }
-        const member = snapshot.data();
-        if (!member || member.email !== email) return decideAccess("denied");
-        if (member.role === "member") return decideAccess("allowed");
-        if (member.role === "owner" && member.authUid === user.uid) return decideAccess("allowed", true);
-        decideAccess("denied");
-      }, (err) => decideAccess(err?.code === "permission-denied" ? "denied" : "unavailable"));
+        memberState = snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites ? "checking" : "loaded";
+        member = memberState === "loaded" ? snapshot.data() : null;
+        apply();
+      }, (err) => { member = null; memberState = err?.code === "permission-denied" ? "denied" : "unavailable"; apply(); });
       state.unsubscribeMembership = unsub;
+      if (supportsPolicy) {
+        state.unsubscribePolicy = onSnapshot(doc(members, POLICY_DOCUMENT), { includeMetadataChanges: true }, (snapshot) => {
+          const fresh = !snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites;
+          if (fresh) policySettled = true;
+          policyReady = fresh && snapshot.data()?.version === 2;
+          apply();
+        }, () => { policySettled = true; policyReady = false; apply(); });
+      }
     }
 
     async function connectToFirebase() {
@@ -1437,7 +1524,7 @@
       const list = state.lists.get(state.activeListId);
       if (list?.error || state.catalogSyncState === "error") {
         setDbStatus("error", "שגיאת הרשאות / סנכרון");
-      } else if (list?.ready && state.catalogSyncState === "ready") {
+      } else if (list?.ready && (!canReadCatalog() || state.catalogSyncState === "ready")) {
         const custom = state.shoppingCollectionName !== DEFAULT_SHOPPING_COLLECTION ? ` · ${state.shoppingCollectionName}` :
           state.usingCustomCollections ? ` · ${state.catalogCollectionName}` : "";
         setDbStatus("connected", `מסונכרן לענן${custom}`);
@@ -1449,60 +1536,96 @@
     function resetShoppingLists() {
       state.unsubscribeListDirectory?.();
       state.unsubscribeListDirectory = null;
+      for (const unsubscribe of state.selectedDirectoryUnsubs) unsubscribe();
+      state.selectedDirectoryUnsubs = [];
       for (const list of state.lists.values()) list.unsubscribe?.();
-      state.lists = new Map([[DEFAULT_LIST_ID, newListRecord(DEFAULT_LIST_LABEL)]]);
-      state.activeListId = DEFAULT_LIST_ID;
+      const hasDefault = !state.grant || Boolean(roleForList(state.grant, DEFAULT_LIST_ID));
+      state.lists = hasDefault ? new Map([[DEFAULT_LIST_ID, newListRecord(DEFAULT_LIST_LABEL)]]) : new Map();
+      state.activeListId = hasDefault ? DEFAULT_LIST_ID : null;
       state.listDirectoryState = "loading";
       state.pendingCreatedListId = null;
       state.catalogSyncState = "loading";
       updateShoppingListScreen();
     }
 
-    function subscribeToCollections(connectionGen) {
-      return new Promise((resolve) => {
-        let settled = false;
-        const init = () => {
-          if (connectionGen !== state.connectGeneration || settled) return;
-          const supermarket = state.lists.get(DEFAULT_LIST_ID);
-          if (supermarket.error || state.catalogSyncState === "error") {
-            settled = true;
-            dismissLoadingSplash();
-            resolve(false);
-          } else if (supermarket.ready && state.catalogSyncState === "ready") {
-            settled = true;
-            dismissLoadingSplash();
-            resolve(true);
-            if (SHARED_SHOPPING_TABS_ENABLED) subscribeToListDirectory(connectionGen);
-          }
-        };
-        subscribeToShoppingList(DEFAULT_LIST_ID, connectionGen, init);
-        state.unsubCatalog = onSnapshot(getCatalogCollectionRef(), { includeMetadataChanges: SHARED_SHOPPING_TABS_ENABLED }, (snapshot) => {
-          if (connectionGen !== state.connectGeneration) return;
-          const previousSync = state.catalogSyncState;
-          state.catalogSyncState = SHARED_SHOPPING_TABS_ENABLED && snapshot.metadata?.fromCache ? "loading" : "ready";
-          if (previousSync === state.catalogSyncState && !snapshot.docChanges().length) return;
-          state.catalogProducts.clear();
-          snapshot.forEach((docSnap) => {
-            const data = docSnap.data();
-            const cleanName = cleanDisplayText(data.name || "");
-            if (!cleanName) return;
-            state.catalogProducts.set(docSnap.id, {
-              id: docSnap.id, name: cleanName, category: cleanDisplayText(data.category || ""),
-              normalizedName: normalizeProductName(cleanName), updatedAt: Number(data.updatedAt || 0)
-            });
+    function subscribeToCollections(generation, restoreList) {
+      const init = () => {
+        if (generation !== state.connectGeneration) return;
+        const list = state.lists.get(state.activeListId);
+        if (list?.ready || list?.error || (!list && state.listDirectoryState !== "loading")) dismissLoadingSplash();
+      };
+      if (state.lists.has(DEFAULT_LIST_ID)) subscribeToShoppingList(DEFAULT_LIST_ID, generation, init);
+      if (!canReadCatalog()) {
+        state.catalogSyncState = "unavailable";
+        subscribeToSelectedLists(generation, init, restoreList);
+        return;
+      }
+      subscribeToListDirectory(generation, restoreList);
+      state.unsubCatalog = onSnapshot(getCatalogCollectionRef(), { includeMetadataChanges: true }, (snapshot) => {
+        if (generation !== state.connectGeneration) return;
+        const previousSync = state.catalogSyncState;
+        state.catalogSyncState = snapshot.metadata?.fromCache ? "loading" : "ready";
+        if (previousSync === state.catalogSyncState && !snapshot.docChanges().length) return;
+        state.catalogProducts.clear();
+        if (state.catalogSyncState === "ready") snapshot.forEach((docSnap) => {
+          const data = docSnap.data();
+          const cleanName = cleanDisplayText(data.name || "");
+          if (!cleanName) return;
+          state.catalogProducts.set(docSnap.id, {
+            id: docSnap.id, name: cleanName, category: cleanDisplayText(data.category || ""),
+            normalizedName: normalizeProductName(cleanName), updatedAt: Number(data.updatedAt || 0)
           });
-          renderCatalogView();
-          if (dom.shoppingFormModal.open) updateAutocompleteSuggestions();
-          updateShoppingCloudStatus();
-          init();
-        }, (err) => {
-          if (connectionGen !== state.connectGeneration) return;
-          console.error("Catalog listener error:", err);
-          state.catalogSyncState = "error";
-          updateShoppingCloudStatus();
-          init();
         });
+        renderCatalogView();
+        if (dom.shoppingFormModal.open) updateAutocompleteSuggestions();
+        updateShoppingCloudStatus();
+      }, (err) => {
+        if (generation !== state.connectGeneration) return;
+        console.error("Catalog listener error:", err);
+        state.catalogSyncState = "error";
+        state.catalogProducts.clear();
+        renderCatalogView();
+        updateShoppingCloudStatus();
       });
+    }
+
+    function subscribeToSelectedLists(generation, init, restoreList) {
+      const ref = getListDirectoryRef();
+      const ids = Object.keys(state.grant.lists).filter((id) => id !== DEFAULT_LIST_ID);
+      const pending = new Set(ids);
+      let failed = false;
+      const update = () => {
+        state.listDirectoryState = pending.size ? "loading" : failed ? "error" : "ready";
+        if (restoreList && state.lists.has(restoreList)) {
+          selectShoppingList(restoreList);
+          restoreList = null;
+        } else if (!state.lists.has(state.activeListId)) selectShoppingList(state.lists.keys().next().value ?? null);
+        renderShoppingListTabs();
+        updateShoppingListScreen();
+        init();
+      };
+      if (!ref) { failed = true; pending.clear(); update(); return; }
+      for (const id of ids) {
+        const receive = (snapshot) => {
+          if (generation !== state.connectGeneration) return;
+          const cached = snapshot?.metadata.fromCache;
+          if (!cached) pending.delete(id);
+          const data = !cached ? snapshot?.data() : null;
+          const name = cleanDisplayText(data?.name || "").slice(0, MAX_LIST_NAME);
+          const current = state.lists.get(id);
+          if (name && current) current.name = name;
+          else if (name) {
+            state.lists.set(id, newListRecord(name, Number(data.createdAt || 0)));
+            subscribeToShoppingList(id, generation, init);
+          } else if (current) {
+            current.unsubscribe?.();
+            state.lists.delete(id);
+          }
+          update();
+        };
+        state.selectedDirectoryUnsubs.push(onSnapshot(doc(ref, id), { includeMetadataChanges: true }, receive, () => { failed = true; receive(null); }));
+      }
+      update();
     }
 
     function subscribeToShoppingList(id, generation, afterSync = () => {}) {
@@ -1531,14 +1654,21 @@
         console.error("Shopping list listener error:", err);
         list.ready = false;
         list.error = true;
+        list.items.clear();
         if (id === state.activeListId) updateShoppingListScreen();
         else renderShoppingListTabs();
         afterSync();
       });
     }
 
-    function subscribeToListDirectory(generation = state.connectGeneration) {
-      if (!SHARED_SHOPPING_TABS_ENABLED) return;
+    function subscribeToListDirectory(generation = state.connectGeneration, restoreList = null) {
+      if (!SHARED_SHOPPING_TABS_ENABLED || !state.grant) return;
+      if (!canReadCatalog()) {
+        for (const unsubscribe of state.selectedDirectoryUnsubs) unsubscribe();
+        state.selectedDirectoryUnsubs = [];
+        subscribeToSelectedLists(generation, dismissLoadingSplash, state.activeListId);
+        return;
+      }
       const ref = state.db && getListDirectoryRef();
       if (!ref) {
         state.listDirectoryState = "error";
@@ -1575,8 +1705,11 @@
           list.unsubscribe?.();
           state.lists.delete(id);
         }
-        if (!state.lists.has(state.activeListId)) selectShoppingList(DEFAULT_LIST_ID);
-        else renderShoppingListTabs();
+        if (restoreList && state.lists.has(restoreList)) {
+          selectShoppingList(restoreList);
+          restoreList = null;
+        } else if (!state.lists.has(state.activeListId)) selectShoppingList(DEFAULT_LIST_ID);
+        renderShoppingListTabs();
         activateCreatedShoppingList();
       }, (err) => {
         if (generation !== state.connectGeneration || state.unsubscribeListDirectory !== unsubscribe) return;
@@ -1608,7 +1741,11 @@
           const count = document.createElement("span");
           count.className = "shopping-list-chip-count";
           count.setAttribute("aria-hidden", "true");
-          button.append(name, count);
+          const shareMark = document.createElement("span");
+          shareMark.className = "shopping-list-chip-shared hidden";
+          shareMark.setAttribute("aria-hidden", "true");
+          shareMark.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m1-15a3 3 0 0 1 0 6m2 3a4 4 0 0 1 3 4v2"/></svg>`;
+          button.append(shareMark, name, count);
           button.addEventListener("click", () => selectShoppingList(id, true));
           return button;
         }));
@@ -1621,23 +1758,28 @@
         const active = id === state.activeListId;
         let remaining = 0;
         for (const item of list.items.values()) if (!item.checked) remaining++;
-        button.firstElementChild.textContent = list.name;
+        const shared = state.canInvite && state.rosterReady && recipientsForList(id).length > 0;
+        button.firstElementChild.classList.toggle("hidden", !shared);
+        button.children[1].textContent = list.name;
         button.lastElementChild.textContent = list.ready ? String(remaining) : list.error ? "!" : "…";
-        button.setAttribute("aria-label", `${list.name}${list.ready ? `, ${remaining} לקנייה` : list.error ? ", לא מסונכרנת" : ", טוען"}`);
+        button.setAttribute("aria-label", `${list.name}${list.ready ? `, ${remaining} לקנייה` : list.error ? ", לא מסונכרנת" : ", טוען"}${shared ? ", משותפת" : ""}`);
         button.setAttribute("aria-selected", String(active));
         button.tabIndex = active ? 0 : -1;
         if (active) dom.shoppingListPanel.setAttribute("aria-labelledby", button.id);
       }
-      dom.newShoppingListBtn.disabled = state.listDirectoryState !== "ready";
+      dom.newShoppingListBtn.classList.toggle("hidden", !canWriteCatalog());
+      dom.newShoppingListBtn.disabled = state.listDirectoryState !== "ready" || !canWriteCatalog();
       dom.shoppingListsNotice.classList.toggle("hidden", state.listDirectoryState !== "error");
       const activeName = activeShoppingListName();
       dom.activeShoppingDestination.textContent = `הוספה אל: ${activeName}`;
-      dom.activeShoppingListTitle.textContent = state.activeListId === DEFAULT_LIST_ID ? "הקנייה הנוכחית" : activeName;
+      dom.activeShoppingListTitle.textContent = state.activeListId === DEFAULT_LIST_ID ? (state.canInvite ? "רשימות קניות" : "הקנייה הנוכחית")
+        : state.activeListId ? activeName : "רשימות קניות";
+      renderShoppingAccess();
     }
 
     function selectShoppingList(id, moveFocus = false) {
       if (!SHARED_SHOPPING_TABS_ENABLED) return;
-      if (!state.lists.has(id)) return;
+      if (id !== null && !state.lists.has(id)) return;
       if (id !== state.activeListId) {
         state.activeListId = id;
         for (const oldId of Array.from(shoppingRowDomMap.keys())) removeShoppingRowDom(oldId);
@@ -1656,17 +1798,18 @@
       const generation = state.connectGeneration;
       const apply = () => {
         if (id !== state.activeListId || generation !== state.connectGeneration || state.lists.get(id) !== list) return;
-        state.shoppingItems = list.ready ? list.items : new Map();
+        state.shoppingItems = list?.ready ? list.items : new Map();
         for (const rowId of Array.from(shoppingRowDomMap.keys())) {
           if (!state.shoppingItems.has(rowId)) removeShoppingRowDom(rowId);
         }
         for (const item of state.shoppingItems.values()) upsertShoppingRowDom(item);
         refreshShoppingListLayoutAndOrders();
-        dom.shoppingListPanel.setAttribute("aria-busy", String(!list.ready && !list.error));
-        dom.activeShoppingListStatus.classList.toggle("hidden", !SHARED_SHOPPING_TABS_ENABLED || list.ready);
-        dom.activeShoppingListStatus.textContent = list.error ? "הרשימה לא סונכרנה. בדוק בתפריט ההגדרות שהתחברת עם החשבון שקיבל הרשאה." : "טוען את הרשימה…";
-        dom.openAddShoppingItemBtn.disabled = !list.ready;
-        dom.shareShoppingListBtn.disabled = !list.ready;
+        dom.shoppingListPanel.setAttribute("aria-busy", String(list ? !list.ready && !list.error : state.listDirectoryState === "loading"));
+        dom.activeShoppingListStatus.classList.toggle("hidden", !SHARED_SHOPPING_TABS_ENABLED || Boolean(list?.ready));
+        dom.activeShoppingListStatus.textContent = list?.error ? "הרשימה לא סונכרנה. בדוק בתפריט ההגדרות שהתחברת עם החשבון שקיבל הרשאה."
+          : !list && state.listDirectoryState !== "loading" ? "אין רשימות זמינות בחשבון הזה." : "טוען את הרשימה…";
+        dom.openAddShoppingItemBtn.disabled = !list?.ready || !canEditList();
+        dom.shareShoppingListBtn.disabled = !list?.ready;
         updateShoppingCloudStatus();
         if (state.catalogProducts.size > 0) renderCatalogView();
       };
@@ -1683,7 +1826,7 @@
 
     function openNewShoppingList() {
       if (!SHARED_SHOPPING_TABS_ENABLED) return;
-      if (state.listDirectoryState !== "ready") return;
+      if (state.listDirectoryState !== "ready" || !canWriteCatalog()) return;
       dom.newShoppingListName.value = "";
       dom.newShoppingListError.textContent = "";
       openModalDialog(dom.newShoppingListDialog);
@@ -1691,7 +1834,7 @@
 
     async function createShoppingList(event) {
       event.preventDefault();
-      if (!SHARED_SHOPPING_TABS_ENABLED) return;
+      if (!SHARED_SHOPPING_TABS_ENABLED || !canWriteCatalog()) return;
       const name = cleanDisplayText(dom.newShoppingListName.value).slice(0, MAX_LIST_NAME);
       const key = normalizeProductName(name);
       if (!key || key === normalizeProductName(DEFAULT_LIST_LABEL)) {
@@ -1751,6 +1894,7 @@
       let entry = shoppingRowDomMap.get(item.id);
       if (!entry) {
         entry = createShoppingRow(item, {
+          writable: canEditList(),
           onCheck: handleToggleShoppingItemCheck,
           onStep: handleInlineQuantityStep,
           onEdit: openEditShoppingModal,
@@ -1803,7 +1947,7 @@
       dom.shoppingCountBadge.textContent =
         uncheckedCount === 0 && total > 0 ? "הכל נקנה!" : `${uncheckedCount} לקנייה`;
       dom.checkedCountText.textContent = checkedCount > 0 ? `${checkedCount} סומנו כנקנו` : "";
-      dom.clearPurchasedBtn.classList.toggle("hidden", checkedCount === 0);
+      dom.clearPurchasedBtn.classList.toggle("hidden", checkedCount === 0 || !canEditList());
       renderShoppingListTabs();
     }
 
@@ -1934,7 +2078,7 @@
     }
 
     async function handleShareShoppingList() {
-      const target = captureShoppingTarget();
+      const target = captureShoppingTarget(false);
       if (!target) return;
       const shareText = buildShoppingListShareText(state.shoppingItems.values());
       if (!shareText) {
@@ -2200,6 +2344,7 @@
     }
 
     function openAddCatalogModal() {
+      if (!canWriteCatalog() || state.catalogSyncState !== "ready") return;
       state.editingCatalogId = null;
       dom.catalogFormTitle.textContent = "הוספת מוצר לקטלוג";
       dom.catalogFormSubmitText.textContent = "הוספה לקטלוג";
@@ -2217,6 +2362,7 @@
     }
 
     function openEditCatalogModal(productId) {
+      if (!canWriteCatalog() || state.catalogSyncState !== "ready") return;
       const prod = state.catalogProducts.get(productId);
       if (!prod) return;
 
@@ -2246,6 +2392,7 @@
 
     async function submitCatalogProductForm(event) {
       if (event) event.preventDefault();
+      if (!canWriteCatalog() || state.catalogSyncState !== "ready") return;
 
       const cleanName = cleanDisplayText(dom.catalogNameInput.value);
       let cleanCategory = cleanDisplayText(dom.catalogCategoryInput.value);
@@ -2332,6 +2479,7 @@
     }
 
     function requestDeleteCatalogProduct(productId) {
+      if (!canWriteCatalog() || state.catalogSyncState !== "ready") return;
       const prod = state.catalogProducts.get(productId);
       if (!prod) return;
 
@@ -2369,7 +2517,8 @@
     // ==================== BULK JSON / YAML IMPORT WITH scheduler.yield() & OVERWRITE ====================
 
     async function handleBulkFileSelected(file) {
-      if (!file) return;
+      if (!file || !canWriteCatalog() || state.catalogSyncState !== "ready") return;
+      const generation = state.connectGeneration;
 
       try {
         const text = await file.text();
@@ -2396,7 +2545,7 @@
           await yieldToMainThread();
           step = preparation.next();
         }
-        await persistBulkCatalogRecords(step.value);
+        if (generation === state.connectGeneration) await persistBulkCatalogRecords(step.value);
       } catch (err) {
         console.error("Bulk file parse error:", err);
         dom.bulkImportTitle.textContent = "שגיאה בקריאת הקובץ";
@@ -2410,6 +2559,7 @@
     }
 
     async function persistBulkCatalogRecords(records) {
+      if (!canWriteCatalog() || state.catalogSyncState !== "ready") return;
       const { planned, addedCount, overwrittenCount } = planCatalogImportWrites(records, state.catalogProducts.values());
       const now = Date.now();
       const operations = planned.map(({ existingId, data }) => {
@@ -2419,8 +2569,10 @@
 
       try {
         const catalogCol = getCatalogCollectionRef();
+        const generation = state.connectGeneration;
         const CHUNK_SIZE = 450;
         for (let i = 0; i < operations.length; i += CHUNK_SIZE) {
+          if (generation !== state.connectGeneration || !canWriteCatalog()) return;
           const chunk = operations.slice(i, i + CHUNK_SIZE);
           await executeFirestoreWrite(() => {
             const batch = writeBatch(state.db);
@@ -2498,71 +2650,359 @@
       }
     }
 
-    function openGroceryInvite() {
+    const ACCESS_VIEW_LABEL = "צפייה בלבד";
+    const ACCESS_WRITE_LABEL = "צפייה ועריכה";
+    const accessRoleLabel = (role) => role === "write" ? ACCESS_WRITE_LABEL : ACCESS_VIEW_LABEL;
+
+    function recipientsForList(listId) {
+      return Array.from(state.roster.entries()).filter(([email, { grant }]) => email !== normalizeMembershipEmail(state.authUser?.email) && roleForList(grant, listId));
+    }
+
+    function renderShoppingAccess() {
+      const listRole = roleForList(state.grant, state.activeListId);
+      const owner = state.canInvite && state.lists.has(state.activeListId);
+      const icon = dom.manageShoppingAccessBtn;
+      icon.classList.toggle("hidden", !owner);
+      const guestRole = Boolean(state.policyReady && !canManageGrocery(state.grant) && listRole);
+      dom.shoppingGuestRole.classList.toggle("hidden", !guestRole);
+      dom.shoppingGuestRole.dataset.role = guestRole ? listRole : "";
+      const roleLabel = guestRole ? accessRoleLabel(listRole) : "";
+      dom.shoppingGuestRole.setAttribute("aria-label", roleLabel);
+      dom.shoppingGuestRole.title = roleLabel;
+      dom.shareShoppingListBtn.classList.toggle("shopping-copy-with-access", owner || guestRole);
+      dom.shareShoppingListBtn.querySelector(".copy-shopping-label").textContent = state.policyReady ? "העתק" : "שיתוף";
+      dom.shareShoppingListBtn.querySelector("svg").classList.toggle("hidden", state.policyReady);
+      dom.shareShoppingListBtn.querySelector(".shopping-clipboard-v2").classList.toggle("hidden", !state.policyReady);
+      const count = owner && state.rosterReady ? recipientsForList(state.activeListId).length : 0;
+      icon.classList.toggle("has-sharing", count > 0);
+      const label = `ניהול גישה ל${activeShoppingListName()}${count ? `, משותפת עם ${count}` : ""}`;
+      icon.setAttribute("aria-label", label);
+      icon.title = label;
+      dom.openAddShoppingItemBtn.classList.toggle("hidden", state.activeTab !== "shopping" || listRole === "view");
+      dom.catalogThumbActions.classList.toggle("hidden", state.activeTab !== "catalog" || (state.grant && !canWriteCatalog()));
+    }
+
+    function subscribeToRoster(ref, generation) {
+      const rosterQuery = state.grant?.owner ? ref : query(ref, where("listCollection", "==", state.shoppingCollectionName));
+      state.unsubscribeRoster = onSnapshot(rosterQuery, { includeMetadataChanges: true }, (snapshot) => {
+        if (generation !== state.connectGeneration || (!snapshot.metadata.fromCache && snapshot.metadata.hasPendingWrites)) return;
+        state.roster.clear();
+        state.rosterReady = !snapshot.metadata.fromCache;
+        if (state.rosterReady) snapshot.forEach((entry) => {
+          const email = normalizeMembershipEmail(entry.id);
+          const data = entry.data();
+          if (!email || !["shared", "admin"].includes(data?.role)) return;
+          const grant = resolveMembership(data, email, null, state.shoppingCollectionName, true);
+          if (grant) state.roster.set(email, { grant });
+        });
+        renderShoppingListTabs();
+        if (dom.groceryInviteDialog.open) renderInviteRoster();
+        if (dom.groceryAdminsDialog.open) renderGroceryAdmins();
+      }, () => {
+        if (generation !== state.connectGeneration) return;
+        state.roster.clear();
+        state.rosterReady = false;
+        renderShoppingListTabs();
+        if (dom.groceryInviteDialog.open) renderInviteRoster();
+        if (dom.groceryAdminsDialog.open) renderGroceryAdmins();
+      });
+    }
+
+    const ROSTER_ICON_PATHS = {
+      view: '<path d="M2 12s3-6 10-6 10 6 10 6-3 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/>',
+      write: '<path d="m4 16-1 5 5-1L21 7l-4-4L4 16Zm11-11 4 4"/>',
+      none: '<path d="m6 6 12 12M18 6 6 18"/>',
+      save: '<path d="m4 12 5 5L20 6"/>',
+    };
+
+    function decorateGroceryRoleControl(element, icon, name, pressed) {
+      element.className = "grocery-invite-role-icon";
+      element.dataset.accessIcon = icon;
+      element.title = name;
+      element.setAttribute("aria-label", name);
+      if (typeof pressed === "boolean") element.setAttribute("aria-pressed", String(pressed));
+      element.innerHTML = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ROSTER_ICON_PATHS[icon]}</svg>`;
+      return element;
+    }
+
+    function setNewInviteAccess(role) {
+      state.inviteNewAccess = role;
+      dom.groceryInvitePencil.setAttribute("aria-pressed", String(role === "write"));
+    }
+
+    function renderInviteRoster() {
+      const listId = state.inviteListId;
+      const roster = dom.groceryInviteRoster;
+      const focused = roster.contains(document.activeElement) ? document.activeElement.dataset : {};
+      const inactiveOpen = Boolean(roster.querySelector(".grocery-invite-inactive")?.open);
+      dom.groceryInviteTitle.textContent = `ניהול גישה ל־${state.lists.get(listId)?.name || "רשימה"}`;
+      roster.replaceChildren();
+      if (!state.rosterReady) {
+        roster.textContent = "לא ניתן לאמת את רשימת המשתמשים כרגע.";
+        return;
+      }
+      const recipients = [...state.roster].filter(([email]) => email !== normalizeMembershipEmail(state.authUser?.email)).sort(([a], [b]) =>
+        Number(b === state.recentlySharedEmail) - Number(a === state.recentlySharedEmail) || a.localeCompare(b));
+      const active = recipients.filter(([, { grant }]) => roleForList(grant, listId));
+      const inactive = recipients.filter(([, { grant }]) => !roleForList(grant, listId));
+      if (!active.length) roster.textContent = "הרשימה לא משותפת.";
+      for (const [email, { grant }] of active) roster.append(createInviteRecipientRow(email, grant, listId));
+      if (inactive.length) {
+        const group = document.createElement("details");
+        group.className = "grocery-invite-inactive";
+        group.open = inactiveOpen;
+        const heading = document.createElement("summary");
+        heading.textContent = `ללא גישה לרשימה זו (${inactive.length})`;
+        group.append(heading);
+        for (const [email, { grant }] of inactive) group.append(createInviteRecipientRow(email, grant, listId));
+        roster.append(group);
+      }
+      if (focused.recipientEmail) {
+        const restored = [...roster.querySelectorAll("button")].find(button =>
+          button.dataset.recipientEmail === focused.recipientEmail && button.dataset.recipientAction === focused.recipientAction);
+        (restored || dom.closeGroceryInviteBtn).focus({ preventScroll: true });
+      }
+    }
+
+    function createInviteRecipientRow(email, grant, listId) {
+      const role = roleForList(grant, listId);
+      const row = document.createElement("div");
+      row.className = "grocery-invite-recipient";
+      row.dataset.memberStatus = memberStatus(grant);
+      const label = document.createElement("bdi");
+      label.dir = "ltr";
+      const separator = email.lastIndexOf("@") + 1;
+      label.append(document.createTextNode(email.slice(0, separator)), document.createElement("wbr"), document.createTextNode(email.slice(separator)));
+      row.append(label);
+      if (grant.admin) {
+        const badge = document.createElement("span");
+        badge.textContent = "מנהל";
+        row.append(badge);
+      } else if (role) {
+        const group = document.createElement("div");
+        group.className = "grocery-invite-recipient-icons";
+        group.setAttribute("role", "group");
+        group.setAttribute("aria-label", `רמת גישה עבור ${email}`);
+        const view = document.createElement("span");
+        view.setAttribute("role", "img");
+        decorateGroceryRoleControl(view, "view", "צפייה כלולה תמיד");
+        const pencil = decorateGroceryRoleControl(document.createElement("button"), "write", "הרשאת עריכה", role === "write");
+        const clear = decorateGroceryRoleControl(document.createElement("button"), "none", "הסרת הגישה לרשימה");
+        for (const [button, action, target] of [[pencil, "write", role === "write" ? "view" : "write"], [clear, "none", "none"]]) {
+          button.type = "button";
+          button.dataset.recipientEmail = email;
+          button.dataset.recipientAction = action;
+          button.setAttribute("aria-disabled", String(dom.groceryInviteSubmitBtn.disabled));
+          button.addEventListener("click", () => {
+            if (!dom.groceryInviteSubmitBtn.disabled) changeGroceryRosterAccess(email, listId, target);
+          });
+        }
+        group.append(view, pencil, clear);
+        row.append(group);
+      }
+      return row;
+    }
+
+    function renderGroceryAdmins() {
+      const roster = dom.groceryAdminsRoster;
+      roster.replaceChildren();
+      dom.groceryAdminSave.disabled = !state.rosterReady || state.adminsBusy;
+      dom.groceryAdminEmail.disabled = state.adminsBusy;
+      if (!state.rosterReady) {
+        roster.textContent = "לא ניתן לאמת את רשימת המנהלים כרגע.";
+        return;
+      }
+      const admins = [...state.roster].filter(([, { grant }]) => grant.admin).sort(([a], [b]) => a.localeCompare(b));
+      if (!admins.length) roster.textContent = "אין מנהלים נוספים.";
+      for (const [email] of admins) {
+        const row = document.createElement("div");
+        row.className = "grocery-invite-recipient";
+        const name = document.createElement("bdi");
+        name.dir = "ltr";
+        name.textContent = email;
+        const revoke = decorateGroceryRoleControl(document.createElement("button"), "none", `הסרת הרשאת מנהל עבור ${email}`);
+        revoke.type = "button";
+        revoke.disabled = state.adminsBusy;
+        revoke.addEventListener("click", () => changeGroceryAdmin(email, false));
+        row.append(name, revoke);
+        roster.append(row);
+      }
+    }
+
+    function openGroceryAdmins() {
       if (!state.canInvite || state.accessState !== "allowed") return;
-      ++state.inviteDialogRevision;
+      ++state.adminsDialogRevision;
+      state.adminsBusy = false;
+      dom.groceryAdminsStatus.textContent = "";
+      dom.groceryAdminsForm.reset();
+      renderGroceryAdmins();
+      openModalDialog(dom.groceryAdminsDialog);
+    }
+
+    async function changeGroceryAdmin(input, enabled) {
+      const email = normalizeMembershipEmail(input);
+      const db = state.db;
+      const generation = state.connectGeneration;
+      const revision = state.adminsDialogRevision;
+      const current = () => state.canInvite && db === state.db && generation === state.connectGeneration;
+      const visible = () => dom.groceryAdminsDialog.open && revision === state.adminsDialogRevision;
+      if (!db || !current() || !visible() || !state.rosterReady || state.adminsBusy) return;
+      const expected = state.roster.get(email)?.grant ?? null;
+      if (!email || (enabled && email === normalizeMembershipEmail(state.authUser?.email))) {
+        dom.groceryAdminsStatus.textContent = "יש להזין כתובת של חשבון Google אחר.";
+        return;
+      }
+      if (enabled === Boolean(expected?.admin)) {
+        dom.groceryAdminsStatus.textContent = enabled ? "לחשבון כבר יש הרשאת מנהל." : "לא נמצאה הרשאת מנהל לחשבון.";
+        return;
+      }
+      const warning = enabled ? `למנות את ${email} למנהל? לחשבון תהיה גישה גם לרשימות חדשות, לקטלוג ולניהול השיתוף.`
+        : `להסיר את הרשאת המנהל של ${email}? רק הרשאות שניתנו לרשימות מסוימות יישארו.`;
+      if (!confirm(warning)) return;
+      state.adminsBusy = true;
+      renderGroceryAdmins();
+      dom.groceryAdminsStatus.textContent = "שומר הרשאה…";
+      try {
+        const listCollection = state.shoppingCollectionName;
+        const ref = doc(db, GROCERY_MEMBERS_COLLECTION, email);
+        await executeFirestoreWrite(() => runTransaction(db, async transaction => {
+          const result = await transaction.get(ref);
+          const grant = result.exists() ? resolveMembership(result.data(), email, null, listCollection, true) : null;
+          if (!current() || (result.exists() && !grant) || JSON.stringify(grant) !== JSON.stringify(expected)) throw new Error("changed");
+          transaction.set(ref, changeAdminGrant({ email, listCollection, grant, enabled }));
+        }));
+        if (current() && visible()) {
+          if (enabled) dom.groceryAdminEmail.value = "";
+          dom.groceryAdminsStatus.textContent = "הרשאת המנהל עודכנה.";
+        }
+      } catch (_) {
+        if (current() && visible()) dom.groceryAdminsStatus.textContent = "לא ניתן לעדכן את ההרשאה. בדקו שאין התנגשות עם חשבון קיים ונסו שוב.";
+      } finally {
+        if (visible()) {
+          state.adminsBusy = false;
+          renderGroceryAdmins();
+          (enabled ? dom.groceryAdminEmail : dom.closeGroceryAdminsBtn).focus({ preventScroll: true });
+        }
+      }
+    }
+
+    function resetInviteResult() {
       state.inviteReady = false;
-      dom.groceryInviteSubmitBtn.disabled = false;
-      dom.groceryInviteEmail.disabled = false;
-      dom.groceryInviteEmail.value = "";
-      dom.groceryInviteAccessGroup.disabled = false;
-      dom.groceryInviteForm.elements.groceryInviteAccess.value = "";
-      dom.groceryInviteStatus.textContent = "";
       dom.groceryInviteCopyBtn.classList.add("hidden");
+      dom.groceryInviteStatus.textContent = "";
+    }
+
+    function setInviteBusy(busy) {
+      dom.groceryInviteSubmitBtn.disabled = busy;
+      dom.groceryInviteEmail.disabled = busy;
+      dom.groceryInvitePencil.disabled = busy;
+      for (const button of dom.groceryInviteRoster.querySelectorAll("button")) button.setAttribute("aria-disabled", String(busy));
+    }
+
+    function openGroceryInvite() {
+      if (!state.canInvite || state.accessState !== "allowed" || !state.lists.has(state.activeListId)) return;
+      ++state.inviteDialogRevision;
+      state.inviteListId = state.activeListId;
+      dom.groceryInviteForm.reset();
+      state.recentlySharedEmail = null;
+      setNewInviteAccess("view");
+      setInviteBusy(false);
+      resetInviteResult();
+      dom.groceryInviteRoster.replaceChildren();
+      renderInviteRoster();
       openModalDialog(dom.groceryInviteDialog);
+    }
+
+    function inviteContext() {
+      const db = state.db;
+      const generation = state.connectGeneration;
+      const revision = state.inviteDialogRevision;
+      return { db, current: () => state.canInvite && state.db === db && state.connectGeneration === generation,
+        visible: () => dom.groceryInviteDialog.open && state.inviteDialogRevision === revision };
     }
 
     async function addGroceryMember(event) {
       event.preventDefault();
       const email = normalizeMembershipEmail(dom.groceryInviteEmail.value);
-      if (!email) {
-        dom.groceryInviteStatus.textContent = "יש להזין כתובת תקינה של חשבון Google.";
+      if (!email || email === normalizeMembershipEmail(state.authUser?.email)) {
+        dom.groceryInviteStatus.textContent = "יש להזין כתובת של חשבון Google אחר.";
         return;
       }
-      const access = dom.groceryInviteForm.elements.groceryInviteAccess.value;
-      if (access !== "view" && access !== "write") return;
-      const db = state.db;
-      const user = state.authUser;
-      const generation = state.connectGeneration;
-      const dialogRevision = state.inviteDialogRevision;
-      const sameDialog = () => state.inviteDialogRevision === dialogRevision && dom.groceryInviteDialog.open;
-      const stillOwner = () => state.canInvite && state.db === db && state.authUser === user && state.connectGeneration === generation;
-      if (!db || !stillOwner()) return;
-      let existingMember = false;
-      state.inviteReady = false;
-      dom.groceryInviteCopyBtn.classList.add("hidden");
-      dom.groceryInviteSubmitBtn.disabled = true;
-      dom.groceryInviteEmail.disabled = true;
-      dom.groceryInviteAccessGroup.disabled = true;
+      const access = state.inviteNewAccess;
+      const listId = state.inviteListId;
+      const { db, current, visible } = inviteContext();
+      const expected = state.roster.get(email)?.grant ?? null;
+      if (expected?.admin) {
+        dom.groceryInviteStatus.textContent = "לחשבון כבר יש הרשאת מנהל.";
+        return;
+      }
+      if (!db || !current() || !state.rosterReady || state.listDirectoryState !== "ready") {
+        dom.groceryInviteStatus.textContent = "יש להמתין לסנכרון הרשימות וההרשאות.";
+        return;
+      }
+      if (!state.lists.has(listId)) {
+        dom.groceryInviteStatus.textContent = "הרשימה אינה זמינה עוד.";
+        return;
+      }
+      resetInviteResult();
+      setInviteBusy(true);
       dom.groceryInviteStatus.textContent = "שומר הרשאה…";
       try {
         buildFirebaseSetupLink();
+        const listCollection = state.shoppingCollectionName;
         const ref = doc(db, GROCERY_MEMBERS_COLLECTION, email);
         await executeFirestoreWrite(() => runTransaction(db, async (transaction) => {
           const result = await transaction.get(ref);
-          if (!stillOwner()) throw new Error("הגישה השתנתה.");
-          if (result.exists()) {
-            const member = result.data();
-            if (member.email !== email || !["owner", "member"].includes(member.role)) throw new Error("הרשומה אינה תקינה.");
-            existingMember = true;
-          } else {
-            existingMember = false;
-            transaction.set(ref, { email, role: "member", access });
-          }
+          if (!current()) throw new Error("connection");
+          const previous = result.exists() ? resolveMembership(result.data(), email, null, listCollection, true) : null;
+          if ((result.exists() && !previous) || JSON.stringify(previous) !== JSON.stringify(expected)) throw new Error("changed");
+          transaction.set(ref, changeListGrant({ email, listCollection, listId, role: access, grant: previous }));
         }));
-        if (!stillOwner() || !sameDialog()) return;
+        if (!current() || !visible()) return;
         state.inviteReady = true;
-        dom.groceryInviteStatus.textContent = existingMember ? "הכתובת כבר מורשית. הבחירה הקיימת לא השתנתה. אפשר להעתיק את הקישור."
-          : "הכתובת נוספה. אפשר להעתיק את הקישור ולשלוח לאדם הזה.";
+        state.recentlySharedEmail = email;
+        dom.groceryInviteEmail.value = "";
+        setNewInviteAccess("view");
+        renderInviteRoster();
+        dom.groceryInviteStatus.textContent = "הגישה נשמרה. אפשר להעתיק את קישור ההגדרה ולשלוח אותו.";
         dom.groceryInviteCopyBtn.classList.remove("hidden");
-      } catch (_) {
-        if (stillOwner() && sameDialog()) dom.groceryInviteStatus.textContent = "לא ניתן לאשר שההרשאה נשמרה. בדוק סנכרון ונסה שוב.";
+      } catch (error) {
+        if (current() && visible()) dom.groceryInviteStatus.textContent = error?.message === "changed"
+          ? "הגישה השתנתה או שייכת להגדרת קניות אחרת. יש לבדוק את ההרשאה ולנסות שוב."
+          : "לא ניתן לאשר שההרשאה נשמרה. בדוק סנכרון ונסה שוב.";
       } finally {
-        if (sameDialog()) {
-          dom.groceryInviteSubmitBtn.disabled = false;
-          dom.groceryInviteEmail.disabled = false;
-          dom.groceryInviteAccessGroup.disabled = false;
-        }
+        if (visible()) setInviteBusy(false);
+      }
+    }
+
+    async function changeGroceryRosterAccess(email, listId, action) {
+      const { db, current, visible } = inviteContext();
+      const entry = state.roster.get(email);
+      if (listId !== state.inviteListId || !entry || entry.grant.admin || !db || !current() || !state.rosterReady || !state.lists.has(listId)) return;
+      if ((roleForList(entry.grant, listId) || "none") === action) return;
+      await writeGroceryRosterChange({ email, entry, db, current, visible,
+        build: (listCollection, grant) => changeListGrant({ email, listCollection, grant, listId, role: action }),
+      });
+    }
+
+    async function writeGroceryRosterChange({ email, entry, db, current, visible, build }) {
+      resetInviteResult();
+      setInviteBusy(true);
+      dom.groceryInviteStatus.textContent = "שומר הרשאה…";
+      try {
+        const listCollection = state.shoppingCollectionName;
+        const ref = doc(db, GROCERY_MEMBERS_COLLECTION, email);
+        await executeFirestoreWrite(() => runTransaction(db, async (transaction) => {
+          const result = await transaction.get(ref);
+          const grant = resolveMembership(result.data(), email, null, listCollection, true);
+          if (!current() || JSON.stringify(grant) !== JSON.stringify(entry.grant)) throw new Error("changed");
+          transaction.set(ref, build(listCollection, grant));
+        }));
+        if (current() && visible()) dom.groceryInviteStatus.textContent = "הגישה עודכנה.";
+      } catch (_) {
+        if (current() && visible()) dom.groceryInviteStatus.textContent = "לא ניתן לאשר שהגישה עודכנה. בדוק סנכרון ונסה שוב.";
+      } finally {
+        if (visible()) setInviteBusy(false);
       }
     }
 
@@ -2579,6 +3019,7 @@
     // ==================== TWO-TAB NAVIGATION WITH VIEW TRANSITIONS ====================
 
     function switchTab(targetTab, animate = true) {
+      if (targetTab === "catalog" && state.grant && !canReadCatalog()) return;
       if (state.activeTab === targetTab && animate) return;
 
       const applyTabDom = () => {
@@ -2588,8 +3029,7 @@
         dom.tabShoppingList.classList.toggle("hidden", !isShopping);
         dom.tabProductCatalog.classList.toggle("hidden", isShopping);
 
-        dom.openAddShoppingItemBtn.classList.toggle("hidden", !isShopping);
-        dom.catalogThumbActions.classList.toggle("hidden", isShopping);
+        renderShoppingAccess();
 
         dom.navTabShoppingBtn.classList.toggle("active-shopping", isShopping);
         dom.navTabShoppingBtn.setAttribute("aria-selected", isShopping ? "true" : "false");
@@ -2717,7 +3157,7 @@
       });
 
       // Bulk JSON / YAML Upload Listeners
-      dom.openBulkUploadBtn.addEventListener("click", () => dom.bulkFileInput.click());
+      dom.openBulkUploadBtn.addEventListener("click", () => { if (canWriteCatalog()) dom.bulkFileInput.click(); });
       dom.bulkFileInput.addEventListener("change", (event) => {
         const file = event.target.files?.[0];
         if (file) handleBulkFileSelected(file);
@@ -2752,17 +3192,25 @@
         handleGoogleAuthClick();
       });
       dom.familyConnectionBtn.addEventListener("click", () => handleGoogleAuthClick());
-      dom.openGroceryInviteBtn.addEventListener("click", () => { closeSettingsDrawer(); openGroceryInvite(); });
+      dom.manageShoppingAccessBtn.addEventListener("click", openGroceryInvite);
       dom.closeGroceryInviteBtn.addEventListener("click", () => closeModalDialog(dom.groceryInviteDialog));
       dom.groceryInviteDialog.addEventListener("close", () => { state.inviteReady = false; });
-      dom.groceryInviteForm.addEventListener("input", () => {
-        state.inviteReady = false;
-        dom.groceryInviteCopyBtn.classList.add("hidden");
-        dom.groceryInviteStatus.textContent = "";
+      decorateGroceryRoleControl(dom.groceryInviteBaseline, "view", "צפייה כלולה תמיד");
+      decorateGroceryRoleControl(dom.groceryInvitePencil, "write", "הרשאת עריכה", false);
+      decorateGroceryRoleControl(dom.groceryInviteSubmitBtn, "save", "שיתוף ושמירת גישה");
+      dom.groceryInvitePencil.addEventListener("click", () => {
+        resetInviteResult();
+        setNewInviteAccess(state.inviteNewAccess === "write" ? "view" : "write");
       });
+      dom.groceryInviteForm.addEventListener("input", resetInviteResult);
       dom.groceryInviteForm.addEventListener("submit", addGroceryMember);
       dom.groceryInviteCopyBtn.addEventListener("click", copyGroceryInviteLink);
       attachDialogLightDismissFallback(dom.groceryInviteDialog);
+      decorateGroceryRoleControl(dom.groceryAdminSave, "save", "מינוי למנהל");
+      dom.openGroceryAdminsBtn.addEventListener("click", () => { closeSettingsDrawer(); openGroceryAdmins(); });
+      dom.closeGroceryAdminsBtn.addEventListener("click", () => closeModalDialog(dom.groceryAdminsDialog));
+      dom.groceryAdminsForm.addEventListener("submit", event => { event.preventDefault(); changeGroceryAdmin(dom.groceryAdminEmail.value, true); });
+      attachDialogLightDismissFallback(dom.groceryAdminsDialog);
       dom.closeFirebaseSetupBtn.addEventListener("click", () => closeModalDialog(dom.firebaseSetupModal));
       dom.firebaseSetupModal.addEventListener("close", () => { state.pendingSetupConfig = null; });
       attachDialogLightDismissFallback(dom.firebaseSetupModal);
@@ -2821,7 +3269,9 @@
         selectedCategory: state.selectedCatalogCategory,
         query: state.catalogFilterQuery,
         collapsedCategories: state.collapsedCategories,
+        catalogWritable: canWriteCatalog(),
         activeList: {
+          writable: canEditList(),
           ready: state.lists.get(state.activeListId)?.ready,
           name: activeShoppingListName(),
           isDefault: state.activeListId === DEFAULT_LIST_ID,

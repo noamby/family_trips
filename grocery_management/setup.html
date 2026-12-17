@@ -144,17 +144,17 @@
           <a class="action" href="https://console.firebase.google.com/project/_/authentication/users" target="_blank" rel="noopener noreferrer">משתמשי Authentication</a>
           <a class="action" href="https://console.firebase.google.com/project/_/firestore/data" target="_blank" rel="noopener noreferrer">לשונית Data במסוף</a>
           <a class="action" href="https://console.firebase.google.com/project/_/firestore/rules" target="_blank" rel="noopener noreferrer">לשונית Rules במסוף</a>
-          <a class="action" href="./firestore.new-family.rules.txt" target="_blank" rel="noopener">הכללים הסופיים להעתקה</a>
+          <a class="action" href="./firestore.new-family-sharing-v2.rules.txt" target="_blank" rel="noopener">הכללים הסופיים להעתקה</a>
         </div>
         <button class="wizard-button" type="button" data-copy-rules="final" hidden>העתקת הכללים הסופיים</button>
         <p data-feedback role="status" aria-live="polite"></p>
       </section>
       <section aria-labelledby="share">
         <h2 id="share"><span class="step-number">6</span>מזמינים את המשפחה</h2>
-        <p>לפני ששולחים הזמנה, ודאו שבאפליקציה מופיע ״מסונכרן לענן״ ושאפשר לפתוח את הסופר ואת הקטלוג. אם זה עדיין לא עובד, בדקו את רשומת הבעלים, המתינו מעט ורעננו.</p>
-        <p>פתחו את תפריט ההגדרות ובחרו "שיתוף גישה לקניות". הזינו את המייל של חשבון <bdi>Google</bdi> של המוזמן ובחרו "צפייה בלבד" או "צפייה ועריכה". לחצו "הוספת כתובת מורשית" ואז "העתקת קישור להגדרה" ושלחו לו אותו.</p>
-        <p>המוזמן לוחץ על "המשך עם <bdi>Google</bdi>" ובוחר את החשבון שהוספתם. הקישור מכיל הגדרות חיבור בלבד, בלי מייל או הרשאה. העברת הקישור לאדם אחר לא נותנת לו גישה.</p>
-        <p class="notice"><strong>מה ההרשאה נותנת כרגע?</strong> הבחירה נשמרת לשימוש עתידי. בשלב זה כל מי שנוסף יכול לצפות ולערוך בכל הרשימות ובקטלוג. רק הבעלים יכול להוסיף חברים מהאפליקציה.</p>
+        <p>ודאו שפרסמתם את הכללים הסופיים בשלב הקודם ושאפשר לפתוח את הסופר ואת הקטלוג באפליקציה. רק אז, בכרטיסייה <bdi>Data</bdi> במסוף, הוסיפו לאוסף <bdi><code>grocery_access_members</code></bdi> מסמך שמזהה המסמך שלו הוא <bdi><code>grocery-policy-v2</code></bdi>. הוסיפו בו שדה <bdi><code>version</code></bdi> מסוג <bdi><code>number</code></bdi> ובערך <bdi><code>2</code></bdi>, ואז רעננו את האפליקציה.</p>
+        <p>לשיתוף רשימה אחת, לחצו על אייקון האנשים ליד הכותרת שלה. הזינו את כתובת חשבון ה-<bdi>Google</bdi>, לחצו על העיפרון אם תרצו לאפשר עריכה, ולחצו על סימן הווי לשמירה. לאחר השמירה אפשר להעתיק ולשלוח את קישור ההגדרה.</p>
+        <p>המוזמן מתחבר עם חשבון ה-<bdi>Google</bdi> שהוספתם. הקישור מכיל הגדרות חיבור בלבד, בלי מייל או הרשאה. העברת הקישור לאדם אחר לא נותנת לו גישה.</p>
+        <p class="notice">רק הבעלים ומנהלים יכולים לנהל שיתוף. מינוי מנהל נעשה דרך הגדרות ← ניהול מנהלים. השיתוף חל רק על הרשימה שממנה הוא נוצר. רשימה חדשה אינה משותפת אוטומטית.</p>
         <div class="jump-links">
           <a class="action" href="./">לאפליקציית הקניות</a>
         </div>
