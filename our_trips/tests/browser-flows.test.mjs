@@ -139,6 +139,8 @@ await test('RV app and sharing flow run against isolated browser and service fix
       if (request.method !== 'GET') return response.writeHead(404).end();
       if (target.pathname === '/family_trips/RV_August_2027/') return response.writeHead(200,{'Content-Type':'text/html'}).end(await readFile(new URL('../../RV_August_2027/index.html',import.meta.url)));
       if (target.pathname === '/family_trips/shared/firebase-client.js') return response.writeHead(200, {'Content-Type':'text/javascript'}).end(await readFile(new URL('../../shared/firebase-client.js', import.meta.url)));
+      if (['/family_trips/grocery_management/src/grocery-workspaces.js', '/family_trips/grocery_management/src/grocery-access.js'].includes(target.pathname))
+        return response.writeHead(200, {'Content-Type':'text/javascript'}).end(await readFile(new URL('../../' + target.pathname.slice('/family_trips/'.length), import.meta.url)));
       if (!target.pathname.startsWith(appPath)) return response.writeHead(404).end();
       if (relative === '') return response.writeHead(200, { 'Content-Type': 'text/html' }).end(html);
       if (asset.has(relative)) return response.writeHead(200, {'Content-Type': relative.endsWith('.css') ? 'text/css' : 'text/javascript'}).end(await readFile(new URL('../' + relative, import.meta.url)));
@@ -490,6 +492,18 @@ await test('RV app and sharing flow run against isolated browser and service fix
         await other.locator('#rv-share-form').scrollIntoViewIfNeeded();
         await other.screenshot({path: process.env.RV_TEST_SCREENSHOTS + '/drawer-owner.png',animations:'disabled'});
       }
+      // Switching Grocery to another workspace in another tab does not move this RV project's data.
+      const groceryTab = await other.context().newPage();
+      await groceryTab.goto(origin + appPath);
+      await groceryTab.evaluate(config => {
+        const collections = {shopping:'grocery_shopping_list',catalog:'grocery_product_catalog'};
+        localStorage.setItem('grocery_workspaces_v1', JSON.stringify({version:1,active:'unrelated-project',entries:[
+          {config,collections,source:'previous'},
+          {config:{...config,projectId:'unrelated-project',authDomain:'unrelated-project.firebaseapp.com'},collections,source:'manual'},
+        ]}));
+      }, sourceConfig);
+      await groceryTab.close();
+      await ready(other);
       await grantUI(other,'grant');
       assert.deepEqual(documents.get('grocery_access_members/member@example.test'), { email: member.email, role:'member', access:'write',rvAccess:true });
       await page.reload(); await plannerTitle(page).waitFor(); await ready(page);
