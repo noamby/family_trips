@@ -54,7 +54,8 @@ service cloud.firestore {
     function validGrant(value, email) {
       return normalizedAddress(email) && value.email == email && value.role in ['shared', 'admin']
         && value.grantVersion == 2 && listScope(value.listCollection)
-        && value.keys().hasOnly(['email', 'role', 'grantVersion', 'listCollection', 'lists'])
+        && value.keys().hasOnly(['email', 'role', 'grantVersion', 'listCollection', 'lists', 'rvAccess'])
+        && value.get('rvAccess', false) is bool
         && value.lists is map && value.lists.size() <= 100
         && value.lists.values().hasOnly(['view', 'write']);
     }
@@ -65,10 +66,16 @@ service cloud.firestore {
         || (resource == null ? anyAdmin() : managerFor(resource.data.listCollection));
       allow list: if policyEnabled() && (owner() || managerFor(resource.data.listCollection));
       allow create: if policyEnabled() && validGrant(request.resource.data, email)
-        && managerFor(request.resource.data.listCollection);
+        && !('rvAccess' in request.resource.data) && managerFor(request.resource.data.listCollection);
       allow update: if policyEnabled() && resource.data.role in ['shared', 'admin']
         && resource.data.email == email && resource.data.listCollection == request.resource.data.listCollection
-        && validGrant(request.resource.data, email) && managerFor(resource.data.listCollection);
+        && validGrant(request.resource.data, email) && managerFor(resource.data.listCollection)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['rvAccess']);
+      // The RV checkbox is independent of Grocery administration and migration.
+      allow update: if owner() && normalizedAddress(email) && resource.data.email == email
+        && (resource.data.role == 'member' || validGrant(resource.data, email))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rvAccess'])
+        && request.resource.data.rvAccess is bool;
     }
 
     match /{scope}/{itemId} {
@@ -88,10 +95,29 @@ service cloud.firestore {
       }
     }
 
+    function validItineraryKey(tripId) {
+      return tripId.size() <= 80 && tripId.matches('^[a-z0-9]+(-[a-z0-9]+)*$');
+    }
+    function rvSharedMember() {
+      let member = membership();
+      return ownerRecord(member) || (member.email == emailKey()
+        && (member.role == 'member' || validGrant(member, emailKey()))
+        && member.get('rvAccess', false) == true);
+    }
+    function validRvChecklist(value) {
+      return value.keys().hasOnly(['checklist']) && value.checklist is map
+        && value.checklist.size() <= 2048 && value.checklist.values().hasOnly([true, false]);
+    }
+    match /rv_trip_checklists/{tripId} {
+      allow get: if validItineraryKey(tripId) && verifiedGoogleEmail() && rvSharedMember();
+      allow create, update: if validItineraryKey(tripId) && verifiedGoogleEmail() && rvSharedMember()
+        && validRvChecklist(request.resource.data);
+    }
+
     // Preserve the existing non-grocery policy only after confirming it against the active rules.
     // Overlapping Firestore matches are OR-ed: never leave a permissive match for any grocery path.
     match /{topCollection}/{document=**} {
-      allow read, write: if !(topCollection in ['grocery_access_members', 'grocery_list_groups'])
+      allow read, write: if !(topCollection in ['grocery_access_members', 'grocery_list_groups', 'rv_trip_checklists'])
         && !listScope(topCollection) && !catalogScope(topCollection) && request.time < timestamp.date(2035, 11, 7);
     }
   }

@@ -673,7 +673,7 @@
   <script type="module">
     import { createFirebaseClient } from "../shared/firebase-client.js";
     import { buildShoppingListShareText } from "./src/shopping-share.js";
-    import { POLICY_DOCUMENT, DEFAULT_LIST_ID, matchingNamespace, resolveMembership, roleForList, memberStatus, canManageGrocery, changeAdminGrant, changeListGrant } from "./src/grocery-access.js";
+    import { POLICY_DOCUMENT, DEFAULT_LIST_ID, matchingNamespace, resolveMembership, roleForList, memberStatus, canManageGrocery, changeAdminGrant, changeListGrant, preserveRvAccess } from "./src/grocery-access.js";
     import { stepQuantityValue } from "./src/shopping-quantity.js";
     import { parseCatalogImport, prepareCatalogImportRecords, planCatalogImportWrites } from "./src/catalog-import.js";
     import { cleanDisplayText, normalizeProductName } from "./src/grocery-text.js";
@@ -2869,7 +2869,7 @@
           const result = await transaction.get(ref);
           const grant = result.exists() ? resolveMembership(result.data(), email, null, listCollection, true) : null;
           if (!current() || (result.exists() && !grant) || JSON.stringify(grant) !== JSON.stringify(expected)) throw new Error("changed");
-          transaction.set(ref, changeAdminGrant({ email, listCollection, grant, enabled }));
+          transaction.set(ref, preserveRvAccess(changeAdminGrant({ email, listCollection, grant, enabled }), result.data()));
         }));
         if (current() && visible()) {
           if (enabled) dom.groceryAdminEmail.value = "";
@@ -2956,7 +2956,7 @@
           if (!current()) throw new Error("connection");
           const previous = result.exists() ? resolveMembership(result.data(), email, null, listCollection, true) : null;
           if ((result.exists() && !previous) || JSON.stringify(previous) !== JSON.stringify(expected)) throw new Error("changed");
-          transaction.set(ref, changeListGrant({ email, listCollection, listId, role: access, grant: previous }));
+          transaction.set(ref, preserveRvAccess(changeListGrant({ email, listCollection, listId, role: access, grant: previous }), result.data()));
         }));
         if (!current() || !visible()) return;
         state.inviteReady = true;
@@ -2996,7 +2996,7 @@
           const result = await transaction.get(ref);
           const grant = resolveMembership(result.data(), email, null, listCollection, true);
           if (!current() || JSON.stringify(grant) !== JSON.stringify(entry.grant)) throw new Error("changed");
-          transaction.set(ref, build(listCollection, grant));
+          transaction.set(ref, preserveRvAccess(build(listCollection, grant), result.data()));
         }));
         if (current() && visible()) dom.groceryInviteStatus.textContent = "הגישה עודכנה.";
       } catch (_) {
