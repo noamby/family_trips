@@ -5,7 +5,7 @@
 // Set CHROME_BIN to use a system Chromium instead of Playwright's Chromium.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import test from 'node:test';
 import { chromium } from 'playwright';
@@ -44,25 +44,25 @@ const modules = {
       (window.__fixtureFirebaseCalls ??= []).push(['auth', app.name,
         setup.persistence[0] === browserLocalPersistence && setup.persistence[1] === indexedDBLocalPersistence,
         setup.popupRedirectResolver === browserPopupRedirectResolver]);
-      return { listeners: new Set(), useDeviceLanguage() {} };
+      return { app, listeners: new Set(), useDeviceLanguage() {} };
     };
     export const browserLocalPersistence = {}, indexedDBLocalPersistence = {}, browserPopupRedirectResolver = {};
     export class GoogleAuthProvider { setCustomParameters() {} }
     const user = { uid: 'fixture', displayName: 'Fixture user', email: 'fixture@example.test', emailVerified: true, providerData: [{ providerId: 'google.com' }] };
-    const key = 'fixture-signed-in';
-    const current = () => sessionStorage.getItem(key) ? user : null;
+    const key = auth => auth.app.options.projectId === 'fixture-project' ? 'fixture-signed-in' : 'fixture-signed-in:' + auth.app.options.projectId;
+    const current = auth => sessionStorage.getItem(key(auth)) ? user : null;
     export function onAuthStateChanged(auth, callback) {
       auth.listeners.add(callback);
-      queueMicrotask(() => { if (auth.listeners.has(callback)) callback(current()); });
+      queueMicrotask(() => { if (auth.listeners.has(callback)) callback(current(auth)); });
       return () => auth.listeners.delete(callback);
     }
     export async function signInWithPopup(auth) {
-      sessionStorage.setItem(key, 'yes');
-      for (const callback of auth.listeners) callback(current());
+      sessionStorage.setItem(key(auth), 'yes');
+      for (const callback of auth.listeners) callback(current(auth));
     }
     export async function signOut(auth) {
-      sessionStorage.removeItem(key);
-      for (const callback of auth.listeners) callback(current());
+      sessionStorage.removeItem(key(auth));
+      for (const callback of auth.listeners) callback(current(auth));
     }
   `,
   'firebase-firestore.js': `
@@ -70,7 +70,7 @@ const modules = {
       (window.__fixtureFirebaseCalls ??= []).push(['db', app.name]);
       return { app };
     };
-    export const collection = (root, ...parts) => ({ path: [root.path, ...parts].filter(Boolean).join('/') });
+    export const collection = (root, ...parts) => ({ project: root.project ?? root.app?.options.projectId, path: [root.path, ...parts].filter(Boolean).join('/') });
     export const doc = collection;
     export const where = (field, comparator, value) => ({ field, comparator, value });
     export const query = (ref, filter) => ({ ...ref, filter });
@@ -93,52 +93,75 @@ const modules = {
       data['grocery_list_groups/grocery_shopping_list/lists']['list-bakery'] = { name: 'מאפייה', createdAt: 2 };
       data['grocery_list_groups/grocery_shopping_list/lists/list-bakery/items'] = { challah: { name: 'חלה', quantity: '1' } };
     }
+    const own = {
+      grocery_access_members: { [memberEmail]: {email:memberEmail,role:'owner',authUid:'fixture'}, 'grocery-policy-v2': {version:2} },
+      grocery_shopping_list: { personal:{name:'אורז אישי',quantity:'4'} },
+      grocery_product_catalog: { personal:{name:'קמח אישי',category:'אפייה'} },
+      'grocery_list_groups/grocery_shopping_list/lists': {},
+    };
+    const invited = {
+      grocery_access_members: { [memberEmail]: {email:memberEmail,...envelope,lists:{supermarket:'view'}}, 'grocery-policy-v2':{version:2} },
+      grocery_shopping_list: { invited:{name:'פסטה משותפת',quantity:'1'} },
+      grocery_product_catalog: { shouldNeverRead:{name:'קטלוג זר',category:'פרטי'} },
+    };
+    const dataFor = project => project === 'owner-workspace' ? own : project === 'invited-workspace' ? invited : data;
+    const locatorKey = ref => (ref.project ?? 'fixture-project') + '::' + ref.path;
     const listeners = new Map();
     const wrap = (id, value) => ({ id, data: () => structuredClone(value) });
-    const lookup = (path) => {
+    const lookup = ({path,project}) => {
       const i = path.lastIndexOf('/');
-      return data[path.slice(0, i)]?.[path.slice(i + 1)];
+      return dataFor(project)[path.slice(0, i)]?.[path.slice(i + 1)];
     };
-    const snapshot = (path, changes = []) => ({
+    const snapshot = (ref, changes = []) => ({
       metadata: { fromCache: false },
       docChanges: () => changes,
-      data: () => structuredClone(lookup(path)),
-      exists: () => lookup(path) !== undefined,
-      forEach: callback => Object.entries(data[path] || {}).forEach(([id, value]) => callback(wrap(id, value))),
+      data: () => structuredClone(lookup(ref)),
+      exists: () => lookup(ref) !== undefined,
+      forEach: callback => Object.entries(dataFor(ref.project)[ref.path] || {}).forEach(([id, value]) => callback(wrap(id, value))),
     });
     export function onSnapshot(ref, options, callback) {
-      const { path, filter } = ref;
+      const { path, project, filter } = ref;
       (window.__fixtureReads ??= []).push(path);
-      if (!listeners.has(path)) listeners.set(path, new Set());
-      const active = listeners.get(path);
+      (window.__fixtureProjectReads ??= []).push({project,path});
+      const key = locatorKey(ref);
+      if (!listeners.has(key)) listeners.set(key, new Set());
+      const active = listeners.get(key);
       const deliver = value => callback(!filter ? value : { ...value, forEach: receive => value.forEach(row => {
         if (row.data()[filter.field] === filter.value) receive(row);
       }) });
       active.add(deliver);
       queueMicrotask(() => {
         if (!active.has(deliver)) return;
-        deliver(snapshot(path, Object.entries(data[path] || {}).map(([id, value]) => ({ type: 'added', doc: wrap(id, value) }))));
+        deliver(snapshot(ref, Object.entries(dataFor(project)[path] || {}).map(([id, value]) => ({ type: 'added', doc: wrap(id, value) }))));
       });
       return () => active.delete(deliver);
     }
     function write(ref, type, patch) {
       const split = ref.path.lastIndexOf('/');
       const path = ref.path.slice(0, split), id = ref.path.slice(split + 1);
-      if (!Object.hasOwn(data, path)) throw new Error('Unexpected fixture write to ' + path);
-      if (type === 'removed') delete data[path][id];
-      else data[path][id] = { ...data[path][id], ...patch };
+      const project = ref.project ?? 'fixture-project';
+      const store = dataFor(project);
+      if (!Object.hasOwn(store, path)) throw new Error('Unexpected fixture write to ' + path);
+      if (type === 'removed') delete store[path][id];
+      else store[path][id] = { ...store[path][id], ...patch };
       (window.__fixtureWrites ??= []).push({ path, id, type });
-      const changes = [{ type, doc: wrap(id, data[path][id]) }];
-      for (const callback of listeners.get(path) || []) queueMicrotask(() => callback(snapshot(path, changes)));
-      for (const callback of listeners.get(ref.path) || []) queueMicrotask(() => callback(snapshot(ref.path)));
+      (window.__fixtureProjectWrites ??= []).push({project,path,id,type});
+      const changes = [{ type, doc: wrap(id, store[path][id]) }];
+      for (const callback of listeners.get(locatorKey({path,project})) || []) queueMicrotask(() => callback(snapshot({path,project}, changes)));
+      for (const callback of listeners.get(locatorKey(ref)) || []) queueMicrotask(() => callback(snapshot(ref)));
     }
     window.__fixtureMember = (newValue) => {
       const ref = { path: memberCollection + '/' + memberEmail };
-      if (newValue) write(ref, 'modified', { email: memberEmail, ...envelope, ...newValue });
-      else write(ref, 'removed');
+      if (newValue) {
+        delete data[memberCollection][memberEmail];
+        write(ref, 'modified', { email: memberEmail, ...envelope, ...newValue });
+      } else write(ref, 'removed');
     };
     export const setDoc = async (ref, value) => write(ref, 'added', value);
-    export const updateDoc = async (ref, value) => write(ref, 'modified', value);
+    export const updateDoc = async (ref, value) => {
+      if (window.__fixtureFailNextWrite) { window.__fixtureFailNextWrite = false; throw new Error('Synthetic write failure'); }
+      write(ref, 'modified', value);
+    };
     export const deleteDoc = async ref => write(ref, 'removed');
     export function writeBatch() {
       const pending = [];
@@ -146,7 +169,7 @@ const modules = {
         delete: ref => pending.push(() => write(ref, 'removed')),
         set: (ref, value) => pending.push(() => {
           const split = ref.path.lastIndexOf('/');
-          const exists = Object.hasOwn(data[ref.path.slice(0, split)] || {}, ref.path.slice(split + 1));
+          const exists = Object.hasOwn(dataFor(ref.project)[ref.path.slice(0, split)] || {}, ref.path.slice(split + 1));
           write(ref, exists ? 'modified' : 'added', value);
         }),
         commit: async () => pending.forEach(apply => apply()),
@@ -154,10 +177,10 @@ const modules = {
     }
     export const runTransaction = async (db, fn) => {
       const updates = [];
-      await fn({ get: async ref => snapshot(ref.path), set: (ref, value) => updates.push(() => {
+      await fn({ get: async ref => snapshot(ref), set: (ref, value) => updates.push(() => {
         const split = ref.path.lastIndexOf('/');
-        const initial = lookup(ref.path);
-        if (initial) delete data[ref.path.slice(0, split)][ref.path.slice(split + 1)];
+        const initial = lookup(ref);
+        if (initial) delete dataFor(ref.project)[ref.path.slice(0, split)][ref.path.slice(split + 1)];
         write(ref, initial ? 'modified' : 'added', value);
       }), delete: ref => updates.push(() => write(ref, 'removed')) });
       updates.forEach(apply => apply());
@@ -216,6 +239,10 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
     }
     const relative = pathname.slice(appPath.length);
     if (pathname === appPath) return res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(html);
+    if (relative === 'setup.html' && pathname.startsWith(appPath))
+      return res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(await readFile(new URL('setup.html', appRoot)));
+    if (/^firestore\.new-family[\w-]+\.rules\.txt$/.test(relative) && pathname.startsWith(appPath))
+      return res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }).end(await readFile(new URL(relative, appRoot)));
     if (pathname.startsWith(appPath) && /^(?:src\/)?[\w/-]+\.(?:m?js|css)$/.test(relative)) {
       try {
         const asset = await readFile(new URL(relative, appRoot));
@@ -251,6 +278,7 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
   const page = await context.newPage();
   page.setDefaultTimeout(5_000);
   const errors = [];
+  const coverage = [];
   page.on('pageerror', e => errors.push(e.message));
   async function scenarioPage(scenario, width = 360) {
     const extra = await context.newPage();
@@ -261,10 +289,17 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
       sessionStorage.setItem('fixture-scenario', value);
       sessionStorage.setItem('fixture-signed-in', 'yes');
     }, scenario);
+    if (process.env.GROCERY_BROWSER_COVERAGE_PATH) {
+      await extra.coverage.startJSCoverage({ resetOnNavigation: false });
+      const close = extra.close.bind(extra);
+      extra.close = async () => {
+        coverage.push(...await extra.coverage.stopJSCoverage());
+        return close();
+      };
+    }
     await extra.goto(pageUrl);
     return extra;
   }
-  const coverage = [];
   const startCoverage = () => page.coverage.startJSCoverage({ resetOnNavigation: false });
   // Save executed ranges before a reload discards the current JS context.
   async function reloadWithCoverage() {
@@ -951,7 +986,192 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
     } finally { await admin.close(); }
   });
 
+  await t.test('a guest can add a separate owned project and switch back without mixing lists, catalog, or writes', async () => {
+    const guest = await scenarioPage('editor', 390);
+    try {
+      await tab(guest, 'ירקנייה').click();
+      await row(guest, 'מלפפונים').waitFor();
+      const button = guest.locator('#openSettingsDrawerBtn');
+      const picker = guest.locator('#groceryWorkspaceSelect');
+      assert.equal(await picker.isVisible(), false);
+      await button.click();
+      await guest.locator('#addGroceryWorkspaceBtn').click();
+      const setup = guest.locator('#firebaseSetupModal');
+      const config = projectId => ({projectId,apiKey:'A_FAKE_KEY_FOR_WORKSPACE_TEST_ONLY',appId:'1:123456:web:abc123'});
+      await setup.locator('#fbConfigTextarea').fill(JSON.stringify(config('owner-workspace')));
+      await setup.locator('#saveFirebaseSetupBtn').click();
+      await signedOut(guest).waitFor();
+      assert.equal(await row(guest, 'מלפפונים').count(), 0, 'no loaded foreign data while owner sign-in is pending');
+      await guest.locator('#familyConnectionBtn').click();
+      await row(guest, 'אורז אישי').waitFor();
+      assert.equal(await guest.locator('#newShoppingListBtn').isEnabled(), true);
+      assert.equal(await picker.inputValue(), 'owner-workspace');
+      if (process.env.GROCERY_CAPTURES) {
+        await guest.setViewportSize({ width: 390, height: 844 });
+        await guest.waitForFunction(() => !document.querySelector('#saveToast')?.matches(':popover-open'));
+        await guest.screenshot({path:process.env.GROCERY_CAPTURES + '/grocery-workspace-personal.png'});
+      }
+      await row(guest, 'אורז אישי').getByRole('button', { name: 'הגדל כמות' }).click();
+      await row(guest, 'אורז אישי').getByText('5', {exact:true}).waitFor();
+      assert.deepEqual(await guest.evaluate(() => window.__fixtureProjectWrites.map(write => write.project)), ['owner-workspace']);
+      await guest.getByRole('tab', {name:'קטלוג מוצרים'}).click();
+      await guest.getByText('קמח אישי', {exact:true}).waitFor();
+      const link = new URL(pageUrl);
+      link.hash = new URLSearchParams({'firebase-setup':JSON.stringify(config('invited-workspace'))});
+      await guest.evaluate(url => { location.hash = new URL(url).hash; }, link.href);
+      await setup.waitFor();
+      await setup.locator('#saveFirebaseSetupBtn').click();
+      await signedOut(guest).waitFor();
+      await guest.locator('#familyConnectionBtn').click();
+      await row(guest, 'פסטה משותפת').waitFor();
+      assert.equal(await guest.locator('#navTabCatalogBtn').isVisible(), false);
+      assert.equal(await guest.getByText('קמח אישי', {exact:true}).count(), 0, 'no personal catalog data beside the shared list');
+      if (process.env.GROCERY_CAPTURES) {
+        await guest.waitForFunction(() => !document.querySelector('#saveToast')?.matches(':popover-open'));
+        await guest.screenshot({path:process.env.GROCERY_CAPTURES + '/grocery-workspace-shared.png'});
+      }
+      await picker.selectOption('fixture-project');
+      await tab(guest, 'ירקנייה').click();
+      await row(guest, 'מלפפונים').waitFor();
+      assert.equal(await row(guest, 'פסטה משותפת').count(), 0);
+      await row(guest, 'מלפפונים').getByRole('button', { name: 'הגדל כמות' }).click();
+      await row(guest, 'מלפפונים').getByText('3', {exact:true}).waitFor();
+      assert.deepEqual(await guest.evaluate(() => window.__fixtureProjectWrites.map(write => write.project)), ['owner-workspace','fixture-project']);
+      await picker.selectOption('owner-workspace');
+      await row(guest, 'אורז אישי').getByText('5', {exact:true}).waitFor();
+      assert.deepEqual(await guest.evaluate(() => JSON.parse(localStorage.getItem('grocery_workspaces_v1')).entries.map(entry => entry.config.projectId)),
+        ['fixture-project','owner-workspace','invited-workspace']);
+      assert.equal(await guest.evaluate(() => window.__fixtureProjectReads.some(read => read.project === 'invited-workspace' && read.path === 'grocery_product_catalog')),false);
+    } finally { await guest.evaluate(() => localStorage.removeItem('grocery_workspaces_v1')); await guest.close(); }
+  });
+
+  await t.test('an owner can create a list, reject duplicate names, and move focus with the list tabs', async () => {
+    const owner = await scenarioPage('owner');
+    try {
+      await row(owner,'לחם').waitFor();
+      const editor = owner.locator('#newShoppingListDialog');
+      const input = editor.locator('#newShoppingListName');
+      const submit = editor.locator('#submitNewShoppingListBtn');
+      await owner.locator('#newShoppingListBtn').click();
+      await input.fill('סופר');
+      await submit.click();
+      await editor.getByText('יש לבחור שם אחר לרשימה.', {exact:true}).waitFor();
+      await input.fill('קניות לשבוע');
+      await submit.click();
+      await tab(owner, 'קניות לשבוע').waitFor();
+      assert.equal(await tab(owner, 'קניות לשבוע').getAttribute('aria-selected'),'true');
+      await owner.locator('#newShoppingListBtn').click();
+      await input.fill('קניות לשבוע');
+      await submit.click();
+      await editor.getByText('כבר קיימת רשימה בשם זה.', {exact:true}).waitFor();
+      await editor.locator('#cancelNewShoppingListBtn').click();
+      await tab(owner, 'קניות לשבוע').focus();
+      await tab(owner, 'קניות לשבוע').press('ArrowRight');
+      assert.equal(await tab(owner, 'קניות לשבוע').getAttribute('aria-selected'), 'false');
+      await owner.evaluate(() => window.__fixtureMember({role:'shared',lists:{'list-produce':'view'}}));
+      await row(owner, 'מלפפונים').waitFor();
+      assert.equal(await tab(owner, 'קניות לשבוע').count(),0,'new lists are not implicitly shared');
+    } finally { await owner.close(); }
+  });
+
+  await t.test('catalog owners can add, detect duplicates, edit and delete; shopping autocomplete works by keyboard', async () => {
+    const owner = await scenarioPage('owner');
+    try {
+      await row(owner, 'לחם').waitFor();
+      const catalog = owner.getByRole('tab', { name:'קטלוג מוצרים' });
+      await catalog.click();
+      await owner.getByText('תפוחים', {exact:true}).waitFor();
+      await owner.locator('#openAddCatalogProductBtn').click();
+      const form = owner.locator('#catalogFormModal');
+      const name = form.locator('#catalogNameInput');
+      const category = form.locator('#catalogCategoryInput');
+      const save = form.locator('#catalogFormSubmitBtn');
+      await name.fill('תפוחים'); await save.click();
+      await form.getByText(/כבר קיים בקטלוג/).waitFor();
+      await name.fill('עגבניות שרי'); await category.fill('ירקות'); await save.click();
+      await owner.getByRole('button',{name:'ערוך את עגבניות שרי'}).click();
+      await name.fill('עגבניות אדומות'); await category.fill('ללא קטגוריה'); await save.click();
+      await owner.getByText('עגבניות אדומות', {exact:true}).waitFor();
+      await owner.getByRole('tab',{name:'רשימות קניות'}).click();
+      await owner.locator('#openAddShoppingItemBtn').click();
+      const item = owner.locator('#itemNameInput');
+      await item.fill('עגב');
+      await owner.getByRole('option',{name:/עגבניות אדומות/}).waitFor();
+      await item.press('ArrowDown');
+      await item.press('ArrowUp');
+      await item.press('Enter');
+      assert.equal(await item.inputValue(),'עגבניות אדומות');
+      await item.fill('תפ');
+      await owner.getByRole('option',{name:/תפוחים/}).waitFor();
+      await item.press('Escape');
+      assert.equal(await owner.locator('#catalogSuggestionsBox').isVisible(),false);
+      await owner.locator('#shoppingFormModal').getByRole('button',{name:/סגור/}).click();
+      await catalog.click();
+      await owner.getByRole('button',{name:'הסר את עגבניות אדומות מהקטלוג'}).click();
+      await owner.locator('#confirmDeleteYesBtn').click();
+      await owner.getByText('עגבניות אדומות', {exact:true}).waitFor({state:'detached'});
+    } finally { await owner.close(); }
+  });
+
+  await t.test('failed item writes roll back on screen and retry the same row', async () => {
+    const owner = await scenarioPage('owner');
+    try {
+      const bread = row(owner,'לחם');
+      await bread.waitFor();
+      const check = bread.locator('.row-checkbox');
+      const banner = owner.locator('#globalErrorBanner');
+      const retry = banner.locator('#globalRetryBtn');
+      await owner.evaluate(() => { window.__fixtureFailNextWrite = true; });
+      await check.click();
+      await banner.waitFor();
+      assert.equal(await check.isChecked(), false);
+      await retry.click();
+      await owner.waitForFunction(() => document.querySelector('.shopping-row[data-id=bread] input')?.checked === true);
+      assert.equal(await banner.isVisible(), false);
+      const eggs = row(owner,'ביצים');
+      await owner.evaluate(() => { window.__fixtureFailNextWrite = true; });
+      await eggs.getByRole('button',{name:'הגדל כמות'}).click();
+      await banner.waitFor();
+      assert.equal(await eggs.locator('.row-qty-val').innerText(),'2');
+      await retry.click();
+      await eggs.getByText('3',{exact:true}).waitFor();
+      assert.equal(await banner.isVisible(), false);
+    } finally { await owner.close(); }
+  });
+
+  await t.test('initial setup validates configuration, builds a safe project link, and copies only local rules', async () => {
+    const wizard = await scenarioPage('owner');
+    try {
+      await wizard.goto(new URL('setup.html',pageUrl).href);
+      await wizard.locator('#wizardControls').waitFor();
+      const field = wizard.locator('#webConfig');
+      const next = wizard.locator('#wizardNext');
+      const check = wizard.locator('#configForm button');
+      assert.equal(await next.isEnabled(),false);
+      await field.fill('{"private_key":"example only"}'); await check.click();
+      await wizard.locator('#configFeedback').getByText(/בלי סודות/).waitFor();
+      await field.fill('const firebaseConfig = { apiKey: "A_FAKE_CLIENT_KEY_FOR_TEST_ONLY", projectId: "wizard-project", appId: "1:123456:web:abc123", authDomain: "wizard-project.firebaseapp.com" };');
+      await check.click();
+      await wizard.locator('#configFeedback').getByText(/wizard-project/).waitFor();
+      await next.click(); await next.click();
+      await wizard.locator('[data-copy-rules=bootstrap]').click();
+      await wizard.locator('#database').locator('..').getByText(/הכללים הועתקו/).waitFor();
+      assert.match(await wizard.evaluate(() => navigator.clipboard.readText()), /^rules_version = '2';/);
+      await next.click();
+      const href = await wizard.locator('#openSetup').getAttribute('href');
+      const fromLink = JSON.parse(new URLSearchParams(new URL(href).hash.slice(1)).get('firebase-setup'));
+      assert.equal(fromLink.projectId,'wizard-project');
+      await next.click();
+      await wizard.locator('[data-copy-rules=final]').click();
+      await wizard.locator('#owner').locator('..').getByText(/הכללים הועתקו/).waitFor();
+      assert.match(await wizard.evaluate(() => navigator.clipboard.readText()), /grocery-policy-v2/);
+      await wizard.locator('#wizardBack').click();
+      assert.equal(await wizard.locator('#openSetup').isVisible(),true);
+    } finally { await wizard.close(); }
+  });
+
   assert.deepEqual(errors, []);
   coverage.push(...await page.coverage.stopJSCoverage());
   reportCoverage(t, coverage, pageUrl);
+  if (process.env.GROCERY_BROWSER_COVERAGE_PATH) await writeFile(process.env.GROCERY_BROWSER_COVERAGE_PATH, JSON.stringify({ pageUrl, coverage }));
 });
