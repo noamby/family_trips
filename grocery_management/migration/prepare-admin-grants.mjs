@@ -1,5 +1,5 @@
 // Pure preview: no credentials, project access, writes, or live effects.
-import { matchingNamespace } from '../src/grocery-access.js';
+import { matchingNamespace, preserveRvAccess } from '../src/grocery-access.js';
 
 export function prepareExistingAdminGrants({ listCollection, catalogCollection, recipientEmails, memberRecords, ownerEmail, ownerUid }) {
   if (!matchingNamespace(listCollection, catalogCollection)) throw new Error('Unrecognized namespace');
@@ -13,12 +13,14 @@ export function prepareExistingAdminGrants({ listCollection, catalogCollection, 
       owner.email !== ownerEmail || owner.authUid !== ownerUid || owner.role !== 'owner') throw new Error('Owner record does not match verified owner identity');
   const legacy = [...memberRecords].filter(([, data]) => data?.role === 'member');
   if (legacy.length !== 2 || legacy.some(([id, data]) => !recipientEmails.includes(id) || data.email !== id ||
-      Object.hasOwn(data, 'grantVersion') || (Object.hasOwn(data, 'listCollection') && data.listCollection !== listCollection))) {
+      Object.keys(data).some(key => !['email', 'role', 'access', 'listCollection', 'rvAccess'].includes(key)) ||
+      (Object.hasOwn(data, 'rvAccess') && typeof data.rvAccess !== 'boolean') ||
+      (Object.hasOwn(data, 'listCollection') && data.listCollection !== listCollection))) {
     throw new Error('Live legacy roster does not match the approved migration');
   }
   return recipientEmails.map(email => ({
     path: `grocery_access_members/${email}`,
     before: { ...memberRecords.get(email) },
-    grant: { email, role: 'admin', grantVersion: 2, listCollection, lists: {} },
+    grant: preserveRvAccess({ email, role: 'admin', grantVersion: 2, listCollection, lists: {} }, memberRecords.get(email)),
   }));
 }
