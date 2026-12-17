@@ -6,6 +6,15 @@ function usableIdentity(identity) {
   return { uid, email };
 }
 
+// Grocery roles alone never grant RV access. The flag is controlled by the RV owner.
+export function isRvShareCandidate(member, email) {
+  if (!email || !member || member.email !== email) return false;
+  if (member.role === 'member') return true;
+  return ['shared', 'admin'].includes(member.role) && member.grantVersion === 2 &&
+    ['grocery_shopping_list', 'supermarket_grocery_v1_shopping_list'].includes(member.listCollection) &&
+    Boolean(member.lists && typeof member.lists === 'object' && !Array.isArray(member.lists));
+}
+
 export function createTripCloudLifecycle({ checklist, watchIdentity, watchMembership }) {
   let configured;
   let memberSession;
@@ -46,7 +55,7 @@ export function createTripCloudLifecycle({ checklist, watchIdentity, watchMember
         if (memberSession !== session) return;
         const verified = metadata?.fromCache === false && metadata?.hasPendingWrites === false;
         const owner = member?.role === 'owner' && member?.authUid === viewer.uid;
-        const granted = member?.role === 'member' && member?.rvAccess === true;
+        const granted = isRvShareCandidate(member, viewer.email) && member.rvAccess === true;
         const canOpen = verified && member?.email === viewer.email && (owner || granted);
         if (canOpen === ready) return;
         ready = canOpen;

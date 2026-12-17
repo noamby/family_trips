@@ -1,6 +1,6 @@
 import { createFirebaseClient } from '../../shared/firebase-client.js';
 import { createPartnerChecklists } from './partner-checklists.js';
-import { createTripCloudLifecycle } from './rv-cloud-lifecycle.js';
+import { createTripCloudLifecycle, isRvShareCandidate } from './rv-cloud-lifecycle.js';
 
 const sourceKey = 'grocery_custom_firebase_config';
 const selectedKey = 'rv_cloud_project';
@@ -99,7 +99,7 @@ const lifecycle = createTripCloudLifecycle({
       if (owner) {
         if (ownerContext?.connection !== c || ownerContext?.uid !== uid) setOwner({ connection: c, uid });
       } else setOwner(null);
-      if (!verified || (!owner && !(member?.email === email && member.role === 'member' && member.rvAccess === true))) {
+      if (!verified || (!owner && !(isRvShareCandidate(member, email) && member.rvAccess === true))) {
         status(verified ? 'RV checklist access has not been shared with this account. View only.' : 'Waiting for server confirmation. View only.');
         if (verified) signIn.hidden = false;
       } else signIn.hidden = true;
@@ -204,7 +204,7 @@ form.addEventListener('submit', async event => {
   try {
     const original = (await sdk.firestore.getDocFromServer(ref)).data();
     if (current !== ownerEpoch || connection !== c) return;
-    if (original?.email !== email || original.role !== 'member') {
+    if (!isRvShareCandidate(original, email)) {
       shareStatus.textContent = 'No matching grocery member. Share Groceries first.';
       return;
     }
