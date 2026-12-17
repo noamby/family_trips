@@ -1,8 +1,8 @@
 import { createFirebaseClient } from '../../shared/firebase-client.js';
 import { createPartnerChecklists } from './partner-checklists.js';
 import { createTripCloudLifecycle, isRvShareCandidate } from './rv-cloud-lifecycle.js';
+import { LEGACY_CONFIG_KEY, WORKSPACES_KEY, readWorkspaceRegistry } from '../../grocery_management/src/grocery-workspaces.js';
 
-const sourceKey = 'grocery_custom_firebase_config';
 const selectedKey = 'rv_cloud_project';
 const cloudRoot = 'grocery_access_members';
 const get = id => document.getElementById(id);
@@ -18,15 +18,11 @@ const cache = new Map();
 let connection, epoch = 0, sdk, ownerEpoch = 0, ownerContext;
 const status = value => { statusLine.textContent = value; };
 
-function groceryConfig() {
+function groceryConfig(selectedProject) {
   try {
-    const { projectId, apiKey, appId, authDomain } = JSON.parse(localStorage.getItem(sourceKey));
-    if (typeof projectId !== 'string' || !/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(projectId) ||
-        typeof apiKey !== 'string' || !/^[A-Za-z0-9_-]{20,128}$/.test(apiKey) ||
-        (appId != null && (typeof appId !== 'string' || !/^1:\d{1,20}:web:[0-9a-f]{4,80}$/i.test(appId)))) return null;
-    const domain = `${projectId}.firebaseapp.com`;
-    if (authDomain != null && authDomain !== domain) return null;
-    return { projectId, apiKey, authDomain: domain, ...(appId == null ? {} : { appId }) };
+    const registry = readWorkspaceRegistry(localStorage);
+    const selected = selectedProject ?? registry.active;
+    return registry.entries.find(entry => entry.config.projectId === selected)?.config ?? null;
   } catch (_) { return null; }
 }
 
@@ -221,8 +217,8 @@ form.addEventListener('submit', async event => {
 function restore() {
   const selected = localStorage.getItem(selectedKey);
   if (!selected) return;
-  const config = groceryConfig();
-  if (config?.projectId === selected) useProject(config);
+  const config = groceryConfig(selected);
+  if (config) useProject(config);
   else stop('The grocery project changed. Confirm the active project to connect.');
 }
 
@@ -230,9 +226,13 @@ window.rvToggleCloudChecklist = checklist.toggle;
 window.addEventListener('offline', () => stop('Offline. Itineraries are view only.'));
 window.addEventListener('online', restore);
 window.addEventListener('storage', event => {
-  if (event.key === selectedKey || event.key === sourceKey || event.key === null) {
+  if (event.key === selectedKey || event.key === LEGACY_CONFIG_KEY || event.key === WORKSPACES_KEY || event.key === null) {
     if (!localStorage.getItem(selectedKey)) stop('RV checklist connection is off.');
-    else restore();
+    else {
+      const project = localStorage.getItem(selectedKey);
+      const config = groceryConfig(project);
+      if (!connection || !config || connection.config.projectId !== project || connection.config.apiKey !== config.apiKey || connection.config.appId !== config.appId) restore();
+    }
   }
 });
 window.addEventListener('pagehide', () => stop());
