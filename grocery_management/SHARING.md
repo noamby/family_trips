@@ -22,6 +22,10 @@ An admin record has the same fields, with `role: "admin"`. It confers management
 - The administrator-managed `grocery_access_members/grocery-policy-v2` document is `{ "version": 2 }`, using a numeric field. A client must receive that marker and its own grant from the server before using recipient grants; shared content and queued writes must not survive loss of validation, revocation or downgrade. Drop affected subscriptions, screen state, pending writes and shared cache accordingly. Private local data is separate.
 - The old `role: "member"` record and draft broader record shapes are not valid grants under the new rules. The distinct `shared` role avoids legacy rules turning explicit grants into broad access; an older client may only show a denied state until upgraded.
 
+## Personal and shared projects
+
+People who use another household's lists can also connect their own Firebase project. An invite adds a saved project without replacing the existing project. The selection lives locally; a project name or setup link never grants access. Every project uses its own Google Auth session and its own rules and membership; the owner can create lists and use that project's private catalog. Switching closes the current project's listeners, clears its lists and catalog from the screen, then checks the next project. Lists and catalogs are never combined across projects. Our Trips stays connected to its explicitly selected project when Grocery changes selection. This implements the web workflow; future native clients should preserve the same separation.
+
 ## RV compatibility in the shared project
 
 The optional `rvAccess` boolean is independent of Grocery. A Grocery admin is not an RV admin and cannot grant, revoke, or overwrite that flag. Only the UID-bound original owner can toggle it through RV sharing; Grocery updates and the admin migration preserve an existing boolean unchanged. An absent or false flag does not grant RV checklist access. Existing eligible RV users do not lose RV access just because the Grocery policy marker is absent. This compatibility rule and the existing RV fallback exclusion apply to the shared project, not a new dedicated Grocery project.
@@ -38,3 +42,12 @@ The optional `rvAccess` boolean is independent of Grocery. A Grocery admin is no
 - Node 22+ with `playwright`, `firebase@10` and `@firebase/rules-unit-testing@3`. Install dependencies without changing the repo, for example `npm install --prefix grocery_management/tests --no-save --package-lock=false playwright firebase@10 @firebase/rules-unit-testing@3`. Use Playwright Chromium or point `CHROME_BIN` to a local Chrome.
 - `node --test grocery_management/tests/*.test.mjs` runs app and model tests. Browser tests route Firebase calls to fixtures.
 - With a Firestore Emulator bound to loopback, set `FIRESTORE_EMULATOR_HOST=127.0.0.1:8185` (or the chosen port) and run the same command to include both rule templates. Rules tests use synthetic `demo-grocery-*` projects only. No Firebase deploy or live credentials are needed.
+
+For combined executable JavaScript line coverage (including the inline application module and setup wizard):
+
+```sh
+npm install --prefix grocery_management/tests --no-save --package-lock=false playwright@1.66.0 firebase@10 @firebase/rules-unit-testing@3 @bcoe/v8-coverage@1.0.2 istanbul-lib-coverage@3.2.2 v8-to-istanbul@9.3.0 acorn@8
+node grocery_management/tests/coverage.mjs 90
+```
+
+The browser needs Playwright Chromium installed (`grocery_management/tests/node_modules/.bin/playwright install chromium`) or `CHROME_BIN` pointing to a local Chrome. Coverage counts application JavaScript code lines only (not blank or comment-only lines); it does not count test mocks, the hosted Firebase SDK, or Firestore rules. The rules are exercised in the separate emulator checks above.
