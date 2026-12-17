@@ -41,6 +41,26 @@ test('browsing without project or identity leaves checklist storage disconnected
   assert.deepEqual(opened(),['first','second']);
 });
 
+test('v2 Grocery roles keep RV access only when the separate verified flag is true',()=>{
+  const {app,authWatches,memberWatches,checklistCalls,opened}=fixture();
+  app.selectTrip('first'); app.configure('fixture-project');
+  const email='person@example.test';
+  authWatches[0].next(auth(email));
+  const member=memberWatches[0];
+  const admin={email,role:'admin',grantVersion:2,listCollection:'grocery_shopping_list',lists:{}};
+  member.next(admin,acknowledged);
+  member.next({...admin,rvAccess:false},acknowledged);
+  member.next({...admin,rvAccess:true,grantVersion:3},acknowledged);
+  member.next({...admin,rvAccess:true},{fromCache:true,hasPendingWrites:false});
+  assert.deepEqual(opened(),[]);
+  member.next({...admin,rvAccess:true},acknowledged);
+  assert.deepEqual(opened(),['first']);
+  member.next({...admin,role:'shared',rvAccess:true},acknowledged);
+  assert.deepEqual(opened(),['first']);
+  member.next({...admin,role:'shared',rvAccess:false},acknowledged);
+  assert.deepEqual(checklistCalls.at(-1),['clear']);
+});
+
 test('late auth or grant callbacks cannot leak checklist state across account or project changes',()=>{
   const {app,authWatches,memberWatches,checklistCalls,opened}=fixture();
   app.selectTrip('first');

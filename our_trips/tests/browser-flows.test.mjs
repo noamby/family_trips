@@ -512,13 +512,17 @@ await test('RV app and sharing flow run against isolated browser and service fix
       await checklist(page).click(); await saved(page);
       assert.deepEqual(documents.get('rv_trip_checklists/italy-2026'),{checklist:{[italyGear]:true}});
       assert.deepEqual(documents.get('rv_trip_checklists/short-trip'),{checklist:{[gear]:true}});
+      const converted = { email: member.email, role:'admin', grantVersion:2, listCollection:'grocery_shopping_list', lists:{}, rvAccess:true };
+      documents.set('grocery_access_members/member@example.test', converted);
+      await page.evaluate(data=>window.__listeners.find(item=>item.path[0]==='grocery_access_members').deliver(data), converted);
+      assert.equal(await checklist(page).isEnabled(),true);
       await grantUI(other,'revoke');
-      await page.evaluate(email=>window.__listeners.find(item=>item.path[0]==='grocery_access_members').deliver({email,role:'member',access:'write',rvAccess:false}),member.email);
+      await page.evaluate(data=>window.__listeners.find(item=>item.path[0]==='grocery_access_members').deliver(data),{...converted,rvAccess:false});
       assert.equal(await checklist(page).isDisabled(),true);
       assert.doesNotMatch(await checklist(page).getAttribute('class'),/checked-item/);
       await select(page,'long-trip');
       await menu(page); await status(page).getByText(/has not been shared/).waitFor();
-      assert.equal(documents.get('grocery_access_members/member@example.test').access,'write');
+      assert.deepEqual(documents.get('grocery_access_members/member@example.test'), {...converted,rvAccess:false});
       assert.deepEqual(alice.errors,[]); assert.deepEqual(admin.errors,[]);
     } finally { await alice.ctx.close(); await admin.ctx.close(); }
   });
