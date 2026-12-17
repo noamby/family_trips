@@ -1976,3 +1976,10 @@ button.grocery-invite-role-icon[data-access-icon="save"]:is(:hover, :focus-visib
 .grocery-invite-add-row input { min-inline-size: 0; padding-inline: .45rem; }
 .grocery-invite-inactive summary { cursor: pointer; min-block-size: 44px; align-content: center; }
 .grocery-invite-actions:has(#groceryInviteStatus:empty):has(#groceryInviteCopyBtn.hidden) { display: none; }
+
+.grocery-workspace-switch { display: flex; align-items: center; gap: .55rem; padding-block: 0 .5rem; padding-inline: 3.35rem 0; }
+.grocery-workspace-switch label { flex: none; color: var(--text-secondary); font-size: .8rem; font-weight: 700; }
+.grocery-workspace-switch select { min-inline-size: 0; min-block-size: 44px; padding-block: .45rem; text-overflow: ellipsis; }
+
+.app-main:has(#groceryWorkspaceSwitcher:not(.hidden)) .section-header-bar { padding-inline-start: 0; }
+.app-main:has(#groceryWorkspaceSwitcher:not(.hidden)) .app-header .brand-icon { display: none; }
