@@ -72,29 +72,54 @@ const modules = {
     };
     export const collection = (root, ...parts) => ({ path: [root.path, ...parts].filter(Boolean).join('/') });
     export const doc = collection;
+    export const where = (field, comparator, value) => ({ field, comparator, value });
+    export const query = (ref, filter) => ({ ...ref, filter });
     const data = ${JSON.stringify(fixture)};
+    const scenario = sessionStorage.getItem('fixture-scenario');
+    const memberCollection = 'grocery_access_members';
+    const memberEmail = 'fixture@example.test';
+    const envelope = { role: 'shared', grantVersion: 2, listCollection: 'grocery_shopping_list' };
+    const personal = (!scenario || scenario.startsWith('owner')) ? { role: 'owner', authUid: 'fixture' }
+      : scenario === 'reader' ? { ...envelope, lists: { 'list-produce': 'view' } }
+      : scenario === 'editor' ? { ...envelope, lists: { 'list-produce': 'write', 'list-bakery': 'view' } }
+      : scenario === 'admin' ? { ...envelope, role: 'admin', lists: { 'list-produce': 'view' } }
+      : scenario === 'empty' ? { ...envelope, lists: {} }
+      : { role: 'member', access: 'view' };
+    data[memberCollection] = { [memberEmail]: { email: memberEmail, ...personal } };
+    if (scenario) {
+      if (scenario !== 'owner-no-policy') data[memberCollection]['grocery-policy-v2'] = { version: 2 };
+      if (scenario === 'owner') data[memberCollection]['existing@example.test'] = { email: 'existing@example.test', ...envelope, role: 'admin', lists: {} };
+      data[memberCollection]['guest@example.test'] = { email: 'guest@example.test', ...envelope, lists: { 'list-produce': 'view' } };
+      data['grocery_list_groups/grocery_shopping_list/lists']['list-bakery'] = { name: 'מאפייה', createdAt: 2 };
+      data['grocery_list_groups/grocery_shopping_list/lists/list-bakery/items'] = { challah: { name: 'חלה', quantity: '1' } };
+    }
     const listeners = new Map();
     const wrap = (id, value) => ({ id, data: () => structuredClone(value) });
-    const snapshot = (path, changes) => ({
+    const lookup = (path) => {
+      const i = path.lastIndexOf('/');
+      return data[path.slice(0, i)]?.[path.slice(i + 1)];
+    };
+    const snapshot = (path, changes = []) => ({
       metadata: { fromCache: false },
       docChanges: () => changes,
+      data: () => structuredClone(lookup(path)),
+      exists: () => lookup(path) !== undefined,
       forEach: callback => Object.entries(data[path] || {}).forEach(([id, value]) => callback(wrap(id, value))),
     });
     export function onSnapshot(ref, options, callback) {
-      const { path } = ref;
+      const { path, filter } = ref;
       (window.__fixtureReads ??= []).push(path);
       if (!listeners.has(path)) listeners.set(path, new Set());
       const active = listeners.get(path);
-      active.add(callback);
+      const deliver = value => callback(!filter ? value : { ...value, forEach: receive => value.forEach(row => {
+        if (row.data()[filter.field] === filter.value) receive(row);
+      }) });
+      active.add(deliver);
       queueMicrotask(() => {
-        if (!active.has(callback)) return;
-        if (path.startsWith('grocery_access_members/')) {
-          callback({ metadata: { fromCache: false }, data: () => ({ role: 'member', access: 'edit', email: 'fixture@example.test' }) });
-          return;
-        }
-        callback(snapshot(path, Object.entries(data[path] || {}).map(([id, value]) => ({ type: 'added', doc: wrap(id, value) }))));
+        if (!active.has(deliver)) return;
+        deliver(snapshot(path, Object.entries(data[path] || {}).map(([id, value]) => ({ type: 'added', doc: wrap(id, value) }))));
       });
-      return () => active.delete(callback);
+      return () => active.delete(deliver);
     }
     function write(ref, type, patch) {
       const split = ref.path.lastIndexOf('/');
@@ -105,7 +130,13 @@ const modules = {
       (window.__fixtureWrites ??= []).push({ path, id, type });
       const changes = [{ type, doc: wrap(id, data[path][id]) }];
       for (const callback of listeners.get(path) || []) queueMicrotask(() => callback(snapshot(path, changes)));
+      for (const callback of listeners.get(ref.path) || []) queueMicrotask(() => callback(snapshot(ref.path)));
     }
+    window.__fixtureMember = (newValue) => {
+      const ref = { path: memberCollection + '/' + memberEmail };
+      if (newValue) write(ref, 'modified', { email: memberEmail, ...envelope, ...newValue });
+      else write(ref, 'removed');
+    };
     export const setDoc = async (ref, value) => write(ref, 'added', value);
     export const updateDoc = async (ref, value) => write(ref, 'modified', value);
     export const deleteDoc = async ref => write(ref, 'removed');
@@ -121,7 +152,16 @@ const modules = {
         commit: async () => pending.forEach(apply => apply()),
       };
     }
-    export const runTransaction = async () => { throw new Error('Unexpected fixture transaction'); };
+    export const runTransaction = async (db, fn) => {
+      const updates = [];
+      await fn({ get: async ref => snapshot(ref.path), set: (ref, value) => updates.push(() => {
+        const split = ref.path.lastIndexOf('/');
+        const initial = lookup(ref.path);
+        if (initial) delete data[ref.path.slice(0, split)][ref.path.slice(split + 1)];
+        write(ref, initial ? 'modified' : 'added', value);
+      }), delete: ref => updates.push(() => write(ref, 'removed')) });
+      updates.forEach(apply => apply());
+    };
   `,
 };
 
@@ -212,6 +252,18 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
   page.setDefaultTimeout(5_000);
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
+  async function scenarioPage(scenario, width = 360) {
+    const extra = await context.newPage();
+    extra.setDefaultTimeout(5_000);
+    extra.on('pageerror', e => errors.push(e.message));
+    await extra.setViewportSize({ width, height: 780 });
+    await extra.addInitScript(value => {
+      sessionStorage.setItem('fixture-scenario', value);
+      sessionStorage.setItem('fixture-signed-in', 'yes');
+    }, scenario);
+    await extra.goto(pageUrl);
+    return extra;
+  }
   const coverage = [];
   const startCoverage = () => page.coverage.startJSCoverage({ resetOnNavigation: false });
   // Save executed ranges before a reload discards the current JS context.
@@ -654,6 +706,251 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
     await signedOut(page).waitFor();
     assert.equal(await page.locator('.shopping-row').count(), 0);
   });
+  await t.test('selected viewer sees only granted list and can copy, but has no write controls', async () => {
+    const view = await scenarioPage('reader', 320);
+    try {
+      await row(view, 'מלפפונים').waitFor();
+      assert.equal(await view.locator('#shoppingListTabs [role=tab]').count(), 1);
+      const readOnlyRow = row(view, 'מלפפונים');
+      assert.equal(await readOnlyRow.locator('button, input, [tabindex]').count(), 0);
+      assert.equal(await readOnlyRow.locator('.row-qty-val').innerText(), '2');
+      const [nameBox, qtyBox] = await Promise.all(['.row-item-name', '.row-qty-val'].map(selector => readOnlyRow.locator(selector).boundingBox()));
+      assert.ok(nameBox.x > qtyBox.x + qtyBox.width, 'item is on the RTL right, quantity on the left');
+      assert.ok(Math.abs((nameBox.y + nameBox.height / 2) - (qtyBox.y + qtyBox.height / 2)) < 3, 'name and quantity share the same vertical center');
+      assert.equal(await readOnlyRow.evaluate(el => el.scrollWidth === el.clientWidth), true, 'read-only row does not expose swipe actions');
+      for (const id of ['openAddShoppingItemBtn', 'newShoppingListBtn', 'clearPurchasedBtn', 'navTabCatalogBtn', 'manageShoppingAccessBtn', 'openGroceryAdminsBtn'])
+        assert.equal(await view.locator('#' + id).isVisible(), false, id);
+      assert.equal(await view.getByRole('img', { name: 'צפייה בלבד' }).count(), 1);
+      assert.equal(await view.locator('#shoppingGuestRole svg:visible').count(), 1);
+      const reads = await view.evaluate(() => window.__fixtureReads);
+      assert.deepEqual(reads.filter(path => !path.startsWith('grocery_access_members/')), [listDirectory + '/list-produce', produce]);
+      if (process.env.GROCERY_CAPTURES) {
+        await view.setViewportSize({ width: 390, height: 844 });
+        await view.screenshot({ path: process.env.GROCERY_CAPTURES + '/grocery-viewer-row-fixed.png' });
+      }
+      await copyList(view, '2 מלפפונים');
+    } finally { await view.close(); }
+  });
+
+  await t.test('selected editor can write only on editor tab; a live downgrade and revoke clear controls and data', async () => {
+    const editor = await scenarioPage('editor');
+    try {
+      await tab(editor, 'ירקנייה').click();
+      const cucumber = row(editor, 'מלפפונים');
+      if (process.env.GROCERY_CAPTURES) await editor.screenshot({ path: process.env.GROCERY_CAPTURES + '/sharing-actual-editor.png' });
+      await cucumber.getByRole('button', { name: 'הגדל כמות' }).click();
+      await cucumber.getByText('3', { exact: true }).waitFor();
+      await editor.getByRole('img', { name: 'צפייה ועריכה' }).waitFor();
+      assert.equal(await editor.locator('#shoppingGuestRole svg:visible').count(), 1);
+      assert.deepEqual(await editor.evaluate(() => window.__fixtureWrites.at(-1).path), produce);
+      await tab(editor, 'מאפייה').click();
+      await row(editor, 'חלה').waitFor();
+      assert.equal(await row(editor, 'חלה').getByRole('button').count(), 0);
+      await tab(editor, 'ירקנייה').click();
+      await editor.evaluate(() => window.__fixtureMember({ lists: { 'list-produce': 'view' } }));
+      await editor.getByRole('img', { name: 'צפייה בלבד' }).waitFor();
+      await cucumber.waitFor();
+      assert.equal(await cucumber.getByRole('button').count(), 0);
+      assert.equal(await editor.locator('#shoppingListTabs [role=tab]').count(), 1);
+      await editor.evaluate(() => window.__fixtureMember(null));
+      await editor.getByRole('heading', { name: 'לחשבון הזה אין גישה' }).waitFor();
+      assert.equal(await editor.locator('.shopping-row').count(), 0);
+      assert.equal(await editor.locator('#shoppingListTabs').isVisible(), false);
+    } finally { await editor.close(); }
+  });
+
+  await t.test('an empty grant is a viewer record without any lists or catalog', async () => {
+    const reader = await scenarioPage('empty');
+    try {
+      await reader.getByText('אין רשימות זמינות בחשבון הזה.', { exact: true }).waitFor();
+      assert.equal(await reader.locator('#shoppingListTabs [role=tab]').count(), 0);
+      assert.equal(await reader.locator('#navTabCatalogBtn').isVisible(), false);
+      assert.deepEqual(await reader.evaluate(() => window.__fixtureReads.filter(path => !path.startsWith('grocery_access_members/'))), []);
+    } finally { await reader.close(); }
+  });
+
+  await t.test('without a server policy marker the owner retains existing grocery access and no v2 invite tool', async () => {
+    const legacyOwner = await scenarioPage('owner-no-policy');
+    try {
+      await row(legacyOwner, 'לחם').waitFor();
+      assert.equal(await legacyOwner.locator('#manageShoppingAccessBtn').isVisible(), false);
+      assert.equal(await legacyOwner.locator('#openAddShoppingItemBtn').isEnabled(), true);
+      assert.equal(await legacyOwner.evaluate(() => window.__fixtureReads.includes('grocery_access_members')), false);
+    } finally { await legacyOwner.close(); }
+  });
+
+  await t.test('owner sees icon at the RTL start of the title and can grant or revoke access', async () => {
+    const owner = await scenarioPage('owner', 320);
+    try {
+      await row(owner, 'לחם').waitFor();
+      const icon = owner.locator('#manageShoppingAccessBtn');
+      await icon.waitFor();
+      await owner.waitForFunction(() => document.querySelector('#manageShoppingAccessBtn').classList.contains('has-sharing'));
+      const bounds = await icon.boundingBox();
+      const titleBounds = await owner.locator('#activeShoppingListTitle').boundingBox();
+      assert.ok(bounds.x >= titleBounds.x + titleBounds.width - 1, 'access icon is to the right of the title');
+      assert.ok(bounds.width >= 44 && bounds.height >= 44, 'icon touch target');
+      assert.equal(await owner.locator('#activeShoppingListTitle').innerText(), 'רשימות קניות');
+      assert.equal(await owner.locator('#shoppingAccessBar').count(), 0, 'no shared-with banner');
+      if (process.env.GROCERY_CAPTURES) await owner.screenshot({ path: process.env.GROCERY_CAPTURES + '/sharing-actual-owner.png' });
+      await tab(owner, 'ירקנייה').click();
+      await icon.click();
+      const dialog = owner.locator('#groceryInviteDialog');
+      assert.equal(await dialog.getByText('guest@example.test', { exact: true }).count(), 1);
+      assert.equal(await dialog.locator('#groceryInviteSettingsScope, #groceryGlobalAccess').count(), 0);
+      assert.equal(await dialog.getByRole('heading').count(), 1);
+      assert.equal(await dialog.getByRole('heading', { name: 'ניהול גישה ל־ירקנייה', exact: true }).count(), 1);
+      const existingAdmin = dialog.locator('[data-member-status=admin]').filter({ hasText: 'existing@example.test' });
+      assert.equal(await existingAdmin.getByText('מנהל', { exact: true }).count(), 1);
+      assert.equal(await existingAdmin.getByRole('button').count(), 0);
+      const draft = dialog.getByRole('group', { name: 'רמת גישה לאדם חדש' });
+      const draftEye = draft.getByRole('img', { name: 'צפייה כלולה תמיד' });
+      const draftPencil = draft.getByRole('button', { name: 'הרשאת עריכה' });
+      const submit = draft.getByRole('button', { name: 'שיתוף ושמירת גישה' });
+      assert.equal(await draftEye.count(), 1, 'view is always on and is not a button');
+      assert.equal(await draftPencil.getAttribute('aria-pressed'), 'false');
+      await dialog.locator('#groceryInviteEmail').fill('new@example.test');
+      await draftPencil.click();
+      assert.equal(await draftPencil.getAttribute('aria-pressed'), 'true');
+      if (process.env.GROCERY_CAPTURES) {
+        await owner.setViewportSize({ width: 390, height: 920 });
+        await dialog.locator('.grocery-invite-scroll').evaluate(el => { el.scrollTop = 0; });
+        await owner.screenshot({ path: process.env.GROCERY_CAPTURES + '/sharing-actual-dialog.png' });
+        await owner.setViewportSize({ width: 320, height: 780 });
+      }
+      await submit.click();
+      await dialog.locator('#groceryInviteCopyBtn').waitFor();
+      assert.equal(await dialog.locator('#groceryInviteEmail').inputValue(), '', 'success clears the email field');
+      assert.equal(await draftPencil.getAttribute('aria-pressed'), 'false', 'the input row returns to the view baseline');
+      assert.equal(await dialog.locator('.grocery-invite-recipient bdi').first().innerText(), 'new@example.test', 'newly shared email moves to the top');
+      const roles = dialog.getByRole('group', { name: 'רמת גישה עבור new@example.test' });
+      const eye = roles.getByRole('img', { name: 'צפייה כלולה תמיד' });
+      const pencil = roles.getByRole('button', { name: 'הרשאת עריכה' });
+      const clear = roles.getByRole('button', { name: 'הסרת הגישה לרשימה' });
+      assert.equal(await pencil.getAttribute('aria-pressed'), 'true');
+      assert.equal(await eye.count(), 1, 'edit keeps the view baseline');
+      assert.equal(await clear.getAttribute('aria-pressed'), null, 'X is an action, not a selected role');
+      assert.equal(await dialog.getByText('הסרת האדם', { exact: true }).count(), 0);
+      assert.equal(await roles.locator('[data-access-icon=none]').count(), 1);
+      const roleBounds = await Promise.all([eye, pencil, clear].map(control => control.boundingBox()));
+      assert.ok(roleBounds.every(box => box.width >= 44 && box.height >= 44));
+      assert.ok(roleBounds.every(box => Math.abs(box.y - roleBounds[0].y) <= 1), 'the role icons stay in one row at 320px');
+      if (process.env.GROCERY_CAPTURES) await dialog.locator('#groceryInviteRoster').screenshot({ path: process.env.GROCERY_CAPTURES + '/sharing-recipient-rows.png' });
+      await dialog.locator('#closeGroceryInviteBtn').click();
+      await tab(owner, 'מאפייה').click();
+      await icon.click();
+      assert.equal(await dialog.getByRole('heading', { name: 'ניהול גישה ל־מאפייה', exact: true }).count(), 1);
+      assert.equal(await roles.count(), 0, 'sharing from produce does not grant bakery');
+      await dialog.locator('#closeGroceryInviteBtn').click();
+      await owner.locator('#openSettingsDrawerBtn').click();
+      const settings = owner.locator('#settingsDrawer');
+      await settings.waitFor();
+      assert.equal(await settings.getByRole('button', { name: /שיתוף/ }).count(), 0);
+      assert.equal(await settings.locator('#openGroceryAdminsBtn').isVisible(), true);
+      if (process.env.GROCERY_CAPTURES) {
+        await owner.setViewportSize({ width: 390, height: 920 });
+        await owner.screenshot({ path: process.env.GROCERY_CAPTURES + '/sharing-settings-list-only.png' });
+        await owner.setViewportSize({ width: 320, height: 780 });
+      }
+      await owner.locator('#closeSettingsDrawerBtn').click();
+      await icon.click();
+      await dialog.locator('#groceryInviteEmail').fill('new@example.test');
+      await draftPencil.click();
+      await submit.click();
+      await roles.waitFor();
+      await dialog.locator('#closeGroceryInviteBtn').click();
+      await tab(owner, 'ירקנייה').click();
+      await icon.click();
+      await pencil.click();
+      await dialog.getByText('הגישה עודכנה.', { exact: true }).waitFor();
+      assert.equal(await pencil.getAttribute('aria-pressed'), 'false');
+      assert.equal(await eye.count(), 1, 'removing editing preserves view');
+      await pencil.click();
+      await dialog.getByText('הגישה עודכנה.', { exact: true }).waitFor();
+      assert.equal(await pencil.getAttribute('aria-pressed'), 'true');
+      await clear.click();
+      await dialog.getByText('הגישה עודכנה.', { exact: true }).waitFor();
+      assert.equal(await roles.count(), 0, 'X removes the person from the active shared roster');
+      const inactive = dialog.locator('.grocery-invite-inactive');
+      await inactive.locator('summary').click();
+      await inactive.getByText('new@example.test', { exact: true }).waitFor();
+      assert.equal(await inactive.locator('.grocery-invite-recipient').filter({ hasText: 'new@example.test' }).getAttribute('data-member-status'), 'editor');
+      await dialog.locator('#closeGroceryInviteBtn').click();
+      await tab(owner, 'מאפייה').click();
+      await icon.click();
+      assert.equal(await pencil.getAttribute('aria-pressed'), 'true', 'the other list retains its separate role');
+      await clear.click();
+      await dialog.getByText('הגישה עודכנה.', { exact: true }).waitFor();
+      assert.equal(await roles.count(), 0);
+      await inactive.locator('summary').click();
+      const revoked = inactive.locator('.grocery-invite-recipient').filter({ hasText: 'new@example.test' });
+      await revoked.waitFor();
+      assert.equal(await revoked.getByRole('button').count(), 0, 'the recipient remains without any destructive remove control');
+      assert.equal(await revoked.getAttribute('data-member-status'), 'viewer', 'the last edit revoke derives viewer status');
+    } finally { await owner.close(); }
+  });
+
+  await t.test('owner can appoint and revoke an admin without changing explicit grants', async () => {
+    const owner = await scenarioPage('owner', 390);
+    try {
+      await row(owner, 'לחם').waitFor();
+      await owner.locator('#openSettingsDrawerBtn').click();
+      await owner.locator('#openGroceryAdminsBtn').click();
+      const dialog = owner.locator('#groceryAdminsDialog');
+      const input = dialog.locator('#groceryAdminEmail');
+      const save = dialog.getByRole('button', { name: 'מינוי למנהל' });
+      await input.fill('guest@example.test');
+      owner.once('dialog', confirmation => confirmation.dismiss());
+      await save.click();
+      assert.equal(await dialog.getByText('guest@example.test', { exact: true }).count(), 0);
+      owner.once('dialog', confirmation => confirmation.accept());
+      await save.click();
+      await dialog.getByText('הרשאת המנהל עודכנה.', { exact: true }).waitFor();
+      assert.equal(await input.inputValue(), '');
+      const revoke = dialog.getByRole('button', { name: 'הסרת הרשאת מנהל עבור guest@example.test' });
+      await revoke.waitFor();
+      assert.equal(await dialog.getByText('fixture@example.test', { exact: true }).count(), 0, 'the protected owner is not a removable admin');
+      if (process.env.GROCERY_CAPTURES) {
+        await owner.setViewportSize({ width: 390, height: 920 });
+        await owner.screenshot({ path: process.env.GROCERY_CAPTURES + '/sharing-admin-grants.png' });
+      }
+      await dialog.locator('#closeGroceryAdminsBtn').click();
+      await owner.locator('#manageShoppingAccessBtn').click();
+      const sharing = owner.locator('#groceryInviteDialog');
+      const admin = sharing.locator('[data-member-status=admin]').filter({ hasText: 'guest@example.test' });
+      await admin.getByText('מנהל', { exact: true }).waitFor();
+      assert.equal(await admin.getByRole('button').count(), 0);
+      await sharing.locator('#closeGroceryInviteBtn').click();
+      await owner.locator('#openSettingsDrawerBtn').click();
+      await owner.locator('#openGroceryAdminsBtn').click();
+      owner.once('dialog', confirmation => confirmation.accept());
+      await revoke.click();
+      await revoke.waitFor({ state: 'detached' });
+      await dialog.locator('#closeGroceryAdminsBtn').click();
+      await tab(owner, 'ירקנייה').click();
+      await owner.locator('#manageShoppingAccessBtn').click();
+      const guest = sharing.getByRole('group', { name: 'רמת גישה עבור guest@example.test' });
+      await guest.waitFor();
+      assert.equal(await guest.getByRole('button', { name: 'הרשאת עריכה' }).getAttribute('aria-pressed'), 'false');
+    } finally { await owner.close(); }
+  });
+
+  await t.test('admin can manage grocery; demotion drops access outside explicit grants', async () => {
+    const admin = await scenarioPage('admin');
+    try {
+      await row(admin, 'לחם').waitFor();
+      assert.equal(await admin.locator('#manageShoppingAccessBtn').isVisible(), true);
+      assert.equal(await admin.locator('#newShoppingListBtn').isEnabled(), true);
+      await admin.getByRole('tab', { name: 'קטלוג מוצרים' }).click();
+      assert.equal(await admin.locator('#openAddCatalogProductBtn').isEnabled(), true);
+      await admin.evaluate(() => window.__fixtureMember({ role: 'shared', lists: { 'list-produce': 'view' } }));
+      await row(admin, 'מלפפונים').waitFor();
+      assert.equal(await admin.locator('#shoppingListTabs [role=tab]').count(), 1);
+      for (const id of ['navTabCatalogBtn', 'manageShoppingAccessBtn', 'newShoppingListBtn', 'openGroceryAdminsBtn'])
+        assert.equal(await admin.locator('#' + id).isVisible(), false, id);
+    } finally { await admin.close(); }
+  });
+
   assert.deepEqual(errors, []);
   coverage.push(...await page.coverage.stopJSCoverage());
   reportCoverage(t, coverage, pageUrl);
