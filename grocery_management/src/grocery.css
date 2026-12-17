@@ -517,10 +517,6 @@
     .settings-drawer-section > .settings-row + .settings-row { margin-block-start: .42rem; }
     #googleAuthCaption { overflow-wrap: anywhere; }
     .sharing-scope-note { font-size: .85rem; line-height: 1.5; color: var(--text-secondary); margin-block: .3rem .8rem; }
-    .grocery-invite-access { border: 0; padding: 0; margin: 0; display: grid; gap: .45rem; }
-    .grocery-invite-access legend { padding: 0; margin-block-end: .1rem; }
-    .invite-access-option { display: flex; align-items: center; gap: .5rem; min-block-size: 40px; font-size: .95rem; color: var(--text-main); }
-    .invite-access-option input { inline-size: 1.15rem; block-size: 1.15rem; accent-color: var(--emerald-accent); }
     .invite-access-note { font-size: .8rem; line-height: 1.45; color: var(--text-secondary); margin: .1rem 0 0; }
     #groceryInviteStatus:empty { display: none; }
     #groceryInviteStatus { overflow-wrap: anywhere; }
@@ -1935,3 +1931,48 @@
         scroll-behavior: auto !important;
       }
     }
+
+/* The people icon sits on the RTL leading edge, next to the list title. */
+.shopping-access-trigger { inline-size: 44px; min-block-size: 44px; flex: 0 0 44px; justify-content: center; }
+.shopping-access-trigger.has-sharing { background: var(--emerald-soft); color: var(--emerald-text); border-color: var(--emerald-soft-border); }
+@media (max-width: 540px) {
+  .shopping-copy-with-access { inline-size: 44px; justify-content: center; }
+  .shopping-copy-with-access .copy-shopping-label { display: none; }
+}
+.shopping-list-chip-shared { display: inline-grid; place-items: center; flex: none; }
+.grocery-invite-roster { display: grid; gap: .4rem; margin-block: .3rem .9rem; color: var(--text-secondary); font-size: .85rem; }
+/* One RTL row per email: address, eye, pencil, red X. */
+.grocery-invite-recipient { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .1rem .4rem; padding: .2rem 0 .25rem; border-block-end: 1px solid var(--border-subtle); }
+.grocery-invite-recipient bdi { justify-self: start; color: var(--text-main); max-inline-size: 100%; overflow-wrap: anywhere; }
+.grocery-invite-recipient-icons { display: flex; gap: .15rem; }
+.grocery-invite-role-icon { display: grid; place-items: center; inline-size: 44px; block-size: 44px; border: 1px solid transparent; border-radius: .65rem; color: var(--text-secondary); }
+button.grocery-invite-role-icon:is(:hover, :focus-visible) { background: var(--bg-subtle); }
+.grocery-invite-role-icon[aria-pressed="true"], .grocery-invite-role-icon[data-access-icon="view"] { background: var(--emerald-soft); color: var(--emerald-text); border-color: var(--emerald-soft-border); }
+.grocery-invite-role-icon[data-access-icon="none"] { color: var(--rose-text); }
+.grocery-invite-role-icon[data-access-icon="save"] { color: var(--emerald-text); border-color: var(--emerald-soft-border); background: var(--emerald-soft); }
+button.grocery-invite-role-icon[data-access-icon="save"]:is(:hover, :focus-visible) { border-color: var(--emerald-accent); }
+.grocery-invite-recipient button[aria-disabled="true"] { opacity: .55; cursor: wait; }
+.bottom-nav-grid:has(#navTabCatalogBtn.hidden) { grid-template-columns: minmax(0, 1fr); }
+.shopping-row-read-only, .shopping-row-read-only .row-surface { cursor: default; }
+.shopping-row-read-only { overflow: hidden; }
+.shopping-row-read-only .row-surface { grid-template-columns: minmax(0, 1fr) fit-content(35%); min-block-size: 55px; padding-inline: .85rem; gap: .65rem; }
+.shopping-row-read-only .row-text-wrap { min-block-size: 0; padding: 0; cursor: default; }
+.shopping-row-read-only .row-qty-val { min-inline-size: 0; }
+
+.shopping-guest-role { inline-size: 28px; block-size: 28px; flex: 0 0 28px; display: inline-grid; place-items: center; border-radius: 50%; background: var(--bg-subtle); color: var(--text-secondary); }
+.shopping-guest-role[data-role="write"] { background: var(--emerald-soft); color: var(--emerald-text); }
+.shopping-guest-role:not([data-role="view"]) .shopping-guest-eye,
+.shopping-guest-role:not([data-role="write"]) .shopping-guest-pencil { display: none; }
+
+#groceryInviteDialog, #groceryAdminsDialog { overflow: hidden; }
+#groceryInviteTitle { min-inline-size: 0; overflow-wrap: anywhere; }
+.grocery-invite-layout { display: flex; flex-direction: column; max-block-size: 90dvh; }
+.grocery-invite-scroll { min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; padding-inline-end: .15rem; padding-block-end: .3rem; }
+.grocery-invite-actions { display: grid; flex: none; gap: .4rem; padding-block-start: .55rem; }
+.grocery-invite-actions .shopping-list-status { margin: 0; }
+
+
+.grocery-invite-add-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .4rem; }
+.grocery-invite-add-row input { min-inline-size: 0; padding-inline: .45rem; }
+.grocery-invite-inactive summary { cursor: pointer; min-block-size: 44px; align-content: center; }
+.grocery-invite-actions:has(#groceryInviteStatus:empty):has(#groceryInviteCopyBtn.hidden) { display: none; }
