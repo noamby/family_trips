@@ -26,7 +26,9 @@ export function createShoppingRow(item, { onCheck, onStep, onEdit, onDelete }) {
 
   const plusBtn = document.createElement("button");
   plusBtn.type = "button";
-  plusBtn.textContent = "+";
+  const plusFace = document.createElement("span");
+  plusFace.textContent = "+";
+  plusBtn.append(plusFace);
   plusBtn.setAttribute("aria-label", "הגדל כמות");
   plusBtn.className = "row-qty-btn row-qty-plus";
   plusBtn.addEventListener("click", () => onStep(item.id, 1));
@@ -36,15 +38,18 @@ export function createShoppingRow(item, { onCheck, onStep, onEdit, onDelete }) {
 
   const minusBtn = document.createElement("button");
   minusBtn.type = "button";
-  minusBtn.textContent = "−";
+  const minusFace = document.createElement("span");
+  minusFace.textContent = "−";
+  minusBtn.append(minusFace);
   minusBtn.setAttribute("aria-label", "הקטן כמות");
   minusBtn.className = "row-qty-btn row-qty-minus";
   minusBtn.addEventListener("click", () => onStep(item.id, -1));
 
   qtyGroupEl.append(plusBtn, qtyValueEl, minusBtn);
 
-  // 3 & 4. Item Name + Note
-  const textWrapEl = document.createElement("div");
+  // The row's text is a real Edit button for keyboard and screen reader users.
+  const textWrapEl = document.createElement("button");
+  textWrapEl.type = "button";
   textWrapEl.className = "row-text-wrap";
 
   const nameEl = document.createElement("span");
@@ -55,34 +60,38 @@ export function createShoppingRow(item, { onCheck, onStep, onEdit, onDelete }) {
 
   textWrapEl.append(nameEl, noteEl);
 
-  // 5. Edit & Delete Buttons (Leftmost in RTL)
-  const actionsEl = document.createElement("div");
-  actionsEl.className = "row-actions";
-
-  const editBtn = document.createElement("button");
-  editBtn.type = "button";
-  editBtn.setAttribute("aria-label", "ערוך שורה");
-  editBtn.className = "icon-action-btn icon-action-edit";
-  editBtn.innerHTML = `
-    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
-    </svg>`;
-  editBtn.addEventListener("click", () => onEdit(item.id));
+  const surface = document.createElement("div");
+  surface.className = "row-surface";
+  surface.append(checkboxWrap, qtyGroupEl, textWrapEl);
+  surface.addEventListener("click", (event) => {
+    if (event.target.closest("label, input, .row-qty-btn")) return;
+    if (Math.abs(rootEl.scrollLeft) > 1) {
+      rootEl.scrollTo({ left: 0, behavior: "instant" });
+      return;
+    }
+    onEdit(item.id);
+  });
 
   const deleteBtn = document.createElement("button");
   deleteBtn.type = "button";
-  deleteBtn.setAttribute("aria-label", "מחק שורה");
-  deleteBtn.className = "icon-action-btn icon-action-delete";
-  deleteBtn.innerHTML = `
-    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
-    </svg>`;
-  deleteBtn.addEventListener("click", () => onDelete(item.id));
+  deleteBtn.className = "row-delete-action";
+  deleteBtn.textContent = "מחיקה";
+  deleteBtn.addEventListener("focus", () => {
+    deleteBtn.scrollIntoView({ block: "nearest", inline: "nearest" });
+  });
+  deleteBtn.addEventListener("click", () => {
+    onDelete(item.id);
+    rootEl.scrollTo({ left: 0, behavior: "instant" });
+  });
+  rootEl.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || Math.abs(rootEl.scrollLeft) <= 1) return;
+    event.preventDefault();
+    rootEl.scrollTo({ left: 0, behavior: "instant" });
+    textWrapEl.focus({ preventScroll: true });
+  });
 
-  actionsEl.append(editBtn, deleteBtn);
-
-  rootEl.append(checkboxWrap, qtyGroupEl, textWrapEl, actionsEl);
-  return { rootEl, checkboxEl, qtyValueEl, nameEl, noteEl };
+  rootEl.append(surface, deleteBtn);
+  return { rootEl, checkboxEl, qtyValueEl, nameEl, noteEl, textWrapEl, deleteBtn };
 }
 
 export function applyRowVisualState(entry, item) {
@@ -90,6 +99,8 @@ export function applyRowVisualState(entry, item) {
   entry.checkboxEl.checked = isChecked;
   entry.rootEl.dataset.checked = isChecked ? "true" : "false";
   entry.nameEl.textContent = item.name;
+  entry.textWrapEl.setAttribute("aria-label", `ערוך שורה: ${item.name}`);
+  entry.deleteBtn.setAttribute("aria-label", `מחק שורה: ${item.name}`);
 
   if (item.quantity && item.quantity.trim() !== "") {
     entry.qtyValueEl.textContent = item.quantity;
