@@ -6,7 +6,7 @@ function createTripMediaCache({ getTrip, tripCacheKey, weather, renderDayNav, re
 
     async function refresh() {
         const trip = getTrip();
-        if (isSyncing || !trip || trip.version === 2) return;
+        if (isSyncing || !trip?.mediaSync) return;
         const tripData = trip.camps;
         isSyncing = true;
         updateSyncIndicator('syncing');
