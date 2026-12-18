@@ -65,7 +65,7 @@ export function createCatalogView({ dom, readModel, resetCategory, onAddToList, 
   }
 
   function renderCatalogView() {
-    const { catalogProducts, shoppingItems, selectedCategory, query, collapsedCategories, activeList } = readModel();
+    const { catalogProducts, shoppingItems, selectedCategory, query, collapsedCategories, activeList, catalogWritable } = readModel();
     const totalProducts = catalogProducts.size;
     dom.catalogCountBadge.textContent = `${totalProducts} מוצרים`;
 
@@ -206,7 +206,8 @@ export function createCatalogView({ dom, readModel, resetCategory, onAddToList, 
           infoWrap.appendChild(inCartBadge);
         }
 
-        startWrap.append(addCartBtn, infoWrap);
+        if (activeList.writable) startWrap.append(addCartBtn);
+        startWrap.append(infoWrap);
 
         const btnGroup = document.createElement("div");
         btnGroup.className = "row-actions";
@@ -232,7 +233,8 @@ export function createCatalogView({ dom, readModel, resetCategory, onAddToList, 
         delBtn.addEventListener("click", () => onDelete(prod.id));
 
         btnGroup.append(editBtn, delBtn);
-        row.append(startWrap, btnGroup);
+        row.append(startWrap);
+        if (catalogWritable) row.append(btnGroup);
         listEl.appendChild(row);
       }
 

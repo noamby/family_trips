@@ -1,0 +1,124 @@
+rules_version = '2';
+// Local review template. Never deploy over unreviewed project rules. See SHARING.md.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function listScope(scope) { return scope in ['grocery_shopping_list', 'supermarket_grocery_v1_shopping_list']; }
+    function catalogScope(scope) { return scope in ['grocery_product_catalog', 'supermarket_grocery_v1_catalog']; }
+    function shoppingForCatalog(path) {
+      return path == 'grocery_product_catalog' ? 'grocery_shopping_list' : 'supermarket_grocery_v1_shopping_list';
+    }
+    function verifiedGoogleEmail() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email_verified == true && request.auth.token.email is string;
+    }
+    function emailKey() { return request.auth.token.email.lower(); }
+    function membership() {
+      return get(/databases/$(database)/documents/grocery_access_members/$(emailKey())).data;
+    }
+    function policyEnabled() {
+      return get(/databases/$(database)/documents/grocery_access_members/grocery-policy-v2).data.version == 2;
+    }
+    function ownerRecord(member) {
+      return member.email == emailKey() && member.role == 'owner' && member.authUid == request.auth.uid;
+    }
+    function owner() { return verifiedGoogleEmail() && ownerRecord(membership()); }
+    function permitted(role, writing) { return role == 'write' || (!writing && role == 'view'); }
+    function activeGrant(member, listCollection) {
+      return policyEnabled() && validGrant(member, emailKey()) && member.listCollection == listCollection;
+    }
+    function adminRecord(member, listCollection) {
+      return member.role == 'admin' && activeGrant(member, listCollection);
+    }
+    function privilegedRecord(member, listCollection) {
+      return ownerRecord(member) || adminRecord(member, listCollection);
+    }
+    function managerFor(listCollection) {
+      return verifiedGoogleEmail() && privilegedRecord(membership(), listCollection);
+    }
+    function anyAdmin() {
+      return verifiedGoogleEmail() && activeAdmin(membership());
+    }
+    function activeAdmin(member) {
+      return member.role == 'admin' && activeGrant(member, member.listCollection);
+    }
+    function permitsList(member, listCollection, listId, writing) {
+      return privilegedRecord(member, listCollection) || (activeGrant(member, listCollection)
+        && permitted(member.lists.get(listId, ''), writing));
+    }
+    function oneList(listCollection, listId, writing) {
+      return verifiedGoogleEmail() && permitsList(membership(), listCollection, listId, writing);
+    }
+    function normalizedAddress(email) {
+      return email == email.lower() && email.size() <= 254 && email.matches('^[^\\s/@]+@[^\\s/@]+[.][^\\s/@]+$');
+    }
+    function validGrant(value, email) {
+      return normalizedAddress(email) && value.email == email && value.role in ['shared', 'admin']
+        && value.grantVersion == 2 && listScope(value.listCollection)
+        && value.keys().hasOnly(['email', 'role', 'grantVersion', 'listCollection', 'lists', 'rvAccess'])
+        && value.get('rvAccess', false) is bool
+        && value.lists is map && value.lists.size() <= 100
+        && value.lists.values().hasOnly(['view', 'write']);
+    }
+
+    match /grocery_access_members/{email} {
+      // The owner document and rollout marker are never client-writable.
+      allow get: if (verifiedGoogleEmail() && (email == emailKey() || email == 'grocery-policy-v2')) || owner()
+        || (resource == null ? anyAdmin() : managerFor(resource.data.listCollection));
+      allow list: if policyEnabled() && (owner() || managerFor(resource.data.listCollection));
+      allow create: if policyEnabled() && validGrant(request.resource.data, email)
+        && !('rvAccess' in request.resource.data) && managerFor(request.resource.data.listCollection);
+      allow update: if policyEnabled() && resource.data.role in ['shared', 'admin']
+        && resource.data.email == email && resource.data.listCollection == request.resource.data.listCollection
+        && validGrant(request.resource.data, email) && managerFor(resource.data.listCollection)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['rvAccess']);
+      // The RV checkbox is independent of Grocery administration and migration.
+      allow update: if owner() && normalizedAddress(email) && resource.data.email == email
+        && (resource.data.role == 'member' || validGrant(resource.data, email))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rvAccess'])
+        && request.resource.data.rvAccess is bool;
+    }
+
+    match /{scope}/{itemId} {
+      allow read: if listScope(scope) && oneList(scope, 'supermarket', false);
+      allow create, update, delete: if listScope(scope) && oneList(scope, 'supermarket', true);
+      allow read, create, update, delete: if catalogScope(scope) && managerFor(shoppingForCatalog(scope));
+    }
+
+    match /grocery_list_groups/{scope}/lists/{listId} {
+      // Firestore queries are not filters. Only managers can query this collection.
+      allow list: if listScope(scope) && managerFor(scope);
+      allow get: if listScope(scope) && oneList(scope, listId, false);
+      allow create, update, delete: if listScope(scope) && managerFor(scope);
+      match /items/{itemId} {
+        allow read: if listScope(scope) && oneList(scope, listId, false);
+        allow create, update, delete: if listScope(scope) && oneList(scope, listId, true);
+      }
+    }
+
+    function validItineraryKey(tripId) {
+      return tripId.size() <= 80 && tripId.matches('^[a-z0-9]+(-[a-z0-9]+)*$');
+    }
+    function rvSharedMember() {
+      let member = membership();
+      return ownerRecord(member) || (member.email == emailKey()
+        && (member.role == 'member' || validGrant(member, emailKey()))
+        && member.get('rvAccess', false) == true);
+    }
+    function validRvChecklist(value) {
+      return value.keys().hasOnly(['checklist']) && value.checklist is map
+        && value.checklist.size() <= 2048 && value.checklist.values().hasOnly([true, false]);
+    }
+    match /rv_trip_checklists/{tripId} {
+      allow get: if validItineraryKey(tripId) && verifiedGoogleEmail() && rvSharedMember();
+      allow create, update: if validItineraryKey(tripId) && verifiedGoogleEmail() && rvSharedMember()
+        && validRvChecklist(request.resource.data);
+    }
+
+    // Preserve the existing non-grocery policy only after confirming it against the active rules.
+    // Overlapping Firestore matches are OR-ed: never leave a permissive match for any grocery path.
+    match /{topCollection}/{document=**} {
+      allow read, write: if !(topCollection in ['grocery_access_members', 'grocery_list_groups', 'rv_trip_checklists'])
+        && !listScope(topCollection) && !catalogScope(topCollection) && request.time < timestamp.date(2035, 11, 7);
+    }
+  }
+}

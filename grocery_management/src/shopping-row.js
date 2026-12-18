@@ -2,7 +2,29 @@ function toSafeViewTransitionName(rawId) {
   return "item-" + String(rawId || "").replace(/[^a-zA-Z0-9_-]/g, "_");
 }
 
-export function createShoppingRow(item, { onCheck, onStep, onEdit, onDelete }) {
+function createReadOnlyRow(item) {
+  const rootEl = document.createElement("div");
+  rootEl.dataset.id = item.id;
+  rootEl.className = "shopping-row shopping-row-read-only";
+  rootEl.style.viewTransitionName = toSafeViewTransitionName(item.id);
+  const surface = document.createElement("div");
+  surface.className = "row-surface";
+  const qtyValueEl = document.createElement("span");
+  qtyValueEl.className = "row-qty-val tabular-nums";
+  const textWrapEl = document.createElement("div");
+  textWrapEl.className = "row-text-wrap";
+  const nameEl = document.createElement("span");
+  nameEl.className = "row-item-name";
+  const noteEl = document.createElement("span");
+  noteEl.className = "row-item-note hidden";
+  textWrapEl.append(nameEl, noteEl);
+  surface.append(textWrapEl, qtyValueEl);
+  rootEl.append(surface);
+  return { rootEl, qtyValueEl, nameEl, noteEl };
+}
+
+export function createShoppingRow(item, { writable = true, onCheck, onStep, onEdit, onDelete }) {
+  if (!writable) return createReadOnlyRow(item);
   const rootEl = document.createElement("div");
   rootEl.dataset.id = item.id;
   rootEl.className = "shopping-row";
@@ -96,11 +118,12 @@ export function createShoppingRow(item, { onCheck, onStep, onEdit, onDelete }) {
 
 export function applyRowVisualState(entry, item) {
   const isChecked = Boolean(item.checked);
-  entry.checkboxEl.checked = isChecked;
+  if (entry.checkboxEl) entry.checkboxEl.checked = isChecked;
+  else entry.rootEl.setAttribute("aria-label", isChecked ? `${item.name}, נקנה` : `${item.name}, לקנייה`);
   entry.rootEl.dataset.checked = isChecked ? "true" : "false";
   entry.nameEl.textContent = item.name;
-  entry.textWrapEl.setAttribute("aria-label", `ערוך שורה: ${item.name}`);
-  entry.deleteBtn.setAttribute("aria-label", `מחק שורה: ${item.name}`);
+  entry.textWrapEl?.setAttribute("aria-label", `ערוך שורה: ${item.name}`);
+  entry.deleteBtn?.setAttribute("aria-label", `מחק שורה: ${item.name}`);
 
   if (item.quantity && item.quantity.trim() !== "") {
     entry.qtyValueEl.textContent = item.quantity;
