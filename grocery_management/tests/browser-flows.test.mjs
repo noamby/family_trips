@@ -43,7 +43,7 @@ const modules = {
     export const initializeAuth = (app, setup) => {
       (window.__fixtureFirebaseCalls ??= []).push(['auth', app.name,
         setup.persistence[0] === browserLocalPersistence && setup.persistence[1] === indexedDBLocalPersistence,
-        setup.popupRedirectResolver === browserPopupRedirectResolver]);
+        setup.popupRedirectResolver === undefined]);
       return { app, listeners: new Set(), useDeviceLanguage() {} };
     };
     export const browserLocalPersistence = {}, indexedDBLocalPersistence = {}, browserPopupRedirectResolver = {};
@@ -56,7 +56,8 @@ const modules = {
       queueMicrotask(() => { if (auth.listeners.has(callback)) callback(current(auth)); });
       return () => auth.listeners.delete(callback);
     }
-    export async function signInWithPopup(auth) {
+    export async function signInWithPopup(auth, _provider, resolver) {
+      if (resolver !== browserPopupRedirectResolver) throw new Error('Missing popup resolver');
       sessionStorage.setItem(key(auth), 'yes');
       for (const callback of auth.listeners) callback(current(auth));
     }
