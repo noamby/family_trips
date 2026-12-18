@@ -6,7 +6,7 @@ import { loadManifest, loadTrip, safeHttpsUrl, validateManifest, validateTrip } 
 const manifest = JSON.parse(readFileSync(new URL('../trips/index.json', import.meta.url), 'utf8'));
 const legacyId = manifest.defaultTripId;
 const legacyTrip = JSON.parse(readFileSync(new URL(`../trips/${legacyId}.json`, import.meta.url), 'utf8'));
-const visit = 'https://example.test/family_trips/RV_August_2027/?trip=euro-rv-2027';
+const visit = 'https://example.test/family_trips/our_trips/?trip=euro-rv-2027';
 
 test('keeps a valid published index and the complete original itinerary', () => {
   assert.equal(validateManifest(manifest), manifest);
@@ -27,8 +27,8 @@ test('only reads files for listed safe IDs and resolves under the Pages subpath'
   assert.equal(await loadTrip(visit, manifest, legacyId, fetchFile), legacyTrip);
   await assert.rejects(loadTrip(visit, manifest, 'unlisted-trip', fetchFile), /not found/);
   assert.deepEqual(seen, [
-    'https://example.test/family_trips/RV_August_2027/trips/index.json',
-    'https://example.test/family_trips/RV_August_2027/trips/euro-rv-2027.json',
+    'https://example.test/family_trips/our_trips/trips/index.json',
+    'https://example.test/family_trips/our_trips/trips/euro-rv-2027.json',
   ]);
   await assert.rejects(loadManifest(visit, async () => ({ ok: false, status: 404 })), /HTTP 404/);
 });
@@ -59,4 +59,32 @@ test('accepts missing optional travel details and only allows credential-free HT
   assert.throws(() => validateTrip(invalidPhone, legacyId), /emergency\.phone/);
   plain.camps[0].campSite.mapLink = 'http://example.test/camp';
   assert.throws(() => validateTrip(plain, legacyId), /campSite\.mapLink/);
+});
+
+
+test('enforces one mapped trip schema without requiring pins for every option or food stop', () => {
+  const trip = structuredClone(legacyTrip);
+  assert.throws(() => validateTrip({ ...trip, version: 1 }, legacyId), /version\/id/);
+  assert.throws(() => validateTrip({ ...trip, mediaSync: undefined }, legacyId), /trip\.mediaSync/);
+  const firstCamp = trip.camps[0];
+  const { lat, lng } = firstCamp.campSite;
+  delete firstCamp.campSite.lat;
+  delete firstCamp.campSite.lng;
+  assert.throws(() => validateTrip(trip, legacyId), /campSite\.lat/);
+  Object.assign(firstCamp.campSite, { lat, lng });
+  const day = firstCamp.days[0];
+  const optionB = day.optionB;
+  delete day.optionB;
+  assert.equal(validateTrip(trip, legacyId), trip);
+  day.optionC = structuredClone(optionB);
+  assert.throws(() => validateTrip(trip, legacyId), /optionB/);
+  day.optionB = optionB;
+  delete day.optionC.lat;
+  assert.throws(() => validateTrip(trip, legacyId), /optionC\.lat/);
+  delete day.optionC.lng;
+  const eat = day.optionC.gfEats[0];
+  delete eat.lat;
+  assert.throws(() => validateTrip(trip, legacyId), /gfEats\[0\]\.lat/);
+  delete eat.lng;
+  assert.equal(validateTrip(trip, legacyId), trip);
 });

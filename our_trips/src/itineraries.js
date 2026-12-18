@@ -40,12 +40,11 @@ function stringList(value, path) {
 }
 
 export const OPTION_IDS = ['A', 'B', 'C'];
-export const availableOptions = day => OPTION_IDS.filter(id => day?.['option' + id]);
 
-function checkOption(option, path, isV2) {
+function checkOption(option, path) {
   texts(option, ['type', 'title', 'desc'], path);
-  coordinates(option, path, isV2);
-  if (!isV2 || option.mapLink != null) link(option.mapLink, `${path}.mapLink`);
+  coordinates(option, path, true);
+  if (option.mapLink != null) link(option.mapLink, `${path}.mapLink`);
   if (option.foodNote != null) requireValue(NONEMPTY(option.foodNote), `${path}.foodNote`);
   if (option.places != null) {
     requireValue(Array.isArray(option.places), `${path}.places`);
@@ -55,22 +54,22 @@ function checkOption(option, path, isV2) {
     });
   }
   for (const field of ['tags', 'wikiTopics']) stringList(option[field], `${path}.${field}`);
-  texts(option.logistics, isV2 ? ['travelTime', 'strollerOrCarrier'] : ['travelTime', 'rvAccess', 'strollerOrCarrier'], `${path}.logistics`);
+  texts(option.logistics, ['travelTime', 'strollerOrCarrier'], `${path}.logistics`);
   for (const key of ['rvAccess', 'clothing']) if (option.logistics[key] != null) requireValue(NONEMPTY(option.logistics[key]), `${path}.logistics.${key}`);
   stringList(option.logistics.packingList, `${path}.logistics.packingList`);
   requireValue(Array.isArray(option.gfEats), `${path}.gfEats`);
   option.gfEats.forEach((eat, i) => {
     const ep = `${path}.gfEats[${i}]`;
     texts(eat, ['name', 'type', 'note'], ep);
-    coordinates(eat, ep, isV2);
+    coordinates(eat, ep, true);
     link(eat.mapLink, `${ep}.mapLink`);
   });
 }
 
 export function validateTrip(trip, expectedId) {
-  requireValue(object(trip) && [1, 2].includes(trip.version) && trip.id === expectedId && typeof expectedId === 'string' && expectedId.length <= 80 && ID.test(expectedId), 'version/id');
+  requireValue(object(trip) && trip.version === 2 && trip.id === expectedId && typeof expectedId === 'string' && expectedId.length <= 80 && ID.test(expectedId), 'version/id');
   texts(trip, ['title', 'dateLabel'], 'trip');
-  const isV2 = trip.version === 2;
+  requireValue(typeof trip.mediaSync === 'boolean', 'trip.mediaSync');
   for (const key of ['transportMode', 'sourceNote']) if (trip[key] != null) requireValue(NONEMPTY(trip[key]), 'trip.' + key);
   requireValue(Array.isArray(trip.camps) && trip.camps.length > 0, 'camps');
   const seen = new Set();
@@ -80,8 +79,8 @@ export function validateTrip(trip, expectedId) {
     requireValue(!seen.has(camp.id), `${cp}.id`);
     seen.add(camp.id);
     texts(camp.campSite, ['name'], `${cp}.campSite`);
-    coordinates(camp.campSite, `${cp}.campSite`, isV2);
-    if (!isV2 || camp.campSite.mapLink != null) link(camp.campSite.mapLink, `${cp}.campSite.mapLink`);
+    coordinates(camp.campSite, `${cp}.campSite`);
+    link(camp.campSite.mapLink, `${cp}.campSite.mapLink`);
     if (camp.campSite.hospital != null) {
       texts(camp.campSite.hospital, ['name', 'address'], `${cp}.campSite.hospital`);
       link(camp.campSite.hospital.mapLink, `${cp}.campSite.hospital.mapLink`);
@@ -92,10 +91,9 @@ export function validateTrip(trip, expectedId) {
       texts(day, ['dayLabel'], dp);
       if (day.globalIndex != null) requireValue(Number.isInteger(day.globalIndex) && day.globalIndex >= 0, `${dp}.globalIndex`);
       if (day.sharedNotes != null) stringList(day.sharedNotes, `${dp}.sharedNotes`);
-      if (!isV2) requireValue(day.optionC == null, `${dp}.optionC`);
       if (day.optionC != null) requireValue(day.optionB != null, `${dp}.optionB`);
       for (const key of ['optionA', 'optionB', 'optionC']) {
-        if (key === 'optionA' || (!isV2 && key === 'optionB') || day[key] != null) checkOption(day[key], `${dp}.${key}`, isV2);
+        if (key === 'optionA' || day[key] != null) checkOption(day[key], `${dp}.${key}`);
       }
     });
   });

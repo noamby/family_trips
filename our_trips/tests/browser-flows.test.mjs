@@ -84,9 +84,9 @@ const longTrip = ['Kobe', 'Nara', 'Kyoto', 'Otsu', 'Kanazawa'].map((name, i) => 
   if (i === 4) days.push(day('Final afternoon', 'Garden visit', 36.57, 136.65, 5));
   return camp(`jp-${i}`, name, days[0].optionA.lat, days[0].optionA.lng, days);
 });
-const itinerary = (id, title, dateLabel, camps) => ({ version: 1, id, title, dateLabel, camps });
+const itinerary = (id, title, dateLabel, camps) => ({ version: 2, mediaSync: true, id, title, dateLabel, camps });
 const incompleteCamps = structuredClone(shortTrip);
-delete incompleteCamps[0].days[0].optionB;
+delete incompleteCamps[0].days[0].optionA;
 shortTrip[0].days[0].optionA.wikiTopics.push('Fixture common topic');
 longTrip[0].days[0].optionA.wikiTopics.push('Fixture common topic');
 const mediaTrip = structuredClone(shortTrip);
@@ -275,7 +275,7 @@ await test('RV app and sharing flow run against isolated browser and service fix
     } finally { releaseWiki(); await ctx.close(); }
   });
 
-  await t.test('Our Trips shows the Italy deck with one or three plans, no absent pins, and no RV-only options', async () => {
+  await t.test('Our Trips shows the Italy deck with one or three plans, mapped public locations, and no RV-only options', async () => {
     const {ctx,page,errors}=await context({seedConfig:false,blockSdk:true,width:390});
     try {
       const before=log.length;
@@ -288,7 +288,14 @@ await test('RV app and sharing flow run against isolated browser and service fix
       assert.equal(await page.getByText(/Archived itinerary/).count(),1);
       assert.equal(await page.locator('#toggle-B').isVisible(),false);
       assert.equal(await page.locator('#toggle-C').isVisible(),false);
-      assert.equal(await page.locator('#nav-btn-map').isVisible(),false);
+      assert.equal(await page.locator('#nav-btn-map').isVisible(),true);
+      await page.locator('#nav-btn-map').click();
+      assert.equal(await page.locator('#tab-map').isVisible(),true);
+      const { centers, pins } = await page.evaluate(() => window.__mapFixture);
+      assert.deepEqual(centers, [[[45.63, 8.72306], 8]]);
+      assert.equal(pins.filter(pin => pin.icon.includes('fa-home')).length, italy.camps.length);
+      assert.ok(pins.some(pin => pin.icon.includes('fa-leaf')), 'an Italian activity has a marker');
+      await planner(page);
       assert.equal(await page.locator('#content-area a[href=""]').count(),0);
       assert.equal(await page.getByText('RV Access',{exact:true}).count(),0);
       assert.equal(await checklist(page).isDisabled(),true);
