@@ -172,7 +172,10 @@ const modules = {
           const exists = Object.hasOwn(dataFor(ref.project)[ref.path.slice(0, split)] || {}, ref.path.slice(split + 1));
           write(ref, exists ? 'modified' : 'added', value);
         }),
-        commit: async () => pending.forEach(apply => apply()),
+        commit: async () => {
+          if (window.__fixtureFailNextBatch) { window.__fixtureFailNextBatch = false; throw new Error('Synthetic batch failure'); }
+          pending.forEach(apply => apply());
+        },
       };
     }
     export const runTransaction = async (db, fn) => {
@@ -263,10 +266,12 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
     viewport: { width: 390, height: 844 }, locale: 'he-IL', reducedMotion: 'reduce',
     serviceWorkers: 'block', permissions: ['clipboard-read', 'clipboard-write'],
   });
-  await context.addInitScript(() => localStorage.setItem('grocery_custom_firebase_config', JSON.stringify({
-    apiKey: 'A_FAKE_CLIENT_KEY_FOR_LOCAL_TEST_ONLY', authDomain: 'fixture-project.firebaseapp.com', projectId: 'fixture-project', appId: '1:123456:web:abc123',
-  })));
-  await context.route('**/*', route => {
+  await context.addInitScript(() => {
+    localStorage.setItem('grocery_custom_firebase_config', JSON.stringify({
+      apiKey: 'A_FAKE_CLIENT_KEY_FOR_LOCAL_TEST_ONLY', authDomain: 'fixture-project.firebaseapp.com', projectId: 'fixture-project', appId: '1:123456:web:abc123',
+    }));
+  });
+  const mockRequest = route => {
     const { origin: requestOrigin, hostname, pathname } = new URL(route.request().url());
     if (requestOrigin === origin && route.request().method() === 'GET') return route.continue();
     if (hostname === 'www.gstatic.com' && pathname.startsWith('/firebasejs/')) {
@@ -274,7 +279,8 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
       if (body) return route.fulfill({ body, contentType: 'text/javascript', headers: { 'Access-Control-Allow-Origin': '*' } });
     }
     return route.abort();
-  });
+  };
+  await context.route('**/*', mockRequest);
   const page = await context.newPage();
   page.setDefaultTimeout(5_000);
   const errors = [];
@@ -324,6 +330,20 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
     assert.equal(styles.direction, 'rtl');
   });
 
+  await t.test('a fresh browser can reach setup without fetching Firestore or the bulk importer', async () => {
+    const clean = await browser.newContext({ serviceWorkers: 'block' });
+    await clean.route('**/*', mockRequest);
+    const fresh = await clean.newPage();
+    fresh.setDefaultTimeout(5_000);
+    const requests = [];
+    fresh.on('request', request => requests.push(new URL(request.url()).pathname));
+    try {
+      await fresh.goto(pageUrl);
+      await fresh.getByRole('heading', { name: 'מתחילים עם רשימת קניות משפחתית', exact: true }).waitFor();
+      assert.equal(await fresh.evaluate(() => window.__fixtureFirebaseCalls), undefined);
+      assert.ok(!requests.some(path => /(?:firebase-firestore|catalog-import|catalog-yaml)\.js$/.test(path)), requests.join(', '));
+    } finally { await clean.close(); }
+  });
   await t.test('signed-out visitors see the sign-in gate before any household reads', async () => {
     await signedOut(page).waitFor();
     assert.equal(await page.locator('.shopping-row').count(), 0);
@@ -343,6 +363,19 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
     ]);
     assert.equal(await row(page, 'ביצים').getByRole('checkbox').isChecked(), true);
     await copyList(page, '1 לחם');
+  });
+  await t.test('shopping autocomplete uses the synced catalog before catalog rows are rendered', async () => {
+    await page.waitForFunction(() => document.getElementById('dbStatusText').textContent.includes('מסונכרן לענן'));
+    assert.equal(await page.locator('.catalog-product-row').count(), 0);
+    await page.locator('#openAddShoppingItemBtn').click();
+    await page.locator('#itemNameInput').fill('תפו');
+    await page.getByRole('option', { name: /תפוחים/ }).waitFor();
+    await page.locator('#closeShoppingFormBtn').click();
+    await page.locator('#shoppingFormModal').waitFor({state:'hidden'});
+    assert.equal(await page.locator('.catalog-product-row').count(), 0);
+    await page.locator('#navTabCatalogBtn').click();
+    await page.locator('.catalog-product-row').filter({hasText:'תפוחים'}).waitFor();
+    await page.locator('#navTabShoppingBtn').click();
   });
   await t.test('the second list has its own rows, clipboard text and mutations', async () => {
     await tab(page, 'ירקנייה').click();
@@ -640,6 +673,23 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
     await page.locator('#navTabShoppingBtn').click();
     await row(page, 'לחם').waitFor();
     assert.equal(await row(page, 'חלב').count(), 0);
+  });
+  await t.test('a failed bulk import still retries with the lazily loaded importer', async () => {
+    await page.locator('#navTabCatalogBtn').click();
+    await page.evaluate(() => { window.__fixtureFailNextBatch = true; });
+    const before = await page.evaluate(() => window.__fixtureWrites.length);
+    await page.locator('#bulkFileInput').setInputFiles({
+      name: 'retry.json', mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify([{ name: 'תפוחים', category: 'פירות' }])),
+    });
+    await page.getByRole('heading', { name: 'שמירת הייבוא במסד הנתונים נכשלה', exact: true }).waitFor();
+    assert.equal(await page.evaluate(() => window.__fixtureWrites.length), before);
+    await page.locator('#bulkImportRetryBtn').click();
+    await page.getByRole('heading', { name: 'הייבוא הושלם ונשמר בהצלחה', exact: true }).waitFor();
+    assert.equal(await page.evaluate(() => window.__fixtureWrites.length), before + 1);
+    await page.locator('#bulkImportCloseBtn').click();
+    await page.locator('.catalog-product-row').filter({ hasText: 'תפוחים' }).waitFor();
+    await page.locator('#navTabShoppingBtn').click();
   });
   await t.test('invalid JSON and empty imports show different dialogs and make no catalog writes', async () => {
     const before = await page.evaluate(() => window.__fixtureWrites.length);
