@@ -1040,6 +1040,25 @@
       gap: 0.55rem;
       border-block-start: 1px solid var(--border-subtle);
     }
+    /* Keep actions side by side on phones; only the name may wrap. */
+    .catalog-product-row > .row-actions {
+      display: flex;
+      flex: 0 0 auto;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 2px;
+    }
+    .catalog-product-row .icon-action-btn {
+      min-inline-size: 36px;
+      min-block-size: 44px;
+    }
+    .catalog-product-row .btn-add-to-cart { min-block-size: 44px; }
+    .catalog-product-row .catalog-product-name { overflow-wrap: anywhere; }
+    @media (max-width: 360px) {
+      .catalog-product-row { padding-inline: .45rem; gap: .3rem; }
+      .catalog-product-row .catalog-product-start { gap: .4rem; }
+    }
+
     .catalog-product-row:first-child {
       border-block-start: none;
     }
