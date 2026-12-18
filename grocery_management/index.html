@@ -10,9 +10,28 @@
   <!-- Google Fonts: Heebo & Rubik for crisp Hebrew typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&family=Rubik:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" fetchpriority="high" href="./src/grocery.css" />
+  <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400..800&amp;family=Rubik:wght@500..700&amp;display=swap" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400..800&amp;family=Rubik:wght@500..700&amp;display=swap" /></noscript>
 
-  <link rel="stylesheet" href="./src/grocery.css" />
+  <!-- Discover startup modules while the HTML is still arriving on a slow connection. -->
+  <link rel="modulepreload" fetchpriority="low" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js" />
+  <link rel="modulepreload" fetchpriority="low" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js" />
+  <link rel="modulepreload" fetchpriority="low" href="./src/grocery-access.js" />
+  <link rel="modulepreload" fetchpriority="low" href="./src/grocery-workspaces.js" />
+  <link rel="modulepreload" fetchpriority="low" href="./src/catalog-view.js" />
+  <link rel="modulepreload" fetchpriority="low" href="./src/shopping-row.js" />
+  <link rel="modulepreload" fetchpriority="low" id="groceryFirestorePreload" data-src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js" />
+  <script>
+    // Only an early download hint for configured browsers. The app still validates the
+    // workspace and waits for Google Auth and a fresh grant before reading any list data.
+    try {
+      if (localStorage.getItem("grocery_workspaces_v1") || localStorage.getItem("grocery_custom_firebase_config")) {
+        const preload = document.getElementById("groceryFirestorePreload");
+        preload.href = preload.dataset.src;
+      }
+    } catch (_) { /* The connection UI reports unavailable storage. */ }
+  </script>
 </head>
 <body>
 
@@ -35,7 +54,7 @@
       if (!splash || splash.dataset.dismissed === "true") return;
       splash.dataset.dismissed = "true";
       splash.classList.add("is-hidden");
-      setTimeout(function () { splash.remove(); }, 500);
+      setTimeout(function () { splash.remove(); }, 150);
     };
     setTimeout(window.__dismissGrocerySplash, 8000);
   </script>
@@ -687,7 +706,6 @@
     import { DEFAULT_COLLECTIONS, readWorkspaceRegistry, saveWorkspaceRegistry, validateWorkspaceConfig,
       decodeSetupWorkspace, encodeSetupWorkspace, upsertWorkspace } from "./src/grocery-workspaces.js";
     import { stepQuantityValue } from "./src/shopping-quantity.js";
-    import { parseCatalogImport, prepareCatalogImportRecords, planCatalogImportWrites } from "./src/catalog-import.js";
     import { cleanDisplayText, normalizeProductName } from "./src/grocery-text.js";
     import { extractCatalogRecords, UNCATEGORIZED_LABEL } from "./src/catalog-records.js";
     import { ALL_CATEGORIES_VALUE, createCatalogView } from "./src/catalog-view.js";
@@ -697,19 +715,9 @@
     import { initializeAuth, browserLocalPersistence, indexedDBLocalPersistence, browserPopupRedirectResolver,
       GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut }
       from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-    import {
-      getFirestore,
-      collection,
-      doc,
-      query,
-      where,
-      setDoc,
-      updateDoc,
-      deleteDoc,
-      onSnapshot,
-      runTransaction,
-      writeBatch
-    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const firestoreModuleUrl = document.getElementById("groceryFirestorePreload").dataset.src;
+    let getFirestore, collection, doc, query, where, setDoc, updateDoc, deleteDoc, onSnapshot, runTransaction, writeBatch;
 
     const FIREBASE_SETUP_FRAGMENT = "firebase-setup";
     const GROCERY_MEMBERS_COLLECTION = "grocery_access_members";
@@ -1220,6 +1228,7 @@
 
       state.catalogProducts.clear();
       state.selectedCatalogCategory = ALL_CATEGORIES_VALUE;
+      // Clear the previous workspace’s catalog immediately, even when the tab is hidden.
       renderCatalogView();
       if (dom.shoppingFormModal.open) {
         updateAutocompleteSuggestions();
@@ -1429,7 +1438,7 @@
         state.shoppingCollectionName = stored.shopping;
         state.catalogCollectionName = stored.catalog;
         state.usingCustomCollections = stored.shopping !== DEFAULT_SHOPPING_COLLECTION || stored.catalog !== DEFAULT_CATALOG_COLLECTION;
-        const client = createFirebaseClient({ initializeApp, getFirestore }, state.activeConfig, `groceryApp_${state.activeConfig.projectId}`);
+        const client = createFirebaseClient({ initializeApp, getFirestore: app => getFirestore(app) }, state.activeConfig, `groceryApp_${state.activeConfig.projectId}`);
         const { app } = client;
         state.firebaseApp = app;
         const auth = initializeAuth(app, {
@@ -1438,7 +1447,7 @@
         });
         state.auth = auth;
         auth.useDeviceLanguage();
-        state.unsubAuth = onAuthStateChanged(auth, (user) => {
+        state.unsubAuth = onAuthStateChanged(auth, async (user) => {
           if (generation !== state.configGeneration || state.auth !== auth) return;
           if (user && state.unsubscribeMembership && state.authUser?.uid === user.uid &&
               state.authUser.email === user.email && state.authUser.emailVerified === user.emailVerified) return;
@@ -1452,8 +1461,12 @@
             return;
           }
           try {
+            const sdk = await import(firestoreModuleUrl);
+            if (generation !== state.configGeneration || state.auth !== auth || state.authUser !== user) return;
+            ({ getFirestore, collection, doc, query, where, setDoc, updateDoc, deleteDoc, onSnapshot, runTransaction, writeBatch } = sdk);
             watchCurrentMembership(client, auth, user);
           } catch (_) {
+            if (generation !== state.configGeneration || state.auth !== auth || state.authUser !== user) return;
             state.authStage = "config-error";
             clearFirebaseSession();
             renderAuthUi();
@@ -1549,7 +1562,7 @@
             normalizedName: normalizeProductName(cleanName), updatedAt: Number(data.updatedAt || 0)
           });
         });
-        renderCatalogView();
+        if (state.activeTab === "catalog") renderCatalogView();
         if (dom.shoppingFormModal.open) updateAutocompleteSuggestions();
         updateShoppingCloudStatus();
       }, (err) => {
@@ -1557,7 +1570,8 @@
         console.error("Catalog listener error:", err);
         state.catalogSyncState = "error";
         state.catalogProducts.clear();
-        renderCatalogView();
+        if (state.activeTab === "catalog") renderCatalogView();
+        if (dom.shoppingFormModal.open) updateAutocompleteSuggestions();
         updateShoppingCloudStatus();
       });
     }
@@ -1784,7 +1798,7 @@
         dom.openAddShoppingItemBtn.disabled = !list?.ready || !canEditList();
         dom.shareShoppingListBtn.disabled = !list?.ready;
         updateShoppingCloudStatus();
-        if (state.catalogProducts.size > 0) renderCatalogView();
+        if (state.activeTab === "catalog" && state.catalogProducts.size > 0) renderCatalogView();
       };
       if (animate) runWithViewTransition(apply);
       else apply();
@@ -2494,8 +2508,9 @@
       const generation = state.connectGeneration;
 
       try {
-        const text = await file.text();
+        const [text, { parseCatalogImport, prepareCatalogImportRecords, planCatalogImportWrites }] = await Promise.all([file.text(), import("./src/catalog-import.js")]);
         await yieldToMainThread();
+        if (generation !== state.connectGeneration) return;
 
         const parsed = parseCatalogImport(text, file.name);
 
@@ -2518,8 +2533,9 @@
           await yieldToMainThread();
           step = preparation.next();
         }
-        if (generation === state.connectGeneration) await persistBulkCatalogRecords(step.value);
+        if (generation === state.connectGeneration) await persistBulkCatalogRecords(step.value, planCatalogImportWrites);
       } catch (err) {
+        if (generation !== state.connectGeneration) return;
         console.error("Bulk file parse error:", err);
         dom.bulkImportTitle.textContent = "שגיאה בקריאת הקובץ";
         dom.bulkImportStatusText.textContent = err?.message || "ודא שהקובץ בפורמט JSON או YAML תקין.";
@@ -2531,7 +2547,7 @@
       }
     }
 
-    async function persistBulkCatalogRecords(records) {
+    async function persistBulkCatalogRecords(records, planCatalogImportWrites) {
       if (!canWriteCatalog() || state.catalogSyncState !== "ready") return;
       const { planned, addedCount, overwrittenCount } = planCatalogImportWrites(records, state.catalogProducts.values());
       const now = Date.now();
@@ -2567,7 +2583,7 @@
         openModalDialog(dom.bulkImportModal);
       } catch (err) {
         console.error("Bulk Firestore write failed:", err);
-        state.pendingBulkRetryFn = () => persistBulkCatalogRecords(records);
+        state.pendingBulkRetryFn = () => persistBulkCatalogRecords(records, planCatalogImportWrites);
         dom.bulkImportTitle.textContent = "שמירת הייבוא במסד הנתונים נכשלה";
         dom.bulkImportStatusText.textContent =
           err?.message || "הקובץ נקרא בהצלחה, אך השמירה ב-Firebase נכשלה. ניתן לנסות שוב.";
@@ -3052,6 +3068,7 @@
 
         dom.tabShoppingList.classList.toggle("hidden", !isShopping);
         dom.tabProductCatalog.classList.toggle("hidden", isShopping);
+        if (!isShopping) renderCatalogView();
 
         renderShoppingAccess();
 
