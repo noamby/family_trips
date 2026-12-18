@@ -45,7 +45,8 @@ const defaults={
  'legacy-list':[{id:'d',name:'אורז',quantity:'1',createdAt:5}], 'legacy-catalog':[]};
 export function onSnapshot(col,_opts,cb,err){(window.__listens??=[]).push([col.name,col.path]);const t=setTimeout(()=>{
  if(window.__fixtureDenied){err(Object.assign(new Error('fixture denied'),{code:'permission-denied'}));return;}
- if (col.path.startsWith('grocery_access_members/')) { cb({metadata:{fromCache:false},data:()=>({email:'household@example.test',role:'member',access:'view'})});return; }
+ if (col.path === 'grocery_access_members/household@example.test') { cb({metadata:{fromCache:false},data:()=>({email:'household@example.test',role:'owner',authUid:'fixture-browser-person'})});return; }
+ if (col.path === 'grocery_access_members/grocery-policy-v2') { cb({metadata:{fromCache:false},data:()=>undefined});return; }
  const docs=(defaults[col.path]||[]).map(d=>({id:d.id,data:()=>d}));cb({metadata:{fromCache:false},docChanges:()=>docs.map(doc=>({type:'added',doc})),forEach:fn=>docs.forEach(fn)});
 },30);return()=>clearTimeout(t);}
 `;

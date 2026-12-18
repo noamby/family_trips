@@ -88,7 +88,7 @@
       gap: 1rem;
       background: var(--bg-app);
       color: var(--text-secondary);
-      transition: opacity 0.35s ease;
+      transition: opacity 120ms ease;
     }
     .app-loading-splash.is-hidden {
       opacity: 0;
