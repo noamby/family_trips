@@ -1,5 +1,6 @@
 {
   "version": 2,
+  "mediaSync": false,
   "id": "italy-2026",
   "title": "Italy Family Trip",
   "dateLabel": "May 27–Jun 7, 2026",
@@ -10,7 +11,10 @@
       "shortName": "Milan airport",
       "title": "Arrival: Milan airport area",
       "campSite": {
-        "name": "Milan airport area"
+        "name": "Milan airport area",
+        "lat": 45.63,
+        "lng": 8.72306,
+        "mapLink": "https://www.google.com/maps/search/?api=1&query=Milan+Malpensa+Airport"
       },
       "days": [
         {
@@ -47,7 +51,10 @@
       "shortName": "Aosta Valley",
       "title": "Introd and the Aosta Valley",
       "campSite": {
-        "name": "Introd, Aosta Valley"
+        "name": "Introd, Aosta Valley",
+        "lat": 45.68997,
+        "lng": 7.18762,
+        "mapLink": "https://www.google.com/maps/search/?api=1&query=Introd%2C+Valle+d%E2%80%99Aosta"
       },
       "days": [
         {
@@ -94,7 +101,9 @@
                 "mapLink": "https://www.google.com/maps/search/?api=1&query=Parc+Animalier+d'Introd"
               }
             ],
-            "mapLink": "https://www.google.com/maps/search/?api=1&query=Esselunga+di+Gallarate"
+            "mapLink": "https://www.google.com/maps/search/?api=1&query=Parc+Animalier+d'Introd",
+            "lat": 45.69259,
+            "lng": 7.17889
           },
           "optionB": {
             "type": "Option B (Town)",
@@ -138,7 +147,9 @@
                 "mapLink": "https://www.google.com/maps/search/?api=1&query=Teatro+Romano+Aosta"
               }
             ],
-            "mapLink": "https://www.google.com/maps/search/?api=1&query=Gros+Cidac+Aosta"
+            "mapLink": "https://www.google.com/maps/search/?api=1&query=Teatro+Romano+Aosta",
+            "lat": 45.73856,
+            "lng": 7.3223
           },
           "sharedNotes": [
             "📍 Esselunga di Gallarate : 15 mins from Malpensa. Massive hypermarket perfect for GF basics, diapers, and week-long supplies. Best if you choose Option A .",
@@ -188,7 +199,9 @@
                 "mapLink": "https://www.google.com/maps/search/?api=1&query=Prati+di+Sant'Orso+Cogne"
               }
             ],
-            "mapLink": "https://www.google.com/maps/search/?api=1&query=Cascate+di+Lillaz"
+            "mapLink": "https://www.google.com/maps/search/?api=1&query=Cascate+di+Lillaz",
+            "lat": 45.59425,
+            "lng": 7.39723
           },
           "optionB": {
             "type": "Option B (Fort)",
@@ -228,7 +241,9 @@
                 "mapLink": "https://www.google.com/maps/search/?api=1&query=Museum+of+the+Alps+Forte+di+Bard"
               }
             ],
-            "mapLink": "https://www.google.com/maps/search/?api=1&query=Forte+di+Bard"
+            "mapLink": "https://www.google.com/maps/search/?api=1&query=Forte+di+Bard",
+            "lat": 45.60833,
+            "lng": 7.74472
           },
           "optionC": {
             "type": "Option C (Alpacas)",
@@ -261,7 +276,9 @@
                 "mapLink": "https://www.google.com/maps/search/?api=1&query=Aosta-Pila+gondola"
               }
             ],
-            "mapLink": "https://www.google.com/maps/search/?api=1&query=Alpaca+Sape"
+            "mapLink": "https://www.google.com/maps/search/?api=1&query=Aosta-Pila+gondola",
+            "lat": 45.73193,
+            "lng": 7.31928
           }
         },
         {
@@ -295,7 +312,9 @@
                 "mapLink": "https://www.google.com/maps/search/?api=1&query=Castello+Reale+di+Sarre"
               }
             ],
-            "mapLink": "https://www.google.com/maps/search/?api=1&query=Castello+Reale+di+Sarre"
+            "mapLink": "https://www.google.com/maps/search/?api=1&query=Castello+Reale+di+Sarre",
+            "lat": 45.71281,
+            "lng": 7.25261
           },
           "optionB": {
             "type": "Option B (Castle)",
@@ -332,7 +351,9 @@
                 "mapLink": "https://www.google.com/maps/search/?api=1&query=Castello+di+Fénis"
               }
             ],
-            "mapLink": "https://www.google.com/maps/search/?api=1&query=Castello+di+Fénis"
+            "mapLink": "https://www.google.com/maps/search/?api=1&query=Castello+di+Fénis",
+            "lat": 45.7369,
+            "lng": 7.48901
           }
         },
         {
@@ -379,7 +400,9 @@
                 "mapLink": "https://www.google.com/maps/search/?api=1&query=Giardino+Botanico+Alpino+Saussurea"
               }
             ],
-            "mapLink": "https://www.google.com/maps/search/?api=1&query=Skyway+Monte+Bianco+Pavillon"
+            "mapLink": "https://www.google.com/maps/search/?api=1&query=Skyway+Monte+Bianco+Pavillon",
+            "lat": 45.83009,
+            "lng": 6.94778
           },
           "optionB": {
             "type": "Opt B (Val Ferret)",
@@ -415,7 +438,9 @@
                 "mapLink": "https://www.google.com/maps/search/?api=1&query=Val+Ferret+Courmayeur"
               }
             ],
-            "mapLink": "https://www.google.com/maps/search/?api=1&query=Val+Ferret+Courmayeur"
+            "mapLink": "https://www.google.com/maps/search/?api=1&query=Val+Ferret+Courmayeur",
+            "lat": 45.83188,
+            "lng": 6.98449
           },
           "optionC": {
             "type": "Opt C (Cervinia)",
@@ -450,7 +475,9 @@
                 "mapLink": "https://www.google.com/maps/search/?api=1&query=Lac+Bleu+Cervinia"
               }
             ],
-            "mapLink": "https://www.google.com/maps/search/?api=1&query=Breuil-Cervinia+Plan+Maison+Cable+Car"
+            "mapLink": "https://www.google.com/maps/search/?api=1&query=Lac+Bleu+Cervinia",
+            "lat": 45.9225,
+            "lng": 7.61806
           }
         },
         {
@@ -484,7 +511,9 @@
                 "mapLink": "https://www.google.com/maps/search/?api=1&query=Lago+d'Arpy"
               }
             ],
-            "mapLink": "https://www.google.com/maps/search/?api=1&query=Lago+d'Arpy"
+            "mapLink": "https://www.google.com/maps/search/?api=1&query=Lago+d'Arpy",
+            "lat": 45.72306,
+            "lng": 7.00037
           },
           "optionB": {
             "type": "Option B (Village)",
@@ -520,7 +549,9 @@
                 "mapLink": "https://www.google.com/maps/search/?api=1&query=Pré-Saint-Didier"
               }
             ],
-            "mapLink": "https://www.google.com/maps/search/?api=1&query=Pré-Saint-Didier"
+            "mapLink": "https://www.google.com/maps/search/?api=1&query=Pré-Saint-Didier",
+            "lat": 45.76667,
+            "lng": 6.98333
           }
         },
         {
@@ -555,7 +586,9 @@
                 "mapLink": "https://www.google.com/maps/search/?api=1&query=Area+Verde+Les+Iles+Gressan"
               }
             ],
-            "mapLink": "https://www.google.com/maps/search/?api=1&query=Area+Verde+Les+Iles+Gressan"
+            "mapLink": "https://www.google.com/maps/search/?api=1&query=Area+Verde+Les+Iles+Gressan",
+            "lat": 45.72674,
+            "lng": 7.29014
           },
           "optionB": {
             "type": "Opt B (Space)",
@@ -590,7 +623,9 @@
                 "mapLink": "https://www.google.com/maps/search/?api=1&query=Osservatorio+Astronomico+della+Regione+Autonoma+Valle+d'Aosta"
               }
             ],
-            "mapLink": "https://www.google.com/maps/search/?api=1&query=Osservatorio+Astronomico+della+Regione+Autonoma+Valle+d'Aosta"
+            "mapLink": "https://www.google.com/maps/search/?api=1&query=Osservatorio+Astronomico+della+Regione+Autonoma+Valle+d'Aosta",
+            "lat": 45.78983,
+            "lng": 7.47881
           },
           "optionC": {
             "type": "Opt C (Ponies)",
@@ -630,7 +665,9 @@
                 "mapLink": "https://www.google.com/maps/search/?api=1&query=Lago+Gover"
               }
             ],
-            "mapLink": "https://www.google.com/maps/search/?api=1&query=Sunny+Ranch+Antey"
+            "mapLink": "https://www.google.com/maps/search/?api=1&query=Lago+Gover",
+            "lat": 45.77715,
+            "lng": 7.82274
           }
         },
         {
@@ -672,7 +709,9 @@
                 "mapLink": "https://www.google.com/maps/search/?api=1&query=Valnontey+Cogne"
               }
             ],
-            "mapLink": "https://www.google.com/maps/search/?api=1&query=Valnontey+Cogne"
+            "mapLink": "https://www.google.com/maps/search/?api=1&query=Valnontey+Cogne",
+            "lat": 45.57,
+            "lng": 7.33
           },
           "optionB": {
             "type": "Opt B (Cheese)",
@@ -706,7 +745,9 @@
                 "mapLink": "https://www.google.com/maps/search/?api=1&query=Maison+des+Anciens+Remedes+Jovencan"
               }
             ],
-            "mapLink": "https://www.google.com/maps/search/?api=1&query=Centro+Visitatori+Cooperativa+Produttori+Latte+e+Fontina"
+            "mapLink": "https://www.google.com/maps/search/?api=1&query=Maison+des+Anciens+Remedes+Jovencan",
+            "lat": 45.7138,
+            "lng": 7.27508
           }
         }
       ]
@@ -716,7 +757,10 @@
       "shortName": "Lake Maggiore",
       "title": "Lake Maggiore and departure",
       "campSite": {
-        "name": "Lake Maggiore area"
+        "name": "Lake Maggiore area",
+        "lat": 45.88361,
+        "lng": 8.53944,
+        "mapLink": "https://www.google.com/maps/search/?api=1&query=Stresa%2C+Lake+Maggiore"
       },
       "days": [
         {
@@ -759,7 +803,9 @@
                 "mapLink": "https://www.google.com/maps/search/?api=1&query=Isola+San+Giulio+Orta"
               }
             ],
-            "mapLink": "https://www.google.com/maps/search/?api=1&query=Isola+San+Giulio+Orta"
+            "mapLink": "https://www.google.com/maps/search/?api=1&query=Isola+San+Giulio+Orta",
+            "lat": 45.79619,
+            "lng": 8.39974
           },
           "optionB": {
             "type": "Opt B (Town)",
@@ -800,7 +846,9 @@
                 "mapLink": "https://www.google.com/maps/search/?api=1&query=Sacro+Monte+di+Orta"
               }
             ],
-            "mapLink": "https://www.google.com/maps/search/?api=1&query=Orta+San+Giulio"
+            "mapLink": "https://www.google.com/maps/search/?api=1&query=Sacro+Monte+di+Orta",
+            "lat": 45.79778,
+            "lng": 8.41111
           }
         },
         {
@@ -841,7 +889,9 @@
                 "mapLink": "https://www.google.com/maps/search/?api=1&query=Isola+Madre+Stresa"
               }
             ],
-            "mapLink": "https://www.google.com/maps/search/?api=1&query=Isola+Madre+Stresa"
+            "mapLink": "https://www.google.com/maps/search/?api=1&query=Isola+Madre+Stresa",
+            "lat": 45.91111,
+            "lng": 8.53778
           },
           "optionB": {
             "type": "Opt B (Villa Zoo)",
@@ -877,7 +927,9 @@
                 "mapLink": "https://www.google.com/maps/search/?api=1&query=Parco+Pallavicino+Stresa"
               }
             ],
-            "mapLink": "https://www.google.com/maps/search/?api=1&query=Parco+Pallavicino+Stresa"
+            "mapLink": "https://www.google.com/maps/search/?api=1&query=Parco+Pallavicino+Stresa",
+            "lat": 45.88175,
+            "lng": 8.54847
           }
         },
         {
@@ -923,7 +975,9 @@
                 "mapLink": "https://www.google.com/maps/search/?api=1&query=Giardino+Botanico+Alpinia"
               }
             ],
-            "mapLink": "https://www.google.com/maps/search/?api=1&query=Alpyland+Mottarone"
+            "mapLink": "https://www.google.com/maps/search/?api=1&query=Alpyland+Mottarone",
+            "lat": 45.8817,
+            "lng": 8.456
           },
           "optionB": {
             "type": "Opt B (Beach)",
@@ -964,7 +1018,9 @@
                 "mapLink": "https://www.google.com/maps/search/?api=1&query=Lido+di+Cannobio"
               }
             ],
-            "mapLink": "https://www.google.com/maps/search/?api=1&query=Cannobio+Lake+Maggiore"
+            "mapLink": "https://www.google.com/maps/search/?api=1&query=Lido+di+Cannobio",
+            "lat": 46.06825,
+            "lng": 8.69964
           }
         },
         {
@@ -1004,7 +1060,9 @@
                 "mapLink": "https://www.google.com/maps/search/?api=1&query=Lagoni+di+Mercurago"
               }
             ],
-            "mapLink": "https://www.google.com/maps/search/?api=1&query=Lagoni+di+Mercurago"
+            "mapLink": "https://www.google.com/maps/search/?api=1&query=Lagoni+di+Mercurago",
+            "lat": 45.735,
+            "lng": 8.552
           },
           "optionB": {
             "type": "Opt B (Museum)",
@@ -1040,7 +1098,9 @@
                 "mapLink": "https://www.google.com/maps/search/?api=1&query=Volandia+Parco+e+Museo+del+Volo"
               }
             ],
-            "mapLink": "https://www.google.com/maps/search/?api=1&query=Volandia+Parco+e+Museo+del+Volo"
+            "mapLink": "https://www.google.com/maps/search/?api=1&query=Volandia+Parco+e+Museo+del+Volo",
+            "lat": 45.63063,
+            "lng": 8.70598
           }
         }
       ]

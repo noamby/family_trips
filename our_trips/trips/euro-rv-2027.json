@@ -1,5 +1,6 @@
 {
-  "version": 1,
+  "version": 2,
+  "mediaSync": true,
   "id": "euro-rv-2027",
   "title": "Euro RV '27",
   "dateLabel": "Aug 14-28, 2027",
