@@ -389,21 +389,10 @@
         const tripMedia = createTripMediaCache({
             getTrip: () => activeTrip, tripCacheKey, weather: state.weather, renderDayNav, renderContent
         });
+        const mapCenter = () => tripData[0]?.campSite;
         const tripMap = createRvMap({ state, getCamps: () => tripData, getMapCenter: mapCenter, renderCampNav, openBottomSheet, escapeHtml });
-        function mapCenter() {
-            for (const camp of tripData) {
-                if (Number.isFinite(camp.campSite.lat)) return camp.campSite;
-                for (const day of camp.days) for (const id of itinerarySource.availableOptions(day)) {
-                    const plan = day['option' + id];
-                    if (Number.isFinite(plan.lat)) return plan;
-                    const eat = plan.gfEats.find(item => Number.isFinite(item.lat));
-                    if (eat) return eat;
-                }
-            }
-            return null;
-        }
         function tripNotes(data, day) {
-            if (activeTrip.version === 1) return '';
+            if (!data.logistics.clothing && !data.places?.length && !data.foodNote && !day.sharedNotes?.length) return '';
             return `<div class="trip-source-notes space-y-2 my-4 text-sm">
                 ${data.logistics.clothing ? `<p>${escapeHtml(data.logistics.clothing)}</p>` : ''}
                 ${data.places?.length ? `<p class="font-bold">Places from the itinerary</p><ul class="list-disc pl-6">${data.places.map(p=>`<li><a class="text-blue-700 underline" target="_blank" rel="noopener" href="${htmlLink(p.mapLink)}">${escapeHtml(p.name)}</a></li>`).join('')}</ul>` : ''}
@@ -738,7 +727,7 @@
                 <div class="flex items-center gap-3">
                     <div class="bg-camp text-white w-10 h-10 flex items-center justify-center rounded-lg shadow-sm"><i class="fa-solid fa-home"></i></div>
                     <div>
-                        <p class="text-[10px] font-bold text-camp uppercase tracking-wider">${activeTrip.version === 2 ? 'Current Area' : 'Current Camp Site'}</p>
+                        <p class="text-[10px] font-bold text-camp uppercase tracking-wider">${activeTrip.transportMode === 'Car' ? 'Current Area' : 'Current Camp Site'}</p>
                         <p class="text-sm font-black text-slate-800 leading-tight">${escapeHtml(currentCamp.campSite.name)}</p>
                     </div>
                 </div>
@@ -760,7 +749,7 @@
                                   `<span class="block text-[10px] uppercase font-bold mt-1 opacity-50 text-slate-400"><i class="fa-solid fa-cloud-arrow-down mr-0.5"></i> Sync</span>`;
                 return `
                     <button onclick="setDay(${index})" class="snap-center flex-1 whitespace-nowrap px-6 py-2 rounded-xl transition-all flex flex-col items-center justify-center ${classes}">
-                        <span class="block text-sm font-black">${escapeHtml(day.dayLabel)}</span>${activeTrip.version === 1 ? weatherHtml : ''}
+                        <span class="block text-sm font-black">${escapeHtml(day.dayLabel)}</span>${activeTrip.mediaSync ? weatherHtml : ''}
                     </button>
                 `;
             }).join('');
@@ -768,7 +757,8 @@
 
         function updateToggleUI() {
             const day = tripData[state.campIndex].days[state.dayIndex];
-            if (activeTrip.version === 2) {
+            const natureAndAction = day.optionA.type === 'Nature' && day.optionB?.type === 'Action' && !day.optionC;
+            if (!natureAndAction) {
                 for (const option of itinerarySource.OPTION_IDS) {
                     const button = document.getElementById('toggle-' + option);
                     const plan = day['option' + option];
@@ -781,6 +771,11 @@
             }
             const btnA = document.getElementById('toggle-A');
             const btnB = document.getElementById('toggle-B');
+            btnA.hidden = false;
+            btnB.hidden = false;
+            const btnC = document.getElementById('toggle-C');
+            btnC.hidden = true;
+            btnC.className = 'hidden';
             btnA.innerHTML = `<div class="flex flex-col items-center justify-center"><div class="flex items-center gap-2"><i class="fa-solid fa-leaf"></i> Nature / Chill</div></div>`;
             btnB.innerHTML = `<div class="flex flex-col items-center justify-center"><div class="flex items-center gap-2"><i class="fa-solid fa-bolt"></i> Action / Kids</div></div>`;
 
@@ -803,11 +798,8 @@
 
         function renderItineraryMetadata() {
             document.title = `${activeTrip.title} | Our Trips`;
-            document.getElementById('nav-btn-map').hidden = !mapCenter();
-            document.getElementById('nav-btn-map').classList.toggle('hidden', !mapCenter());
-            document.getElementById('nav-btn-map').classList.toggle('flex', Boolean(mapCenter()));
             const media = document.getElementById('hub-sync-icon').closest('button');
-            if (activeTrip.version === 2) { media.hidden = true; media.classList.add('hidden'); media.classList.remove('flex'); }
+            if (!activeTrip.mediaSync) { media.hidden = true; media.classList.add('hidden'); media.classList.remove('flex'); }
             document.getElementById('itinerary-title').textContent = activeTrip.title;
             document.getElementById('itinerary-date').textContent = activeTrip.dateLabel;
             const transport = document.getElementById('itinerary-transport');
@@ -857,7 +849,7 @@
                 initDraggableSheet();
                 document.querySelectorAll('#rv-app [inert]').forEach(el => { el.inert = false; });
                 status.textContent = '';
-                if (activeTrip.version === 2) document.getElementById('sync-status-indicator').style.display = 'none';
+                if (!activeTrip.mediaSync) document.getElementById('sync-status-indicator').style.display = 'none';
                 else if (!tripMedia.hasCache()) tripMedia.refresh();
                 else tripMedia.updateSyncIndicator('ready');
                 finishItinerary(true);
