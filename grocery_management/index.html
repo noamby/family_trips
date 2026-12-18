@@ -1312,7 +1312,7 @@
           const provider = new GoogleAuthProvider();
           provider.setCustomParameters({ prompt: "select_account" });
           // Avoid a cross-origin redirect fallback on GitHub Pages. The browser may block its session.
-          await signInWithPopup(auth, provider);
+          await signInWithPopup(auth, provider, browserPopupRedirectResolver);
         }
       } catch (err) {
         if (state.auth !== auth) return;
@@ -1441,9 +1441,10 @@
         const client = createFirebaseClient({ initializeApp, getFirestore: app => getFirestore(app) }, state.activeConfig, `groceryApp_${state.activeConfig.projectId}`);
         const { app } = client;
         state.firebaseApp = app;
+        // This app uses popups only. Passing a resolver here makes the SDK wait
+        // for its sign-in iframe before restoring an existing session on mobile.
         const auth = initializeAuth(app, {
           persistence: [browserLocalPersistence, indexedDBLocalPersistence],
-          popupRedirectResolver: browserPopupRedirectResolver,
         });
         state.auth = auth;
         auth.useDeviceLanguage();
