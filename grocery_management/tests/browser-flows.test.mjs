@@ -314,33 +314,97 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
     await startCoverage();
     await page.reload();
   }
-  await t.test('catalog row actions stay together with long Hebrew names at narrow widths', async () => {
-    const compact=await scenarioPage('owner',320);
+  await t.test('catalog and shopping rows share tap-to-edit and swipe-to-delete at 320px', async () => {
+    const compact = await scenarioPage('owner', 320);
+    const cdp = await context.newCDPSession(compact);
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 320, height: 780, deviceScaleFactor: 1, mobile: true });
+    const screenshots = process.env.GROCERY_TEST_SCREENSHOTS;
     try {
-      await compact.locator('#navTabCatalogBtn').click();
-      const card=compact.locator('.catalog-product-row').first();
-      await card.waitFor();
-      await card.locator('.catalog-product-name').evaluate(el=>{el.textContent='שם מוצר ארוך במיוחד עם הרבה מילים שאסור שידחוף את הכפתורים';});
-      const measurements=await card.evaluate(el=>{
-        const rect=n=>{const b=n.getBoundingClientRect();return {x:b.x,y:b.y,right:b.right,width:b.width,height:b.height};};
-        return {row:rect(el),controls:[...el.querySelectorAll('.btn-add-to-cart,.row-actions button')].map(rect),scrollWidth:document.documentElement.scrollWidth};
+      await compact.locator('#tabShoppingList .shopping-row').first().waitFor();
+      await compact.evaluate(() => {
+        document.documentElement.dataset.theme = 'dark';
+        document.documentElement.style.colorScheme = 'dark';
       });
-      assert.equal(measurements.scrollWidth,320);
-      assert.equal(measurements.controls.length,3);
-      const [cart,edit,del]=measurements.controls;
-      assert.ok(Math.abs(edit.y-del.y)<=1,'edit and delete stay on the same row');
-      assert.ok(Math.abs(cart.y-edit.y)<=1,'cart and edit controls are centered on the same row');
-      for(const box of measurements.controls) {
-        assert.ok(box.x>=measurements.row.x && box.right<=measurements.row.right,'every control stays within the row');
-        assert.ok(box.width>=36 && box.height>=44,'compact controls still have a stable touch target');
+      const getDeleteStyle = button => button.evaluate(el => {
+        const style = getComputedStyle(el);
+        return [el.textContent, style.backgroundColor, style.color, style.fontWeight, style.minInlineSize];
+      });
+      const listRow = row(compact, 'לחם');
+      const listDelete = listRow.locator('.row-delete-action');
+
+      if (screenshots) {
+        await listDelete.focus();
+        await compact.waitForFunction(() => document.querySelector('.shopping-row:focus-within')?.scrollLeft < -30);
+        await compact.screenshot({path:`${screenshots}/grocery-web-shopping-same-actions.png`,animations:'disabled'});
+        await compact.keyboard.press('Escape');
       }
-      if(process.env.GROCERY_TEST_SCREENSHOTS) await compact.screenshot({path:`${process.env.GROCERY_TEST_SCREENSHOTS}/grocery-web-catalog-narrow-row.png`,animations:'disabled'});
-    } finally {await compact.close();}
+      await compact.locator('#navTabCatalogBtn').click();
+      const card = compact.locator('.catalog-product-row').filter({ has: compact.getByRole('button', { name: 'ערוך את תפוחים' }) });
+      await card.waitFor();
+      const edit = card.getByRole('button', { name: 'ערוך את תפוחים' });
+      const remove = card.getByRole('button', { name: 'הסר את תפוחים מהקטלוג' });
+      const cart = card.getByRole('button', { name: 'הוסף את תפוחים לעגלה בכמות 1' });
+      await card.locator('.catalog-product-name').evaluate(el => { el.textContent = 'שם מוצר ארוך במיוחד עם הרבה מילים שאסור שידחוף את הכפתורים'; });
+      for (const font of [16, 32]) {
+        await compact.locator('html').evaluate((el, font) => { el.style.fontSize = `${font}px`; }, font);
+        const measurements = await card.evaluate(el => {
+          const rect = n => n.getBoundingClientRect();
+          const box = rect(el);
+          const [add, edit, remove] = [...el.querySelectorAll('button')].map(rect);
+          return {
+            scrollWidth: document.documentElement.scrollWidth,
+            controlsFit: [add, edit].every(control => control.left >= box.left && control.right <= box.right && control.height >= 44),
+            deleteHidden: remove.right <= box.left + 1,
+          };
+        });
+        assert.deepEqual(measurements, { scrollWidth: 320, controlsFit: true, deleteHidden: true });
+      }
+      await compact.locator('html').evaluate(el => el.style.removeProperty('font-size'));
+      assert.deepEqual(await getDeleteStyle(remove), await getDeleteStyle(listDelete), 'both tabs share exactly the same Delete treatment');
+      if (screenshots) await compact.screenshot({path:`${screenshots}/grocery-web-catalog-same-actions.png`,animations:'disabled'});
+      const cardHandle = await card.elementHandle();
+      const waitForReveal = () => compact.waitForFunction(el => el.scrollLeft <= el.clientWidth - el.scrollWidth + 2, cardHandle);
+      const waitForReset = () => compact.waitForFunction(el => Math.abs(el.scrollLeft) < 2, cardHandle);
+      await edit.focus();
+      await compact.keyboard.press('Tab');
+      assert.ok(await remove.evaluate(el => el === document.activeElement), 'Delete is reachable by keyboard');
+      await waitForReveal();
+      await compact.keyboard.press('Escape');
+      await waitForReset();
+      assert.ok(await edit.evaluate(el => el === document.activeElement), 'Escape returns focus to Edit');
+      await edit.click();
+      await compact.locator('#catalogFormModal').waitFor();
+      assert.equal(await compact.locator('#catalogNameInput').inputValue(), 'תפוחים');
+      await compact.locator('#closeCatalogFormBtn').click();
+      const initialWrites = await compact.evaluate(() => window.__fixtureWrites?.length ?? 0);
+      const box = await card.boundingBox();
+      const x = Math.round(box.x + 30), y = Math.round(box.y + box.height / 2);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      for (let dx = 10; dx <= 120; dx += 10) {
+        await compact.evaluate(() => new Promise(requestAnimationFrame));
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx, y }] });
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await waitForReveal();
+      assert.equal(await compact.locator('#catalogFormModal').isVisible(), false, 'swipe does not open Edit');
+      assert.equal(await compact.evaluate(() => window.__fixtureWrites?.length ?? 0), initialWrites);
+      if (screenshots) await compact.screenshot({path:`${screenshots}/grocery-web-catalog-swipe-same-actions.png`,animations:'disabled'});
+      await remove.click();
+      await compact.locator('#confirmDeleteYesBtn').waitFor();
+      assert.equal(await compact.evaluate(() => window.__fixtureWrites?.length ?? 0), initialWrites, 'Delete still requires confirmation');
+      await compact.locator('#confirmDeleteCancelBtn').click();
+      await cart.click();
+      await compact.waitForFunction(count => (window.__fixtureWrites?.length ?? 0) === count + 1, initialWrites);
+      assert.equal(await compact.locator('#catalogFormModal').isVisible(), false, 'Add to List does not open Edit');
+      await cardHandle.dispose();
+    } finally {
+      await cdp.detach();
+      await compact.close();
+    }
   });
 
   await startCoverage();
   await page.goto(pageUrl);
-
   await t.test('loads the grocery stylesheet from the Pages subpath', async () => {
     const styles = await page.evaluate(url => {
       const sheet = [...document.styleSheets].find(candidate => candidate.href === url);

@@ -635,20 +635,25 @@
       flex: 1;
     }
 
-    /* Swipe exposes the trailing Delete action without triggering it. */
     .shopping-row {
       border-radius: 1.1rem;
       border: 1px solid var(--border-subtle);
       background-color: var(--bg-surface);
       box-shadow: var(--shadow-card);
       display: flex;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    /* Both tabs reveal the same trailing Delete control without triggering it. */
+    .row-edit-swipe {
+      display: flex;
       overflow-x: auto;
       scrollbar-width: none;
       scroll-snap-type: inline mandatory;
       overscroll-behavior-inline: contain;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
-    .shopping-row::-webkit-scrollbar { display: none; }
+    .row-edit-swipe::-webkit-scrollbar { display: none; }
+    .row-edit-swipe-surface { scroll-snap-align: start; cursor: pointer; }
     .row-surface {
       flex: 0 0 100%;
       min-inline-size: 0;
@@ -657,8 +662,6 @@
       align-items: center;
       gap: .25rem;
       padding: .35rem .45rem;
-      scroll-snap-align: start;
-      cursor: pointer;
     }
     .row-delete-action {
       flex: 0 0 auto;
@@ -671,7 +674,8 @@
       font-weight: 700;
       white-space: nowrap;
     }
-    .row-delete-action:focus-visible, .row-text-wrap:focus-visible { outline-offset: -3px; }
+    .row-delete-action:focus-visible, .row-text-wrap:focus-visible,
+    button.catalog-product-info:focus-visible { outline-offset: -3px; }
 
     .shopping-row[data-checked="true"] {
       background-color: color-mix(in oklch, var(--bg-surface) 60%, var(--bg-app));
@@ -813,30 +817,6 @@
       margin-inline-start: .3em;
       white-space: nowrap;
     }
-    .icon-action-btn {
-      min-inline-size: 2.55rem;
-      min-block-size: 2.75rem;
-      border-radius: 0.78rem;
-      color: var(--text-muted);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
-    }
-    .icon-action-btn:active { transform: scale(0.92); }
-    .icon-action-edit:hover {
-      color: var(--text-main);
-      background-color: var(--bg-subtle);
-    }
-    .icon-action-edit-indigo:hover {
-      color: var(--indigo-text);
-      background-color: var(--indigo-soft);
-    }
-    .icon-action-delete:hover {
-      color: var(--rose-text);
-      background-color: var(--rose-soft);
-    }
-
     @media (max-width: 540px) {
       /* Preserve width for the row when the browser's default font size increases. */
       .shopping-rows-list { margin-inline: min(0px, calc(14px - .875rem)); }
@@ -1031,44 +1011,20 @@
       border-color: var(--border-subtle);
     }
 
-    .catalog-product-row {
-      padding-block: 0.55rem;
-      padding-inline: 0.85rem;
+    .catalog-product-row { border-block-start: 1px solid var(--border-subtle); }
+    .catalog-product-row:first-child { border-block-start: none; }
+    .catalog-product-surface {
       display: flex;
+      flex: 0 0 100%;
+      min-inline-size: 0;
       align-items: center;
-      justify-content: space-between;
-      gap: 0.55rem;
-      border-block-start: 1px solid var(--border-subtle);
-    }
-    /* Keep actions side by side on phones; only the name may wrap. */
-    .catalog-product-row > .row-actions {
-      display: flex;
-      flex: 0 0 auto;
-      flex-wrap: nowrap;
-      align-items: center;
-      gap: 2px;
-    }
-    .catalog-product-row .icon-action-btn {
-      min-inline-size: 36px;
-      min-block-size: 44px;
+      gap: .6rem;
+      padding: .55rem .85rem;
     }
     .catalog-product-row .btn-add-to-cart { min-block-size: 44px; }
     .catalog-product-row .catalog-product-name { overflow-wrap: anywhere; }
     @media (max-width: 360px) {
-      .catalog-product-row { padding-inline: .45rem; gap: .3rem; }
-      .catalog-product-row .catalog-product-start { gap: .4rem; }
-    }
-
-    .catalog-product-row:first-child {
-      border-block-start: none;
-    }
-
-    .catalog-product-start {
-      display: flex;
-      align-items: center;
-      gap: 0.6rem;
-      flex: 1;
-      min-inline-size: 0;
+      .catalog-product-surface { padding-inline: .45rem; gap: .4rem; }
     }
 
     /* One-Tap Add-to-Cart Button in Catalog */
@@ -1095,12 +1051,16 @@
     }
 
     .catalog-product-info {
+      flex: 1;
+      text-align: start;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 0.35rem 0.5rem;
       min-inline-size: 0;
     }
+
+    button.catalog-product-info { min-block-size: 44px; }
 
     .catalog-product-name {
       font-size: 0.93rem;
