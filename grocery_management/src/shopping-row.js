@@ -85,35 +85,50 @@ export function createShoppingRow(item, { writable = true, onCheck, onStep, onEd
   const surface = document.createElement("div");
   surface.className = "row-surface";
   surface.append(checkboxWrap, qtyGroupEl, textWrapEl);
+  rootEl.append(surface);
+  const deleteBtn = attachRowEditDelete({
+    rootEl, surface, editButton: textWrapEl,
+    skipEdit: target => target.closest("label, input, .row-qty-btn"),
+    onEdit: () => onEdit(item.id), onDelete: () => onDelete(item.id),
+  });
+  return { rootEl, checkboxEl, qtyValueEl, nameEl, noteEl, textWrapEl, deleteBtn };
+}
+
+// Both tabs use the same RTL swipe, keyboard navigation and delete control.
+// Swipe only reveals Delete. The caller still owns the confirmation dialog.
+export function attachRowEditDelete({ rootEl, surface, editButton, skipEdit, onEdit, onDelete }) {
+  rootEl.classList.add("row-edit-swipe");
+  surface.classList.add("row-edit-swipe-surface");
+  const resetSwipe = () => rootEl.scrollTo({ left: 0, behavior: "instant" });
   surface.addEventListener("click", (event) => {
-    if (event.target.closest("label, input, .row-qty-btn")) return;
+    if (skipEdit?.(event.target)) return;
     if (Math.abs(rootEl.scrollLeft) > 1) {
-      rootEl.scrollTo({ left: 0, behavior: "instant" });
+      resetSwipe();
       return;
     }
-    onEdit(item.id);
+    onEdit();
   });
 
-  const deleteBtn = document.createElement("button");
-  deleteBtn.type = "button";
-  deleteBtn.className = "row-delete-action";
-  deleteBtn.textContent = "מחיקה";
-  deleteBtn.addEventListener("focus", () => {
-    deleteBtn.scrollIntoView({ block: "nearest", inline: "nearest" });
+  const deleteButton = document.createElement("button");
+  deleteButton.type = "button";
+  deleteButton.className = "row-delete-action";
+  deleteButton.textContent = "מחיקה";
+  deleteButton.addEventListener("focus", () => {
+    deleteButton.scrollIntoView({ block: "nearest", inline: "nearest" });
   });
-  deleteBtn.addEventListener("click", () => {
-    onDelete(item.id);
-    rootEl.scrollTo({ left: 0, behavior: "instant" });
+  deleteButton.addEventListener("click", () => {
+    onDelete();
+    resetSwipe();
   });
   rootEl.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || Math.abs(rootEl.scrollLeft) <= 1) return;
     event.preventDefault();
-    rootEl.scrollTo({ left: 0, behavior: "instant" });
-    textWrapEl.focus({ preventScroll: true });
+    resetSwipe();
+    editButton.focus({ preventScroll: true });
   });
 
-  rootEl.append(surface, deleteBtn);
-  return { rootEl, checkboxEl, qtyValueEl, nameEl, noteEl, textWrapEl, deleteBtn };
+  rootEl.append(deleteButton);
+  return deleteButton;
 }
 
 export function applyRowVisualState(entry, item) {

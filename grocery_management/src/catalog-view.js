@@ -1,5 +1,6 @@
 import { UNCATEGORIZED_LABEL } from './catalog-records.js';
 import { normalizeProductName } from './grocery-text.js';
+import { attachRowEditDelete } from './shopping-row.js';
 
 export const ALL_CATEGORIES_VALUE = '__ALL__';
 
@@ -173,8 +174,8 @@ export function createCatalogView({ dom, readModel, resetCategory, onAddToList, 
         const row = document.createElement("div");
         row.className = "catalog-product-row";
 
-        const startWrap = document.createElement("div");
-        startWrap.className = "catalog-product-start";
+        const surface = document.createElement("div");
+        surface.className = "catalog-product-surface";
 
         // Cart+ Icon Button: Adds item directly to shopping list with quantity 1
         const addCartBtn = document.createElement("button");
@@ -191,8 +192,12 @@ export function createCatalogView({ dom, readModel, resetCategory, onAddToList, 
           </svg>`;
         addCartBtn.addEventListener("click", () => onAddToList(prod, addCartBtn));
 
-        const infoWrap = document.createElement("div");
+        const infoWrap = document.createElement(catalogWritable ? "button" : "div");
         infoWrap.className = "catalog-product-info";
+        if (catalogWritable) {
+          infoWrap.type = "button";
+          infoWrap.setAttribute("aria-label", `ערוך את ${prod.name}`);
+        }
 
         const prodNameSpan = document.createElement("span");
         prodNameSpan.className = "catalog-product-name";
@@ -206,35 +211,17 @@ export function createCatalogView({ dom, readModel, resetCategory, onAddToList, 
           infoWrap.appendChild(inCartBadge);
         }
 
-        if (activeList.writable) startWrap.append(addCartBtn);
-        startWrap.append(infoWrap);
-
-        const btnGroup = document.createElement("div");
-        btnGroup.className = "row-actions";
-
-        const editBtn = document.createElement("button");
-        editBtn.type = "button";
-        editBtn.setAttribute("aria-label", `ערוך את ${prod.name}`);
-        editBtn.className = "icon-action-btn icon-action-edit-indigo";
-        editBtn.innerHTML = `
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
-          </svg>`;
-        editBtn.addEventListener("click", () => onEdit(prod.id));
-
-        const delBtn = document.createElement("button");
-        delBtn.type = "button";
-        delBtn.setAttribute("aria-label", `הסר את ${prod.name} מהקטלוג`);
-        delBtn.className = "icon-action-btn icon-action-delete";
-        delBtn.innerHTML = `
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
-          </svg>`;
-        delBtn.addEventListener("click", () => onDelete(prod.id));
-
-        btnGroup.append(editBtn, delBtn);
-        row.append(startWrap);
-        if (catalogWritable) row.append(btnGroup);
+        if (activeList.writable) surface.append(addCartBtn);
+        surface.append(infoWrap);
+        row.append(surface);
+        if (catalogWritable) {
+          const deleteButton = attachRowEditDelete({
+            rootEl: row, surface, editButton: infoWrap,
+            skipEdit: target => target.closest(".btn-add-to-cart"),
+            onEdit: () => onEdit(prod.id), onDelete: () => onDelete(prod.id),
+          });
+          deleteButton.setAttribute("aria-label", `הסר את ${prod.name} מהקטלוג`);
+        }
         listEl.appendChild(row);
       }
 
