@@ -313,6 +313,30 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
     await startCoverage();
     await page.reload();
   }
+  await t.test('catalog row actions stay together with long Hebrew names at narrow widths', async () => {
+    const compact=await scenarioPage('owner',320);
+    try {
+      await compact.locator('#navTabCatalogBtn').click();
+      const card=compact.locator('.catalog-product-row').first();
+      await card.waitFor();
+      await card.locator('.catalog-product-name').evaluate(el=>{el.textContent='שם מוצר ארוך במיוחד עם הרבה מילים שאסור שידחוף את הכפתורים';});
+      const measurements=await card.evaluate(el=>{
+        const rect=n=>{const b=n.getBoundingClientRect();return {x:b.x,y:b.y,right:b.right,width:b.width,height:b.height};};
+        return {row:rect(el),controls:[...el.querySelectorAll('.btn-add-to-cart,.row-actions button')].map(rect),scrollWidth:document.documentElement.scrollWidth};
+      });
+      assert.equal(measurements.scrollWidth,320);
+      assert.equal(measurements.controls.length,3);
+      const [cart,edit,del]=measurements.controls;
+      assert.ok(Math.abs(edit.y-del.y)<=1,'edit and delete stay on the same row');
+      assert.ok(Math.abs(cart.y-edit.y)<=1,'cart and edit controls are centered on the same row');
+      for(const box of measurements.controls) {
+        assert.ok(box.x>=measurements.row.x && box.right<=measurements.row.right,'every control stays within the row');
+        assert.ok(box.width>=36 && box.height>=44,'compact controls still have a stable touch target');
+      }
+      if(process.env.GROCERY_TEST_SCREENSHOTS) await compact.screenshot({path:`${process.env.GROCERY_TEST_SCREENSHOTS}/grocery-web-catalog-narrow-row.png`,animations:'disabled'});
+    } finally {await compact.close();}
+  });
+
   await startCoverage();
   await page.goto(pageUrl);
 
