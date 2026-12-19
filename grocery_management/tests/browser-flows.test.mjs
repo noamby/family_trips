@@ -131,10 +131,13 @@ const modules = {
         if (row.data()[filter.field] === filter.value) receive(row);
       }) });
       active.add(deliver);
-      queueMicrotask(() => {
+      const firstSnapshot = () => {
         if (!active.has(deliver)) return;
         deliver(snapshot(ref, Object.entries(dataFor(project)[path] || {}).map(([id, value]) => ({ type: 'added', doc: wrap(id, value) }))));
-      });
+      };
+      if (path === 'grocery_shopping_list' && sessionStorage.getItem('fixture-hold-first-list') === 'yes') {
+        window.__fixtureReleaseFirstList = firstSnapshot;
+      } else queueMicrotask(firstSnapshot);
       return () => active.delete(deliver);
     }
     function write(ref, type, patch) {
@@ -287,15 +290,16 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
   const errors = [];
   const coverage = [];
   page.on('pageerror', e => errors.push(e.message));
-  async function scenarioPage(scenario, width = 360) {
+  async function scenarioPage(scenario, width = 360, holdFirstList = false) {
     const extra = await context.newPage();
     extra.setDefaultTimeout(5_000);
     extra.on('pageerror', e => errors.push(e.message));
     await extra.setViewportSize({ width, height: 780 });
-    await extra.addInitScript(value => {
-      sessionStorage.setItem('fixture-scenario', value);
+    await extra.addInitScript(({scenario,holdFirstList}) => {
+      sessionStorage.setItem('fixture-scenario', scenario);
       sessionStorage.setItem('fixture-signed-in', 'yes');
-    }, scenario);
+      if (holdFirstList) sessionStorage.setItem('fixture-hold-first-list','yes');
+    }, {scenario,holdFirstList});
     if (process.env.GROCERY_BROWSER_COVERAGE_PATH) {
       await extra.coverage.startJSCoverage({ resetOnNavigation: false });
       const close = extra.close.bind(extra);
@@ -314,6 +318,21 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
     await startCoverage();
     await page.reload();
   }
+  await t.test('catalog waits for the first shopping list, then preloads without a catalog tab click', async () => {
+    const prepared = await scenarioPage('owner', 320, true);
+    try {
+      await prepared.waitForFunction(() => typeof window.__fixtureReleaseFirstList === 'function');
+      assert.equal(await prepared.locator('#navTabShoppingBtn').getAttribute('aria-selected'),'true');
+      assert.ok(!(await prepared.evaluate(() => window.__fixtureReads)).includes('grocery_product_catalog'));
+      await prepared.evaluate(() => window.__fixtureReleaseFirstList());
+      await row(prepared,'לחם').waitFor();
+      await prepared.waitForFunction(() => window.__fixtureReads.includes('grocery_product_catalog'));
+      assert.equal(await prepared.locator('#navTabShoppingBtn').getAttribute('aria-selected'),'true');
+      await prepared.locator('#navTabCatalogBtn').click();
+      await prepared.getByRole('button',{name:'ערוך את תפוחים'}).waitFor();
+      assert.equal((await prepared.evaluate(() => window.__fixtureReads)).filter(x => x === 'grocery_product_catalog').length,1);
+    } finally { await prepared.close(); }
+  });
   await t.test('catalog and shopping rows share tap-to-edit and swipe-to-delete at 320px', async () => {
     const compact = await scenarioPage('owner', 320);
     const cdp = await context.newCDPSession(compact);
