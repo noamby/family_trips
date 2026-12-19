@@ -219,7 +219,23 @@ const modules = {
 };
 
 const row = (page, name) => page.locator('.shopping-row').filter({ hasText: name });
-const tab = (page, name) => page.locator('#shoppingListTabs').getByRole('tab', { name: new RegExp(`^${name},`) });
+const tab = (page, name) => {
+  const button=page.locator('#shoppingListTabs .grocery-open-list').filter({has:page.locator('bdi').getByText(name,{exact:true})});
+  const click=button.click.bind(button);
+  button.click=async (options)=>{await showOverview(page);return click(options);};
+  return button;
+};
+async function showOverview(page){
+  if(await page.locator('#groceryBackBtn').isVisible())await page.locator('#groceryBackBtn').click();
+  else if(await page.locator('#tabProductCatalog').isVisible())await goDrawer(page,'shopping',false);
+}
+async function goDrawer(page,area,reopen=true){
+  if(!await page.locator('#settingsDrawer').isVisible())await page.locator('#openSettingsDrawerBtn').click();
+  await page.locator(area==='catalog'?'#navTabCatalogBtn':'#navTabShoppingBtn').click();
+  if(area==='shopping'&&reopen)await page.locator('#shoppingListTabs [aria-current=true]').first().click();
+}
+async function openFirst(page){await showOverview(page);await page.locator('#shoppingListTabs .grocery-open-list').first().click();}
+
 const signedOut = page => page.getByRole('heading', { name: 'כניסה לרשימת הקניות', exact: true });
 
 async function copyList(page, expected) {
@@ -260,7 +276,7 @@ function reportCoverage(t, coverage, pageUrl) {
   for (const [name, entries] of [...modules].sort()) reportFunctionCoverage(t, entries, `src/${name}`);
 }
 
-test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => {
+test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t => {
   const server = createServer(async (req, res) => {
     const pathname = new URL(req.url, 'http://localhost').pathname;
     if (req.method === 'GET' && pathname === '/family_trips/shared/firebase-client.js') {
@@ -314,7 +330,7 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
   const errors = [];
   const coverage = [];
   page.on('pageerror', e => errors.push(e.message));
-  async function scenarioPage(scenario, width = 360, holdFirstList = false) {
+  async function scenarioPage(scenario, width = 360, holdFirstList = false, keepOverview=false) {
     const extra = await context.newPage();
     extra.setDefaultTimeout(5_000);
     extra.on('pageerror', e => errors.push(e.message));
@@ -333,6 +349,7 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
       };
     }
     await extra.goto(pageUrl);
+    if(!keepOverview && !holdFirstList && scenario!=='empty')await openFirst(extra);
     return extra;
   }
   const startCoverage = () => page.coverage.startJSCoverage({ resetOnNavigation: false });
@@ -346,13 +363,14 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
     const prepared = await scenarioPage('owner', 320, true);
     try {
       await prepared.waitForFunction(() => typeof window.__fixtureReleaseFirstList === 'function');
-      assert.equal(await prepared.locator('#navTabShoppingBtn').getAttribute('aria-selected'),'true');
+      assert.equal(await prepared.locator('#navTabShoppingBtn').getAttribute('aria-current'),'page');
       assert.ok(!(await prepared.evaluate(() => window.__fixtureReads)).includes('grocery_product_catalog'));
       await prepared.evaluate(() => window.__fixtureReleaseFirstList());
+      await openFirst(prepared);
       await row(prepared,'לחם').waitFor();
       await prepared.waitForFunction(() => window.__fixtureReads.includes('grocery_product_catalog'));
-      assert.equal(await prepared.locator('#navTabShoppingBtn').getAttribute('aria-selected'),'true');
-      await prepared.locator('#navTabCatalogBtn').click();
+      assert.equal(await prepared.locator('#navTabShoppingBtn').getAttribute('aria-current'),'page');
+      await goDrawer(prepared,'catalog');
       await prepared.getByRole('button',{name:'ערוך את תפוחים'}).waitFor();
       assert.equal((await prepared.evaluate(() => window.__fixtureReads)).filter(x => x === 'grocery_product_catalog').length,1);
     } finally { await prepared.close(); }
@@ -386,7 +404,7 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
       await checkbox.click();
       await grouped.getByRole('heading', {name:'מאפים', exact:true}).waitFor();
       await grouped.waitForFunction(() => document.querySelector('[data-id="bread"]').previousElementSibling?.textContent === 'מאפים');
-      await grouped.getByRole('tab', { name:/^ירקנייה,/ }).click();
+      await tab(grouped,'ירקנייה').click();
       await row(grouped,'מלפפונים').waitFor();
       assert.deepEqual(await sequence(), ['ללא קטגוריה','מלפפונים']);
     } finally { await grouped.close(); }
@@ -415,7 +433,7 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
         await compact.screenshot({path:`${screenshots}/grocery-web-shopping-same-actions.png`,animations:'disabled'});
         await compact.keyboard.press('Escape');
       }
-      await compact.locator('#navTabCatalogBtn').click();
+      await goDrawer(compact,'catalog');
       const card = compact.locator('.catalog-product-row').filter({ has: compact.getByRole('button', { name: 'ערוך את תפוחים' }) });
       await card.waitFor();
       const edit = card.getByRole('button', { name: 'ערוך את תפוחים' });
@@ -521,8 +539,9 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
   });
   await t.test('sign-in opens Supermarket and Share skips checked items', async () => {
     await page.locator('#familyConnectionBtn').click();
+    await tab(page,'סופר').click();
     await row(page, 'לחם').waitFor();
-    assert.equal(await tab(page, 'סופר').getAttribute('aria-selected'), 'true');
+    assert.equal(await tab(page, 'סופר').getAttribute('aria-current'), 'true');
     assert.deepEqual(await page.evaluate(() => window.__fixtureFirebaseCalls), [
       ['app', 'fixture-project', 'groceryApp_fixture-project'], ['auth', 'groceryApp_fixture-project', true, true],
       ['db', 'groceryApp_fixture-project'],
@@ -539,9 +558,9 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
     await page.locator('#closeShoppingFormBtn').click();
     await page.locator('#shoppingFormModal').waitFor({state:'hidden'});
     assert.equal(await page.locator('.catalog-product-row').count(), 0);
-    await page.locator('#navTabCatalogBtn').click();
+    await goDrawer(page,'catalog');
     await page.locator('.catalog-product-row').filter({hasText:'תפוחים'}).waitFor();
-    await page.locator('#navTabShoppingBtn').click();
+    await goDrawer(page,'shopping');
   });
   await t.test('the second list has its own rows, clipboard text and mutations', async () => {
     await tab(page, 'ירקנייה').click();
@@ -581,8 +600,7 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
     const longRow = row(page, longName);
     const cdp = await context.newCDPSession(page);
     const root = page.locator('html');
-    const shopping = page.getByRole('tab', { name: 'רשימות קניות', exact: true });
-    const catalog = page.getByRole('tab', { name: 'קטלוג מוצרים', exact: true });
+
     const layout = () => page.evaluate(() => {
       const rect = node => node.getBoundingClientRect().toJSON();
       const text = selector => {
@@ -600,7 +618,7 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
         shopping: text('#navTabShoppingBtn > span'), catalog: text('#navTabCatalogBtn > span'),
         shoppingIcon: box('#navTabShoppingBtn > svg'), catalogIcon: box('#navTabCatalogBtn > svg'),
         strip: box('#shoppingListTabs'), settings: box('#openSettingsDrawerBtn'), share: box('#shareShoppingListBtn'),
-        nav: box('.bottom-nav'), add: box('#openAddShoppingItemBtn'),
+        back: box('#groceryBackBtn'), add: box('#openAddShoppingItemBtn'),
         rowControls: [...document.querySelectorAll('.shopping-row')].map(row => {
           const controls = [...row.querySelectorAll('.checkbox-touch-box, .row-qty-btn, .row-text-wrap')].map(rect);
           const name = row.querySelector('.row-text-wrap');
@@ -625,7 +643,7 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
             })(),
           };
         }),
-        labelSize: parseFloat(getComputedStyle(document.querySelector('#navTabShoppingBtn')).fontSize),
+        labelSize: parseFloat(getComputedStyle(document.querySelector('#activeShoppingListTitle')).fontSize),
       };
     });
     const oneLine = ({ box, glyphs, lines }, viewportWidth) => {
@@ -681,25 +699,20 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
         assert.ok(short.twoDigitsFit, 'two-digit quantities fit even with enlarged text');
         if (font === 16) assert.ok(short.nameScroll <= short.nameWidth + 1, 'a short name fits at standard size');
         assert.ok(long.nameScroll > long.nameWidth && long.quantityScroll > long.quantityWidth, 'long text truncates rather than wrapping');
-        assert.ok(geom.add.bottom <= geom.nav.top, 'navigation does not cover Add');
-        for (const label of [geom.title, geom.count, geom.shopping, geom.catalog]) oneLine(label, width);
-        sameRow(geom.strip, geom.settings);
-        assert.ok(geom.title.glyphs.top >= geom.settings.bottom - 1);
-        if (font === 16) {
-          standardLabelSize = geom.labelSize;
-          sameRow(geom.title.glyphs, geom.share);
-          sameRow(geom.shopping.glyphs, geom.shoppingIcon);
-          sameRow(geom.catalog.glyphs, geom.catalogIcon);
+        assert.ok(geom.add.bottom <= 800,'add remains inside the viewport');
+        for(const label of [geom.title,geom.count])oneLine(label,width);
+        sameRow(geom.title.glyphs,geom.settings);sameRow(geom.back,geom.settings);
+        if(font===16){standardLabelSize=geom.labelSize;sameRow(geom.title.glyphs,geom.share);
         } else {
-          assert.ok(geom.labelSize >= standardLabelSize * 1.95, 'browser font preference is honored');
+          assert.ok(geom.labelSize >= standardLabelSize * 1.95, `title scales with root: ${standardLabelSize}px -> ${geom.labelSize}px`);
           await eggs.check();
           await page.locator('#clearPurchasedBtn').waitFor();
           const checked = await layout();
           assert.equal(checked.documentWidth, width);
           oneLine(checked.title, width);
           assert.ok(checked.targets.every(({ height, width }) => height >= 44 && width >= 44));
-          assert.ok(checked.title.glyphs.top >= checked.settings.bottom - 1);
-          sameRow(checked.strip, checked.settings);
+          sameRow(checked.title.glyphs,checked.settings);
+          sameRow(checked.back,checked.settings);
         }
         if (process.env.GROCERY_TEST_SCREENSHOTS) {
           await page.locator('#saveToast:popover-open').waitFor({ state: 'hidden' });
@@ -774,13 +787,14 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
       await longRow.waitFor({ state: 'detached' });
       await cardHandle.dispose();
       await eggs.check();
-      await catalog.click();
-      assert.equal(await catalog.getAttribute('aria-selected'), 'true');
-      const catalogLayout = await layout();
-      oneLine(catalogLayout.catalog, 320);
-      oneLine(catalogLayout.shopping, 320);
-      await shopping.click();
-      assert.equal(await shopping.getAttribute('aria-selected'), 'true');
+      await goDrawer(page,'catalog');
+      assert.equal(await page.locator('#navTabCatalogBtn').getAttribute('aria-current'),'page');
+      await page.locator('#openSettingsDrawerBtn').click();
+      const catalogLayout=await layout();
+      oneLine(catalogLayout.catalog,320);
+      oneLine(catalogLayout.shopping,320);
+      await goDrawer(page,'shopping');
+      assert.equal(await page.locator('#navTabShoppingBtn').getAttribute('aria-current'),'page');
       await row(page, 'לחם').waitFor();
     } finally {
       await cdp.send('Emulation.clearDeviceMetricsOverride');
@@ -792,7 +806,7 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
   await t.test('catalog keeps category controls and adds to the selected shopping list', async () => {
     await tab(page, 'ירקנייה').click();
     await row(page, 'מלפפונים').waitFor();
-    await page.locator('#navTabCatalogBtn').click();
+    await goDrawer(page,'catalog');
     const card=page.locator('.category-card').filter({hasText:'פירות'});
     const product=page.locator('.catalog-product-row').filter({hasText:'תפוחים'});
     const categories=page.locator('#catalogCategorySelect');
@@ -818,7 +832,7 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
     await product.waitFor({state:'hidden'});
     await card.locator('summary').click();
     await product.waitFor();
-    await page.locator('#navTabShoppingBtn').click();
+    await goDrawer(page,'shopping');
     await row(page,'תפוחים').waitFor();
     await tab(page,'סופר').click();
     await row(page,'לחם').waitFor();
@@ -826,7 +840,7 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
   });
   await t.test('imports a YAML file into the synthetic catalog, not the shopping list', async () => {
     const before = await page.evaluate(() => window.__fixtureWrites.length);
-    await page.locator('#navTabCatalogBtn').click();
+    await goDrawer(page,'catalog');
     await page.locator('#bulkFileInput').setInputFiles({
       name: 'fixture.yaml', mimeType: 'text/yaml',
       buffer: Buffer.from('products:\n  - name: חלב\n    category: מוצרי חלב\n  - name: תפוחים\n    category: פירות טריים\n'),
@@ -837,12 +851,12 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
     ]);
     await page.locator('#bulkImportCloseBtn').click();
     await page.locator('.catalog-product-row').filter({ hasText: 'חלב' }).waitFor();
-    await page.locator('#navTabShoppingBtn').click();
+    await goDrawer(page,'shopping');
     await row(page, 'לחם').waitFor();
     assert.equal(await row(page, 'חלב').count(), 0);
   });
   await t.test('a failed bulk import still retries with the lazily loaded importer', async () => {
-    await page.locator('#navTabCatalogBtn').click();
+    await goDrawer(page,'catalog');
     await page.evaluate(() => { window.__fixtureFailNextBatch = true; });
     const before = await page.evaluate(() => window.__fixtureWrites.length);
     await page.locator('#bulkFileInput').setInputFiles({
@@ -856,11 +870,11 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
     assert.equal(await page.evaluate(() => window.__fixtureWrites.length), before + 1);
     await page.locator('#bulkImportCloseBtn').click();
     await page.locator('.catalog-product-row').filter({ hasText: 'תפוחים' }).waitFor();
-    await page.locator('#navTabShoppingBtn').click();
+    await goDrawer(page,'shopping');
   });
   await t.test('invalid JSON and empty imports show different dialogs and make no catalog writes', async () => {
     const before = await page.evaluate(() => window.__fixtureWrites.length);
-    await page.locator('#navTabCatalogBtn').click();
+    await goDrawer(page,'catalog');
     for (const [body, heading] of [
       ['{ broken JSON', 'שגיאה בקריאת הקובץ'],
       ['{"products":[null,{}," "]}', 'לא נמצאו מוצרים בקובץ'],
@@ -879,7 +893,7 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
   });
   await t.test('the last normalized duplicate wins and overwrites the existing catalog product', async () => {
     const before = await page.evaluate(() => window.__fixtureWrites.length);
-    await page.locator('#navTabCatalogBtn').click();
+    await goDrawer(page,'catalog');
     await page.locator('#bulkFileInput').setInputFiles({
       name: 'fixture.json', mimeType: 'application/json',
       buffer: Buffer.from(JSON.stringify({ מוצרים: [
@@ -900,7 +914,7 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
     assert.equal(await page.locator('.catalog-product-row').filter({ hasText: 'תפוחים' }).count(), 1);
     await page.locator('summary').filter({ hasText: 'פרי טרי' }).waitFor();
     assert.equal(await page.locator('summary').filter({ hasText: 'קטגוריה קודמת' }).count(), 0);
-    await page.locator('#navTabShoppingBtn').click();
+    await goDrawer(page,'shopping');
   });
   await t.test('edits a row in place and deletes only the selected row', async () => {
     await tab(page, 'ירקנייה').click();
@@ -939,6 +953,7 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
     assert.equal(await root.getAttribute('data-theme'), 'dark');
     assert.equal(await toggle.getAttribute('aria-label'), 'ערכת נושא: כהה');
     await reloadWithCoverage();
+    await tab(page,'סופר').click();
     await row(page, 'לחם').waitFor();
     assert.equal(await root.getAttribute('data-theme'), 'dark');
     await page.locator('#openSettingsDrawerBtn').click();
@@ -950,8 +965,9 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
     await tab(page, 'ירקנייה').click();
     await row(page, 'מלפפונים').waitFor();
     await reloadWithCoverage();
+    await tab(page,'סופר').click();
     await row(page, 'לחם').waitFor();
-    assert.equal(await tab(page, 'סופר').getAttribute('aria-selected'), 'true');
+    assert.equal(await tab(page, 'סופר').getAttribute('aria-current'), 'true');
     await page.locator('#openSettingsDrawerBtn').click();
     await page.locator('#googleAuthBtn').click();
     await page.locator('#closeSettingsDrawerBtn').click();
@@ -962,7 +978,7 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
     const view = await scenarioPage('reader', 320);
     try {
       await row(view, 'מלפפונים').waitFor();
-      assert.equal(await view.locator('#shoppingListTabs [role=tab]').count(), 1);
+      assert.equal(await view.locator('#shoppingListTabs .grocery-open-list').count(), 1);
       const readOnlyRow = row(view, 'מלפפונים');
       assert.equal(await readOnlyRow.locator('button, input, [tabindex]').count(), 0);
       assert.equal(await readOnlyRow.locator('.row-qty-val').innerText(), '2');
@@ -1003,7 +1019,7 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
       await editor.getByRole('img', { name: 'צפייה בלבד' }).waitFor();
       await cucumber.waitFor();
       assert.equal(await cucumber.getByRole('button').count(), 0);
-      assert.equal(await editor.locator('#shoppingListTabs [role=tab]').count(), 1);
+      assert.equal(await editor.locator('#shoppingListTabs .grocery-open-list').count(), 1);
       await editor.evaluate(() => window.__fixtureMember(null));
       await editor.getByRole('heading', { name: 'לחשבון הזה אין גישה' }).waitFor();
       assert.equal(await editor.locator('.shopping-row').count(), 0);
@@ -1014,8 +1030,8 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
   await t.test('an empty grant is a viewer record without any lists or catalog', async () => {
     const reader = await scenarioPage('empty');
     try {
-      await reader.getByText('אין רשימות זמינות בחשבון הזה.', { exact: true }).waitFor();
-      assert.equal(await reader.locator('#shoppingListTabs [role=tab]').count(), 0);
+      await reader.getByText('אין רשימות להצגה.', { exact: true }).waitFor();
+      assert.equal(await reader.locator('#shoppingListTabs .grocery-open-list').count(), 0);
       assert.equal(await reader.locator('#navTabCatalogBtn').isVisible(), false);
       assert.deepEqual(await reader.evaluate(() => window.__fixtureReads.filter(path => !path.startsWith('grocery_access_members/'))), []);
     } finally { await reader.close(); }
@@ -1042,7 +1058,7 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
       const titleBounds = await owner.locator('#activeShoppingListTitle').boundingBox();
       assert.ok(bounds.x >= titleBounds.x + titleBounds.width - 1, 'access icon is to the right of the title');
       assert.ok(bounds.width >= 44 && bounds.height >= 44, 'icon touch target');
-      assert.equal(await owner.locator('#activeShoppingListTitle').innerText(), 'רשימות קניות');
+      assert.equal(await owner.locator('#activeShoppingListTitle').innerText(), 'סופר');
       assert.equal(await owner.locator('#shoppingAccessBar').count(), 0, 'no shared-with banner');
       if (process.env.GROCERY_CAPTURES) await owner.screenshot({ path: process.env.GROCERY_CAPTURES + '/sharing-actual-owner.png' });
       await tab(owner, 'ירקנייה').click();
@@ -1098,7 +1114,7 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
       if (process.env.GROCERY_CAPTURES) await dialog.locator('#groceryInviteRoster').screenshot({ path: process.env.GROCERY_CAPTURES + '/sharing-recipient-rows.png' });
       await closeAccess.click();
       await dialog.waitFor({ state: 'hidden' });
-      assert.equal(await tab(owner, 'ירקנייה').getAttribute('aria-selected'), 'true');
+      assert.equal(await tab(owner, 'ירקנייה').getAttribute('aria-current'), 'true');
       await tab(owner, 'מאפייה').click();
       await icon.click();
       assert.equal(await dialog.getByRole('heading', { name: 'ניהול גישה ל־מאפייה', exact: true }).count(), 1);
@@ -1213,11 +1229,12 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
       await row(admin, 'לחם').waitFor();
       assert.equal(await admin.locator('#manageShoppingAccessBtn').isVisible(), true);
       assert.equal(await admin.locator('#newShoppingListBtn').isEnabled(), true);
-      await admin.getByRole('tab', { name: 'קטלוג מוצרים' }).click();
+      await goDrawer(admin,'catalog');
       assert.equal(await admin.locator('#openAddCatalogProductBtn').isEnabled(), true);
       await admin.evaluate(() => window.__fixtureMember({ role: 'shared', lists: { 'list-produce': 'view' } }));
+      await tab(admin,'ירקנייה').click();
       await row(admin, 'מלפפונים').waitFor();
-      assert.equal(await admin.locator('#shoppingListTabs [role=tab]').count(), 1);
+      assert.equal(await admin.locator('#shoppingListTabs .grocery-open-list').count(), 1);
       for (const id of ['navTabCatalogBtn', 'manageShoppingAccessBtn', 'newShoppingListBtn', 'openGroceryAdminsBtn'])
         assert.equal(await admin.locator('#' + id).isVisible(), false, id);
     } finally { await admin.close(); }
@@ -1241,9 +1258,9 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
       await signedOut(guest).waitFor();
       assert.equal(await row(guest, 'מלפפונים').count(), 0, 'no loaded foreign data while owner sign-in is pending');
       await guest.locator('#familyConnectionBtn').click();
+      await list('owner-workspace','supermarket').click();
       await row(guest, 'אורז אישי').waitFor();
-      assert.equal(await guest.locator('#newShoppingListBtn').isEnabled(), true);
-      assert.equal(await list('owner-workspace','supermarket').getAttribute('aria-selected'),'true');
+      assert.equal(await list('owner-workspace','supermarket').getAttribute('aria-current'),'true');
       if (process.env.GROCERY_CAPTURES) {
         await guest.setViewportSize({ width: 390, height: 844 });
         await guest.waitForFunction(() => !document.querySelector('#saveToast')?.matches(':popover-open'));
@@ -1252,7 +1269,7 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
       await row(guest, 'אורז אישי').getByRole('button', { name: 'הגדל כמות' }).click();
       await row(guest, 'אורז אישי').getByText('5', {exact:true}).waitFor();
       assert.deepEqual(await guest.evaluate(() => window.__fixtureProjectWrites.map(write => write.project)), ['owner-workspace']);
-      await guest.getByRole('tab', {name:'קטלוג מוצרים'}).click();
+      await goDrawer(guest,'catalog');
       await guest.getByText('קמח אישי', {exact:true}).waitFor();
       const link = new URL(pageUrl);
       link.hash = new URLSearchParams({'firebase-setup':JSON.stringify(config('invited-workspace'))});
@@ -1261,6 +1278,7 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
       await setup.locator('#saveFirebaseSetupBtn').click();
       await signedOut(guest).waitFor();
       await guest.locator('#familyConnectionBtn').click();
+      await list('invited-workspace','supermarket').click();
       await row(guest, 'פסטה משותפת').waitFor();
       assert.equal(await guest.locator('#navTabCatalogBtn').isVisible(), false);
       assert.equal(await guest.getByText('קמח אישי', {exact:true}).count(), 0, 'no personal catalog data beside the shared list');
@@ -1268,28 +1286,69 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
         await guest.waitForFunction(() => !document.querySelector('#saveToast')?.matches(':popover-open'));
         await guest.screenshot({path:process.env.GROCERY_CAPTURES + '/grocery-workspace-shared.png'});
       }
+      await showOverview(guest);
       for (const [project,id] of [['fixture-project','list-produce'],['owner-workspace','supermarket'],['invited-workspace','supermarket']]) await list(project,id).waitFor();
       assert.equal(await strip.locator('[data-list-key$=":supermarket"]').count(),2);
       assert.equal(await guest.locator('#groceryWorkspaceSelect, #groceryHouseholds').count(),0);
-      assert.equal(await list('owner-workspace','supermarket').locator('.shopping-list-sharer').isVisible(),false);
+      assert.equal(await list('owner-workspace','supermarket').locator('..').locator('.shopping-list-sharer').isVisible(),false);
+      await showOverview(guest);
       for (const [project,id] of [['fixture-project','list-produce'],['invited-workspace','supermarket']]) {
-        assert.equal(await list(project,id).locator('.shopping-list-sharer').isVisible(),true);
-        assert.match(await list(project,id).getAttribute('aria-label'), /רשימה ששותפה איתי/);
+        assert.equal(await list(project,id).locator('..').locator('.shopping-list-sharer').isVisible(),true);
+        assert.match(await list(project,id).locator('..').locator('.shopping-list-sharer').getAttribute('title'), /רשימה ששותפה איתי/);
       }
       if (process.env.GROCERY_HOUSEHOLDS_WEB_SCREENSHOT) await strip.screenshot({path:process.env.GROCERY_HOUSEHOLDS_WEB_SCREENSHOT});
       await list('fixture-project','list-produce').click();
       await row(guest, 'מלפפונים').waitFor();
-      assert.equal(await tab(guest,'ירקנייה').getAttribute('aria-selected'),'true');
+      assert.equal(await tab(guest,'ירקנייה').getAttribute('aria-current'),'true');
       assert.equal(await row(guest, 'פסטה משותפת').count(), 0);
       await row(guest, 'מלפפונים').getByRole('button', { name: 'הגדל כמות' }).click();
       await row(guest, 'מלפפונים').getByText('3', {exact:true}).waitFor();
       assert.deepEqual(await guest.evaluate(() => window.__fixtureProjectWrites.map(write => write.project)), ['owner-workspace','fixture-project']);
-      await list('owner-workspace','supermarket').click();
+      await showOverview(guest);await list('owner-workspace','supermarket').click();
       await row(guest, 'אורז אישי').getByText('5', {exact:true}).waitFor();
       assert.deepEqual(await guest.evaluate(() => JSON.parse(localStorage.getItem('grocery_workspaces_v1')).entries.map(entry => entry.config.projectId)),
         ['fixture-project','owner-workspace','invited-workspace']);
       assert.equal(await guest.evaluate(() => window.__fixtureProjectReads.some(read => read.project === 'invited-workspace' && read.path === 'grocery_product_catalog')),false);
     } finally { await guest.evaluate(() => localStorage.removeItem('grocery_workspaces_v1')); await guest.close(); }
+  });
+
+  await t.test('overview opens rows and sharing separately, persists reversible hiding, and honors revocation',async()=>{
+    for(const width of [390,320]){
+      const guest=await scenarioPage('editor',width,false,true);
+      const list=tab(guest,'ירקנייה'), share=guest.getByRole('button',{name:'פרטי שיתוף של ירקנייה'});
+      const drawer=guest.locator('#openSettingsDrawerBtn'), hidden=guest.locator('#navHiddenListsBtn');
+      const shot=async name=>{if(process.env.GROCERY_TEST_SCREENSHOTS)await guest.screenshot({path:`${process.env.GROCERY_TEST_SCREENSHOTS}/overview-${width}-${name}.png`,animations:'disabled'});};
+      try{
+        await guest.emulateMedia({colorScheme:'dark'});
+        await list.waitFor();
+        assert.equal(await guest.locator('.bottom-nav,#groceryBackBtn:visible,#openAddShoppingItemBtn:visible').count(),0);
+        assert.equal(await guest.evaluate(()=>document.documentElement.scrollWidth),width);
+        await shot('overview');
+        await share.click();await guest.locator('#groceryShareDetails').waitFor();
+        assert.equal(await guest.locator('#groceryBackBtn').isVisible(),false);
+        await guest.locator('#groceryShareDetailsRole').getByText('עריכה',{exact:true}).waitFor();
+        await shot('sharing');
+        await guest.locator('#groceryHideThisList').click();await list.waitFor({state:'detached'});
+        await guest.locator('#groceryUndoHide').click();await list.waitFor();
+        await share.click();await guest.locator('#groceryHideThisList').click();
+        await guest.reload();await drawer.click();await hidden.waitFor();
+        assert.equal(await guest.locator('#groceryHiddenCount').innerText(),'1');
+        await shot('drawer');await hidden.click();
+        const restore=guest.getByRole('button',{name:'החזרה לתצוגה: ירקנייה'});await restore.waitFor();
+        await shot('hidden');await restore.click();await restore.waitFor({state:'detached'});
+        await guest.locator('#groceryBackBtn').click();await drawer.click();
+        assert.equal(await hidden.isVisible(),false);
+        await guest.locator('#closeSettingsDrawerBtn').click();await list.click();
+        await row(guest,'מלפפונים').waitFor();await shot('list');
+        await guest.locator('#groceryBackBtn').click();await share.click();await guest.locator('#groceryHideThisList').click();
+        await guest.evaluate(()=>window.__fixtureMember({role:'shared',lists:{}}));
+        await guest.waitForFunction(()=>document.getElementById('navHiddenListsBtn').hidden);
+        assert.equal(await guest.locator('#groceryHiddenRows [data-restore-key]').count(),0);
+      }finally{
+        await guest.evaluate(()=>localStorage.removeItem('grocery.hidden-lists.v1'));
+        await guest.close();
+      }
+    }
   });
 
   await t.test('one unchecked sign-in consent scopes Google photos to that project, never the old roster', async () => {
@@ -1325,14 +1384,15 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
       await tab(profile,'ירקנייה').click(); await row(profile,'מלפפונים').waitFor();
       const aligned=await profile.evaluate(()=>{
         const m=document.querySelector('#openSettingsDrawerBtn').getBoundingClientRect(), t=document.querySelector('#shoppingListTabs').getBoundingClientRect(), n=document.querySelector('#activeShoppingListTitle').getBoundingClientRect();
-        return Math.abs((m.top+m.bottom)-(t.top+t.bottom))<=3 && n.top>=t.bottom;
+        return t.width===0 && Math.abs((m.top+m.bottom)-(n.top+n.bottom))<=3;
       }); assert.equal(aligned,true);
       if(process.env.MAKOLET_RELEASE_LAYOUT)await profile.screenshot({path:process.env.MAKOLET_RELEASE_LAYOUT});
       await trash.click(); await profile.getByRole('heading',{name:'למחוק את "ירקנייה"?'}).waitFor();
       if(process.env.MAKOLET_RELEASE_CONFIRM)await profile.screenshot({path:process.env.MAKOLET_RELEASE_CONFIRM});
       await profile.locator('#confirmDeleteCancelBtn').click(); await row(profile,'מלפפונים').waitFor();
       await trash.click(); await profile.locator('#confirmDeleteYesBtn').click();
-      await tab(profile,'ירקנייה').waitFor({state:'detached'}); await row(profile,'לחם').waitFor();
+      await tab(profile,'ירקנייה').waitFor({state:'detached'});
+      await profile.locator('#shoppingListSwitcher').waitFor();await tab(profile,'סופר').click(); await row(profile,'לחם').waitFor();
       await profile.waitForFunction(()=>window.__fixtureWrites?.some(x=>x.path.endsWith('/list-produce/items')&&x.type==='removed'));
       assert.equal(await tab(profile,'מאפייה').count(),1);
     } finally { await profile.close(); }
@@ -1345,22 +1405,24 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
       const editor = owner.locator('#newShoppingListDialog');
       const input = editor.locator('#newShoppingListName');
       const submit = editor.locator('#submitNewShoppingListBtn');
-      await owner.locator('#newShoppingListBtn').click();
+      await showOverview(owner);await owner.locator('#newShoppingListBtn').click();
       await input.fill('סופר');
       await submit.click();
       await editor.getByText('יש לבחור שם אחר לרשימה.', {exact:true}).waitFor();
       await input.fill('קניות לשבוע');
       await submit.click();
-      await owner.locator('#shoppingListTabs [aria-selected=true]').getByText('קניות לשבוע', {exact:true}).waitFor();
-      await owner.locator('#newShoppingListBtn').click();
+      await owner.waitForFunction(()=>document.querySelector('#activeShoppingListTitle').textContent==='קניות לשבוע');
+      await showOverview(owner);await owner.locator('#newShoppingListBtn').click();
       await input.fill('קניות לשבוע');
       await submit.click();
       await editor.getByText('כבר קיימת רשימה בשם זה.', {exact:true}).waitFor();
       await editor.locator('#cancelNewShoppingListBtn').click();
-      await tab(owner, 'קניות לשבוע').focus();
-      await tab(owner, 'קניות לשבוע').press('ArrowRight');
-      assert.equal(await tab(owner, 'קניות לשבוע').getAttribute('aria-selected'), 'false');
+      await tab(owner,'קניות לשבוע').focus();
+      await tab(owner,'קניות לשבוע').press('Enter');
+      await owner.locator('#groceryBackBtn').click();
+      assert.equal(await tab(owner,'קניות לשבוע').evaluate(el=>el===document.activeElement),true);
       await owner.evaluate(() => window.__fixtureMember({role:'shared',lists:{'list-produce':'view'}}));
+      await tab(owner,'ירקנייה').click();
       await row(owner, 'מלפפונים').waitFor();
       assert.equal(await tab(owner, 'קניות לשבוע').count(),0,'new lists are not implicitly shared');
     } finally { await owner.close(); }
@@ -1370,8 +1432,7 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
     const owner = await scenarioPage('owner');
     try {
       await row(owner, 'לחם').waitFor();
-      const catalog = owner.getByRole('tab', { name:'קטלוג מוצרים' });
-      await catalog.click();
+      await goDrawer(owner,'catalog');
       await owner.getByText('תפוחים', {exact:true}).waitFor();
       await owner.locator('#openAddCatalogProductBtn').click();
       const form = owner.locator('#catalogFormModal');
@@ -1384,7 +1445,7 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
       await owner.getByRole('button',{name:'ערוך את עגבניות שרי'}).click();
       await name.fill('עגבניות אדומות'); await category.fill('ללא קטגוריה'); await save.click();
       await owner.getByText('עגבניות אדומות', {exact:true}).waitFor();
-      await owner.getByRole('tab',{name:'רשימות קניות'}).click();
+      await goDrawer(owner,'shopping');
       await owner.locator('#openAddShoppingItemBtn').click();
       const item = owner.locator('#itemNameInput');
       await item.fill('עגב');
@@ -1398,7 +1459,7 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
       await item.press('Escape');
       assert.equal(await owner.locator('#catalogSuggestionsBox').isVisible(),false);
       await owner.locator('#shoppingFormModal').getByRole('button',{name:/סגור/}).click();
-      await catalog.click();
+      await goDrawer(owner,'catalog');
       await owner.getByRole('button',{name:'הסר את עגבניות אדומות מהקטלוג'}).click();
       await owner.locator('#confirmDeleteYesBtn').click();
       await owner.getByText('עגבניות אדומות', {exact:true}).waitFor({state:'detached'});

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createHouseholdDirectory, googleAvatarUrl, householdEntries } from '../src/grocery-households.js';
+import { createHouseholdDirectory, googleAvatarUrl, householdEntries, remainingFromTotals, applyShoppingCount } from '../src/grocery-households.js';
 import { decodeSetupWorkspace, encodeSetupWorkspace } from '../src/grocery-workspaces.js';
 
 const project = id=>({id,shopping:'grocery_shopping_list',catalog:'grocery_product_catalog'});
@@ -25,4 +25,15 @@ test('household link carries optional public Android config and a label without 
   assert.equal(setup.version,1);assert.equal(decodeSetupWorkspace(setup).label,'בית');
   assert.deepEqual(Object.keys(setup.native),['appId','apiKey']);
   assert.throws(()=>decodeSetupWorkspace({...setup,native:{...setup.native,appId:'1:1:web:abcd'}}));
+});
+
+test('remaining badges distinguish zero from a pending or unavailable count',()=>{
+  assert.equal(remainingFromTotals(14,3),11);
+  assert.equal(remainingFromTotals(4,4),0);
+  for(const args of [[3,4],[NaN,0],[4,-1],['4',1]])assert.equal(remainingFromTotals(...args),null);
+  const badge={dataset:{}};
+  assert.equal(applyShoppingCount(badge,0),'0 לקנייה');
+  assert.deepEqual([badge.dataset.countState,badge.textContent],['ready','0']);
+  applyShoppingCount(badge,undefined);assert.deepEqual([badge.dataset.countState,badge.textContent],['loading','…']);
+  applyShoppingCount(badge,null);assert.deepEqual([badge.dataset.countState,badge.textContent],['unavailable','·']);
 });
