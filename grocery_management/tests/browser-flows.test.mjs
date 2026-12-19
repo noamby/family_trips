@@ -94,6 +94,14 @@ const modules = {
       data['grocery_list_groups/grocery_shopping_list/lists']['list-bakery'] = { name: 'מאפייה', createdAt: 2 };
       data['grocery_list_groups/grocery_shopping_list/lists/list-bakery/items'] = { challah: { name: 'חלה', quantity: '1' } };
     }
+    if (scenario === 'owner-grouping') {
+      Object.assign(data.grocery_shopping_list, {
+        bag: {name:'שקית',quantity:'1',createdAt:1},
+        apple: {name:'תפוחים',quantity:'1',createdAt:2},
+        rolls: {name:'לחמניות',quantity:'2',createdAt:12},
+      });
+      data.grocery_product_catalog.rolls = { name:'לחמניות',category:'מאפים' };
+    }
     const own = {
       grocery_access_members: { [memberEmail]: {email:memberEmail,role:'owner',authUid:'fixture'}, 'grocery-policy-v2': {version:2} },
       grocery_shopping_list: { personal:{name:'אורז אישי',quantity:'4'} },
@@ -137,6 +145,8 @@ const modules = {
       };
       if (path === 'grocery_shopping_list' && sessionStorage.getItem('fixture-hold-first-list') === 'yes') {
         window.__fixtureReleaseFirstList = firstSnapshot;
+      } else if (path === 'grocery_product_catalog' && scenario === 'owner-grouping') {
+        window.__fixtureReleaseCatalog = firstSnapshot;
       } else queueMicrotask(firstSnapshot);
       return () => active.delete(deliver);
     }
@@ -332,6 +342,40 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
       await prepared.getByRole('button',{name:'ערוך את תפוחים'}).waitFor();
       assert.equal((await prepared.evaluate(() => window.__fixtureReads)).filter(x => x === 'grocery_product_catalog').length,1);
     } finally { await prepared.close(); }
+  });
+  await t.test('groups shopping by the active catalog and keeps purchased items at the end', async () => {
+    const grouped = await scenarioPage('owner-grouping', 390);
+    const sequence = () => grouped.locator('#shoppingRowsContainer > *:visible').evaluateAll(nodes => nodes.map(
+      node => node.querySelector('.row-item-name')?.textContent || node.textContent.trim()));
+    try {
+      const bread = row(grouped, 'לחם');
+      await bread.waitFor();
+      await grouped.waitForFunction(() => typeof window.__fixtureReleaseCatalog === 'function');
+      assert.deepEqual(await sequence(), ['ללא קטגוריה','שקית','תפוחים','לחם','לחמניות','סומנו כנקנו','ביצים']);
+      const checkbox = bread.getByRole('checkbox');
+      await checkbox.focus();
+      const original = await bread.elementHandle();
+      await grouped.evaluate(() => window.__fixtureReleaseCatalog());
+      await grouped.getByRole('heading', {name:'מאפים', exact:true}).waitFor();
+      assert.deepEqual(await sequence(), ['מאפים','לחם','לחמניות','פירות','תפוחים','ללא קטגוריה','שקית','סומנו כנקנו','ביצים']);
+      assert.equal(await checkbox.evaluate(el => el === document.activeElement), true);
+      assert.equal(await original.evaluate(el => document.querySelector('[data-id="bread"]') === el), true);
+      assert.deepEqual(await grouped.evaluate(() => window.__fixtureWrites), undefined);
+      if (process.env.GROCERY_GROUPING_SCREENSHOT) {
+        await checkbox.blur();
+        await grouped.screenshot({path: process.env.GROCERY_GROUPING_SCREENSHOT});
+      }
+      await checkbox.click();
+      await grouped.waitForFunction(() => document.querySelector('#purchasedDivider').nextElementSibling?.dataset.id === 'bread');
+      assert.deepEqual(await sequence(), ['מאפים','לחמניות','פירות','תפוחים','ללא קטגוריה','שקית','סומנו כנקנו','לחם','ביצים']);
+      assert.equal(await original.evaluate(el => document.querySelector('[data-id="bread"]') === el), true);
+      await checkbox.click();
+      await grouped.getByRole('heading', {name:'מאפים', exact:true}).waitFor();
+      await grouped.waitForFunction(() => document.querySelector('[data-id="bread"]').previousElementSibling?.textContent === 'מאפים');
+      await grouped.getByRole('tab', { name:/^ירקנייה,/ }).click();
+      await row(grouped,'מלפפונים').waitFor();
+      assert.deepEqual(await sequence(), ['ללא קטגוריה','מלפפונים']);
+    } finally { await grouped.close(); }
   });
   await t.test('catalog and shopping rows share tap-to-edit and swipe-to-delete at 320px', async () => {
     const compact = await scenarioPage('owner', 320);
