@@ -236,13 +236,9 @@
         </p>
       </div>
 
-      <!--
-        Persistent Flex-Column Container for Shopping List Rows:
-        Checking/unchecking changes CSS `order` and data-checked ONLY — never destroys/recreates row DOM nodes!
-      -->
       <div id="shoppingRowsContainer" class="shopping-rows-list">
-        <div id="purchasedDivider" style="order: 10000;" class="purchased-divider hidden">
-          <span class="purchased-divider-label">סומנו כנקנו</span>
+        <div id="purchasedDivider" class="purchased-divider hidden">
+          <h3 class="purchased-divider-label">סומנו כנקנו</h3>
           <div class="purchased-divider-line"></div>
         </div>
       </div>
@@ -711,6 +707,7 @@
     import { ALL_CATEGORIES_VALUE, afterShoppingPaint, createCatalogView } from "./src/catalog-view.js";
     import { createGroceryTheme } from "./src/grocery-theme.js";
     import { createShoppingRow, applyRowVisualState } from "./src/shopping-row.js";
+    import { createShoppingGroups } from "./src/shopping-groups.js";
     import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
     import { initializeAuth, browserLocalPersistence, indexedDBLocalPersistence, browserPopupRedirectResolver,
       GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut }
@@ -1579,6 +1576,7 @@
             normalizedName: normalizeProductName(cleanName), updatedAt: Number(data.updatedAt || 0)
           });
         });
+        refreshShoppingListLayoutAndOrders();
         if (state.activeTab === "catalog") renderCatalogView();
         if (dom.shoppingFormModal.open) updateAutocompleteSuggestions();
         updateShoppingCloudStatus();
@@ -1587,6 +1585,7 @@
         console.error("Catalog listener error:", err);
         state.catalogSyncState = "error";
         state.catalogProducts.clear();
+        refreshShoppingListLayoutAndOrders();
         if (state.activeTab === "catalog") renderCatalogView();
         if (dom.shoppingFormModal.open) updateAutocompleteSuggestions();
         updateShoppingCloudStatus();
@@ -1919,35 +1918,14 @@
       }
     }
 
-    /**
-     * Reorders unpurchased items to top (order 0..N) and purchased items below the divider
-     * (order 10001..10000+M) using CSS flex `order` ONLY — zero DOM node deletion or recreation!
-     */
+    const renderShoppingGroups = createShoppingGroups(dom.shoppingRowsContainer, dom.purchasedDivider,
+      id => shoppingRowDomMap.get(id)?.rootEl);
+
     function refreshShoppingListLayoutAndOrders() {
-      const allItems = Array.from(state.shoppingItems.values()).sort(
-        (a, b) => (a.createdAt || 0) - (b.createdAt || 0)
+      const { checkedCount, uncheckedCount, total } = renderShoppingGroups(
+        Array.from(state.shoppingItems.values()), state.catalogProducts.values()
       );
-
-      let uncheckedRank = 0;
-      let checkedRank = 10001;
-      let uncheckedCount = 0;
-      let checkedCount = 0;
-
-      for (const item of allItems) {
-        const entry = shoppingRowDomMap.get(item.id);
-        if (!entry) continue;
-        if (item.checked) {
-          entry.rootEl.style.order = String(checkedRank++);
-          checkedCount++;
-        } else {
-          entry.rootEl.style.order = String(uncheckedRank++);
-          uncheckedCount++;
-        }
-      }
-
-      const total = allItems.length;
       dom.shoppingEmptyState.classList.toggle("hidden", total > 0 || !state.lists.get(state.activeListId)?.ready);
-      dom.purchasedDivider.classList.toggle("hidden", checkedCount === 0 || uncheckedCount === 0);
 
       dom.shoppingCountBadge.textContent =
         uncheckedCount === 0 && total > 0 ? "הכל נקנה!" : `${uncheckedCount} לקנייה`;
