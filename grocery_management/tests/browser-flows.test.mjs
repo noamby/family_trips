@@ -1312,6 +1312,41 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
     } finally { await guest.evaluate(() => localStorage.removeItem('grocery_workspaces_v1')); await guest.close(); }
   });
 
+  await t.test('owned rows reveal icon-only rename and delete with top-positioned confirmations',async()=>{
+    const owner=await scenarioPage('owner-profile',320,false,true);
+    const shot=async name=>{if(process.env.MAKOLET_LIST_CAPTURES)await owner.screenshot({path:`${process.env.MAKOLET_LIST_CAPTURES}/makolet-115-web-${name}.png`,animations:'disabled'});};
+    try{
+      const list=tab(owner,'ירקנייה');await list.waitFor();
+      const center=await list.boundingBox(), touch=await context.newCDPSession(owner);
+      const y=Math.round(center.y+center.height/2), x=Math.round(center.x+34);
+      await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+      for(const delta of [24,55,95,137,165])await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+delta,y}]});
+      await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      await owner.waitForFunction(el=>el.closest('.grocery-list-swipe').scrollLeft < -70,await list.elementHandle());
+      assert.equal(await owner.locator('#groceryBackBtn').isVisible(),false,'a swipe does not open the list');
+      await touch.detach();
+      const rename=owner.getByRole('button',{name:'עריכת שם: ירקנייה',exact:true});
+      const remove=owner.getByRole('button',{name:'מחיקת רשימה: ירקנייה',exact:true});
+      assert.equal(await rename.innerText(),'');assert.equal(await remove.innerText(),'');
+      await shot('actions-320');
+      await rename.click();await owner.locator('#groceryRenameListDialog').waitFor();
+      const field=owner.locator('#groceryRenameListName');assert.equal(await field.inputValue(),'ירקנייה');await shot('rename-320');
+      const top=(await owner.locator('#groceryRenameListDialog').boundingBox()).y;
+      await owner.setViewportSize({width:320,height:490});assert.ok(Math.abs((await owner.locator('#groceryRenameListDialog').boundingBox()).y-top)<=2);
+      await field.fill('מאפייה');await owner.locator('#groceryRenameListSave').click();
+      await owner.getByText('כבר קיימת רשימה בשם זה.',{exact:true}).waitFor();
+      await field.fill('ירקנייה לשבוע');await owner.locator('#groceryRenameListSave').click();
+      const renamed=tab(owner,'ירקנייה לשבוע');await renamed.waitFor();
+      assert.equal(await renamed.getAttribute('data-list-id'),'list-produce');
+      await renamed.focus();await renamed.press('Shift+F10');
+      await owner.getByRole('button',{name:'מחיקת רשימה: ירקנייה לשבוע',exact:true}).click();
+      await owner.getByRole('heading',{name:'למחוק את "ירקנייה לשבוע"?',exact:true}).waitFor();
+      assert.ok((await owner.locator('#confirmDeleteModal').boundingBox()).y<=25);await shot('delete-320');
+      await owner.locator('#confirmDeleteCancelBtn').click();assert.equal(await renamed.count(),1);
+      await renamed.click();await row(owner,'מלפפונים').waitFor();
+    }finally{await owner.close();}
+  });
+
   await t.test('overview opens rows and sharing separately, persists reversible hiding, and honors revocation',async()=>{
     for(const width of [390,320]){
       const guest=await scenarioPage('editor',width,false,true);
@@ -1328,9 +1363,17 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
         assert.equal(await guest.locator('#groceryBackBtn').isVisible(),false);
         await guest.locator('#groceryShareDetailsRole').getByText('עריכה',{exact:true}).waitFor();
         await shot('sharing');
-        await guest.locator('#groceryHideThisList').click();await list.waitFor({state:'detached'});
+        await guest.locator('#groceryHideThisList').click();
+        await guest.locator('#groceryHideConfirm').getByText(/ההרשאות אצל אחרים לא ישתנו/).waitFor();
+        assert.ok((await guest.locator('#groceryHideConfirm').boundingBox()).y<=25);
+        if(process.env.MAKOLET_LIST_CAPTURES)await guest.screenshot({path:`${process.env.MAKOLET_LIST_CAPTURES}/makolet-115-web-hide-${width}.png`,animations:'disabled'});
+        await guest.locator('#groceryHideCancel').click();await list.waitFor();
+        await list.focus();await list.press('Shift+F10');
+        const hideIcon=guest.getByRole('button',{name:'הסתרת רשימה: ירקנייה'});
+        assert.equal(await hideIcon.innerText(),'');await hideIcon.click();
+        await guest.locator('#groceryHideConfirmBtn').click();await list.waitFor({state:'detached'});
         await guest.locator('#groceryUndoHide').click();await list.waitFor();
-        await share.click();await guest.locator('#groceryHideThisList').click();
+        await share.click();await guest.locator('#groceryHideThisList').click();await guest.locator('#groceryHideConfirmBtn').click();
         await guest.reload();await drawer.click();await hidden.waitFor();
         assert.equal(await guest.locator('#groceryHiddenCount').innerText(),'1');
         await shot('drawer');await hidden.click();
@@ -1340,7 +1383,7 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
         assert.equal(await hidden.isVisible(),false);
         await guest.locator('#closeSettingsDrawerBtn').click();await list.click();
         await row(guest,'מלפפונים').waitFor();await shot('list');
-        await guest.locator('#groceryBackBtn').click();await share.click();await guest.locator('#groceryHideThisList').click();
+        await guest.locator('#groceryBackBtn').click();await share.click();await guest.locator('#groceryHideThisList').click();await guest.locator('#groceryHideConfirmBtn').click();
         await guest.evaluate(()=>window.__fixtureMember({role:'shared',lists:{}}));
         await guest.waitForFunction(()=>document.getElementById('navHiddenListsBtn').hidden);
         assert.equal(await guest.locator('#groceryHiddenRows [data-restore-key]').count(),0);
