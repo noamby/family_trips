@@ -1041,6 +1041,14 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
       assert.equal(await dialog.locator('#groceryInviteSettingsScope, #groceryGlobalAccess').count(), 0);
       assert.equal(await dialog.getByRole('heading').count(), 1);
       assert.equal(await dialog.getByRole('heading', { name: 'ניהול גישה ל־ירקנייה', exact: true }).count(), 1);
+      const closeAccess = dialog.getByRole('button', { name: 'סגור שיתוף גישה', exact: true });
+      await owner.waitForFunction(() => document.querySelector('#closeGroceryInviteBtn').getBoundingClientRect().width >= 43.99);
+      const [closeBounds, dialogTitleBounds] = await Promise.all([closeAccess.boundingBox(), dialog.getByRole('heading').boundingBox()]);
+      assert.ok(closeBounds.width >= 44 && closeBounds.height >= 44, 'the X has a 44px touch target');
+      assert.ok(closeBounds.x + closeBounds.width <= dialogTitleBounds.x, 'the X is physically on the left in RTL');
+      assert.ok(Math.abs(closeBounds.y + closeBounds.height / 2 - dialogTitleBounds.y - dialogTitleBounds.height / 2) <= 2, 'the X sits at header height');
+      assert.equal(await dialog.getByRole('button', { name: 'חזרה לרשימה', exact: true }).count(), 0);
+
       const existingAdmin = dialog.locator('[data-member-status=admin]').filter({ hasText: 'existing@example.test' });
       assert.equal(await existingAdmin.getByText('מנהל', { exact: true }).count(), 1);
       assert.equal(await existingAdmin.getByRole('button').count(), 0);
@@ -1077,7 +1085,9 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
       assert.ok(roleBounds.every(box => box.width >= 44 && box.height >= 44));
       assert.ok(roleBounds.every(box => Math.abs(box.y - roleBounds[0].y) <= 1), 'the role icons stay in one row at 320px');
       if (process.env.GROCERY_CAPTURES) await dialog.locator('#groceryInviteRoster').screenshot({ path: process.env.GROCERY_CAPTURES + '/sharing-recipient-rows.png' });
-      await dialog.locator('#closeGroceryInviteBtn').click();
+      await closeAccess.click();
+      await dialog.waitFor({ state: 'hidden' });
+      assert.equal(await tab(owner, 'ירקנייה').getAttribute('aria-selected'), 'true');
       await tab(owner, 'מאפייה').click();
       await icon.click();
       assert.equal(await dialog.getByRole('heading', { name: 'ניהול גישה ל־מאפייה', exact: true }).count(), 1);
