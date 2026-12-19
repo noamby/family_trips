@@ -11,6 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" fetchpriority="high" href="./src/grocery.css" />
+  <link rel="stylesheet" href="./src/grocery-guides.css" />
   <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400..800&amp;family=Rubik:wght@500..700&amp;display=swap" />
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400..800&amp;family=Rubik:wght@500..700&amp;display=swap" /></noscript>
 
@@ -54,6 +55,7 @@
       if (!splash || splash.dataset.dismissed === "true") return;
       splash.dataset.dismissed = "true";
       splash.classList.add("is-hidden");
+      document.dispatchEvent(new Event("grocery:splash-dismissed"));
       setTimeout(function () { splash.remove(); }, 150);
     };
     setTimeout(window.__dismissGrocerySplash, 8000);
@@ -102,6 +104,18 @@
       </button>
     </div>
   </nav>
+      <section class="settings-drawer-section grocery-guide-menu" aria-labelledby="groceryDrawerGuidesTitle">
+        <h3 id="groceryDrawerGuidesTitle">מדריכים</h3>
+        <button id="openUsageGuideBtn" type="button" class="settings-row" aria-haspopup="dialog" aria-controls="groceryUsageGuide">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v15M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Z"/></svg>
+          <span class="settings-row-label"><span class="settings-row-title">מדריך שימוש</span><span class="settings-row-caption">רשימות, פריטים וקטלוג</span></span>
+        </button>
+        <a id="openFirebaseGuideLink" class="settings-row" href="./setup.html">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18a4 4 0 0 1-1-8 6 6 0 0 1 11-2 5 5 0 0 1 1 10Z"/></svg>
+          <span class="settings-row-label"><span class="settings-row-title">מדריך <bdi>Firebase</bdi></span><span class="settings-row-caption">הקמת רשימה משפחתית</span></span>
+        </a>
+        <div id="groceryReleaseGuides"></div>
+      </section>
       <section class="settings-drawer-section" aria-labelledby="drawerSyncTitle">
         <h3 id="drawerSyncTitle">סנכרון</h3>
         <div id="drawerSyncCard" class="settings-sync-card">
@@ -741,6 +755,7 @@
 
   <!-- ==================== APPLICATION LOGIC & FIREBASE MODULAR SDK v10 ==================== -->
   <script type="module">
+    import { installGroceryGuides } from "./src/grocery-guides.js";
     import { createFirebaseClient } from "../shared/firebase-client.js";
     import { buildShoppingListShareText } from "./src/shopping-share.js";
     import { POLICY_DOCUMENT, DEFAULT_LIST_ID, isListId, matchingNamespace, resolveMembership, roleForList, memberStatus, canManageGrocery, changeAdminGrant, changeListGrant, preserveRvAccess } from "./src/grocery-access.js";
@@ -3734,7 +3749,9 @@
     switchTab("shopping", false);
     bindEvents();
     connectToFirebase();
+    const launchedFromSetup = new URLSearchParams(window.location.hash.slice(1)).has(FIREBASE_SETUP_FRAGMENT);
     readSetupLink();
+    installGroceryGuides().afterSplash({ skip:launchedFromSetup });
     window.addEventListener("hashchange", readSetupLink);
   </script>
 </body>
