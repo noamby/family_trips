@@ -35,7 +35,8 @@ export async function exerciseUsageGuide(page, url, { platform, wizard } = {}) {
         contains:m.left >= d.left && m.right <= d.right, alt:img.alt };
     });
     assert.ok(result.src.endsWith(ext), result.src);
-    assert.deepEqual([result.width, result.height, result.contains], [520,441,true]);
+    assert.deepEqual([result.width, result.height], /\/items(?:[.-])/.test(result.src) ? [320,470] : [520,441]);
+    assert.ok(result.contains);
     assert.ok(result.alt);
     return result.alt;
   }
