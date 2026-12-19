@@ -5,7 +5,7 @@ export const MAX_HOUSEHOLDS = 8;
 export const projectIdValid = value => typeof value === 'string' && /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(value);
 export const householdLabel = project => cleanDisplayText(project?.label).slice(0, 60) || project?.id || '';
 
-export function householdEntries(project, grant, lists) {
+export function householdEntries(project, grant, lists, accountKey) {
   if (!projectIdValid(project?.id) || !matchingNamespace(project.shopping, project.catalog) || !grant) return [];
   const known = new Set();
   return lists.flatMap(list => {
@@ -14,7 +14,7 @@ export function householdEntries(project, grant, lists) {
     const role = roleForList(grant, list.id);
     if (!name || !role) return [];
     known.add(list.id);
-    return [{ projectId: project.id, namespace: project.shopping, listId: list.id, name, role, household: householdLabel(project), sharer: list.sharer || null, own: grant.owner === true || grant.admin === true }];
+    return [{ projectId: project.id, namespace: project.shopping, listId: list.id, name, role, household: householdLabel(project), sharer: list.sharer || null, count: list.count, accountKey, own: grant.owner === true || grant.admin === true }];
   });
 }
 
@@ -30,9 +30,9 @@ export function createHouseholdDirectory(onChange) {
       active.set(project.id, current);
       changed();
       return {
-        update(grant, lists) {
+        update(grant, lists, accountKey) {
           if (active.get(project.id) !== current) return;
-          const rows = householdEntries(project, grant, lists);
+          const rows = householdEntries(project, grant, lists, accountKey);
           const signature = JSON.stringify(rows);
           if (signature === current.signature) return;
           current.rows = rows;
@@ -167,5 +167,21 @@ export function renderListSharer(slot, entry) {
     slot.replaceChildren(avatar);
     slot.dataset.rendered = key;
   }
+  return label;
+}
+
+export function remainingFromTotals(total, checked) {
+  if (!Number.isSafeInteger(total) || !Number.isSafeInteger(checked) || checked < 0 || total < checked) return null;
+  return total - checked;
+}
+
+// The same badge vocabulary in both apps. A real zero is always a number.
+export function applyShoppingCount(badge, count) {
+  const exact = Number.isSafeInteger(count) && count >= 0;
+  const unavailable = count === null;
+  badge.textContent = exact ? String(count) : unavailable ? '·' : '…';
+  badge.dataset.countState = exact ? 'ready' : unavailable ? 'unavailable' : 'loading';
+  const label = exact ? `${count} לקנייה` : unavailable ? 'הספירה אינה זמינה כרגע' : 'טוען ספירה';
+  badge.title = label;
   return label;
 }

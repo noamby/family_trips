@@ -2050,3 +2050,44 @@ button.grocery-invite-role-icon[data-access-icon="save"]:is(:hover, :focus-visib
 .grocery-list-details[hidden]+.grocery-purchased-tools { display:none; }
 
 #tabShoppingList .grocery-list-details .section-label { flex-shrink:0; max-inline-size:100%; }
+
+.shopping-list-chip-count[hidden] { display:none; }
+.shopping-list-chip-count:is([data-count-state=loading],[data-count-state=unavailable]) { color:var(--text-secondary); background:var(--bg-subtle); }
+
+/* One vertical list overview. Context switches live in the persistent drawer. */
+.grocery-page-header { position:static; inline-size:auto; min-height:56px; display:flex; align-items:center; gap:6px; justify-items:start; margin-block-end:10px; padding-block-end:7px; border-bottom:1px solid var(--border-subtle); }
+.app-main:has(#tabShoppingList:not(.hidden)) .grocery-page-header { gap:6px; }
+.grocery-page-header .settings-trigger,.grocery-back-btn { flex:none; inline-size:44px; min-block-size:44px; padding:0; display:grid; place-items:center; }
+.grocery-page-header [hidden],.grocery-drawer-link[hidden],.grocery-overview[hidden],.grocery-hide-notice[hidden] { display:none!important; }
+.grocery-screen-title { font-size:clamp(1rem,4.5vw,1.24rem); min-inline-size:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:780; margin:0; }
+.grocery-back-btn { color:var(--emerald-text); background:var(--emerald-soft); border-color:var(--emerald-soft-border); }
+.grocery-back-btn svg,.grocery-drawer-link svg,.grocery-open-list>svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+.grocery-new-list { max-inline-size:none; inline-size:auto; padding:0 .6em; border-style:solid; border-radius:13px; color:var(--emerald-text); background:var(--emerald-soft); flex:none; white-space:nowrap; }
+.grocery-overview { padding-block:4px 14px; }
+.grocery-overview-rows { display:grid; gap:8px; }
+.grocery-list-card { display:flex; align-items:center; gap:3px; min-height:54px; border:1px solid var(--border-subtle); border-radius:16px; background:var(--bg-surface); padding-inline:6px; }
+.grocery-open-list { flex:1 1 0; min-inline-size:0; display:flex; align-items:center; gap:8px; min-height:54px; padding:7px 6px; text-align:start; width:100%; font:inherit; color:inherit; background:none; border:0; border-radius:12px; }
+.grocery-open-list>svg { width:15px; height:15px; color:var(--text-muted); }
+.grocery-overview-text { flex:1 1 auto; min-inline-size:0; display:grid; gap:2px; }
+.grocery-overview-name { font-size:inherit; font-weight:760; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+.grocery-overview-role,.grocery-overview-permission small { color:var(--text-secondary); font-size:.77rem; display:block; }
+.grocery-overview-count { display:inline-flex; align-items:center; flex:none; white-space:nowrap; border-radius:999px; padding:.23em .55em; font-size:.74rem; font-weight:750; color:var(--emerald-text); background:var(--emerald-soft); }
+.grocery-overview-count:is([data-count-state=loading],[data-count-state=unavailable]) { font-size:.68rem;color:var(--text-secondary);background:var(--bg-subtle); }
+.grocery-overview-sharer { flex:none; width:44px; min-height:44px; display:grid; place-items:center; padding:0; background:none; border:0; border-radius:100%; }
+.grocery-overview-sharer .grocery-person-avatar,.grocery-overview-permission .grocery-person-avatar { width:29px; height:29px; font-size:.85rem; }
+.grocery-overview-sharer svg,.grocery-overview-permission svg { width:16px; height:16px; }
+.grocery-drawer-links { display:grid; gap:4px; margin-block:.15rem .75rem; }
+.grocery-drawer-link { display:flex; align-items:center; gap:10px; min-height:46px; border-radius:12px; padding-inline:10px; background:none; color:var(--text-main); border:1px solid transparent; font-weight:730; text-align:start; }
+.grocery-drawer-link[aria-current=page] { color:var(--emerald-text); background:var(--emerald-soft); border-color:var(--emerald-soft-border); }
+.grocery-hidden-count { margin-inline-start:auto; border-radius:99px; background:var(--bg-subtle); padding:.15rem .5rem; font-size:.75rem; }
+.grocery-restore-list { min-height:44px; flex:none; margin-inline-start:auto; padding:0 .45rem; color:var(--emerald-text); background:var(--emerald-soft); border:1px solid var(--emerald-soft-border); border-radius:10px; font-size:.74rem; font-weight:730; white-space:nowrap; }
+.grocery-overview-permission { display:flex; align-items:center; gap:10px; padding:.6em 0; border-block:1px solid var(--border-subtle); margin-block:.5em; }
+.grocery-hide-list { min-height:44px; width:100%; }
+.grocery-hide-notice { display:flex; align-items:center; gap:8px; margin-top:10px; padding:5px 10px; border-radius:12px; background:var(--bg-subtle); }
+.grocery-hide-notice button { min-height:44px; min-width:44px; margin-inline-start:auto; text-decoration:underline; }
+#tabShoppingList:not(.hidden) .grocery-list-details { min-height:44px; display:flex; }
+.grocery-overview-count,.grocery-screen-title { line-height:1.28; }
+@media(max-width:345px){ .grocery-open-list{gap:5px}.grocery-overview-count{padding-inline:.35em}.grocery-page-header{gap:4px} .grocery-new-list{font-size:.73em} }
+
+.grocery-page-header #activeShoppingListTitle {font-size:inherit}
+.grocery-drawer-link > span:not(.grocery-hidden-count) {font-size:inherit}
