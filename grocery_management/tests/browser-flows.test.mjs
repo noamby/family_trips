@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import test from 'node:test';
-import { chromium } from 'playwright';
+import { chromium, webkit, devices } from 'playwright';
 import { exerciseUsageGuide } from './guides-browser-flow.mjs';
 import { ONBOARDING_OFF_KEY } from '../src/grocery-guides.js';
 
@@ -60,6 +60,8 @@ const modules = {
     }
     export async function signInWithPopup(auth, _provider, resolver) {
       if (resolver !== browserPopupRedirectResolver) throw new Error('Missing popup resolver');
+      const failure=window.__fixturePopupFailure;
+      if(failure){delete window.__fixturePopupFailure;throw Object.assign(new Error('Fixture popup failed'),{code:failure});}
       sessionStorage.setItem(key(auth), 'yes');
       for (const callback of auth.listeners) callback(current(auth));
       return {user:current(auth)};
@@ -291,10 +293,10 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
       return res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(await readFile(new URL('setup.html', appRoot)));
     if (/^firestore\.new-family[\w-]+\.rules\.txt$/.test(relative) && pathname.startsWith(appPath))
       return res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }).end(await readFile(new URL(relative, appRoot)));
-    if (pathname.startsWith(appPath) && /^(?:src\/)?[\w/-]+\.(?:m?js|css|gif|png)$/.test(relative)) {
+    if (pathname.startsWith(appPath) && /^(?:src\/)?[\w/-]+\.(?:m?js|css|gif|png|webmanifest)$/.test(relative)) {
       try {
         const asset = await readFile(new URL(relative, appRoot));
-        return res.writeHead(200, { 'Content-Type': relative.endsWith('.css') ? 'text/css' : relative.endsWith('.gif') ? 'image/gif' : relative.endsWith('.png') ? 'image/png' : 'text/javascript' }).end(asset);
+        return res.writeHead(200, { 'Content-Type': relative.endsWith('.webmanifest') ? 'application/manifest+json' : relative.endsWith('.css') ? 'text/css' : relative.endsWith('.gif') ? 'image/gif' : relative.endsWith('.png') ? 'image/png' : 'text/javascript' }).end(asset);
       } catch (err) {
         if (err.code !== 'ENOENT') return res.writeHead(500).end();
       }
@@ -362,6 +364,113 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
     await startCoverage();
     await page.reload();
   }
+  await t.test('iPhone WebKit: standalone layout, separate invitation state and Google popup recovery',
+    { skip: process.env.GROCERY_WEBKIT_TESTS === '1' ? false : 'Set GROCERY_WEBKIT_TESTS=1 after installing Playwright WebKit' }, async () => {
+    const wk = await webkit.launch();
+    const general = {...devices['iPhone 13'], locale:'he-IL', reducedMotion:'reduce'};
+    const safari = await wk.newContext(general);
+    const home = await wk.newContext({...general,colorScheme:'dark'});
+    const problems=[];
+    const shot = async (p, name) => {
+      if (process.env.GROCERY_TEST_SCREENSHOTS) await p.screenshot({path:`${process.env.GROCERY_TEST_SCREENSHOTS}/makolet-ios-${name}.png`,animations:'disabled'});
+    };
+    const cfg = {apiKey:'A_FAKE_CLIENT_KEY_FOR_LOCAL_TEST_ONLY',authDomain:'invited-workspace.firebaseapp.com',projectId:'invited-workspace',appId:'1:123456:web:def123'};
+    const invite=pageUrl+'#'+new URLSearchParams({'firebase-setup':JSON.stringify(cfg)});
+    try {
+      await safari.route('**/*', mockRequest);
+      await home.route('**/*', mockRequest);
+      await home.addInitScript(key=>{
+        Object.defineProperty(navigator,'standalone',{value:true,configurable:true});
+        localStorage.setItem(key,'1');
+      },ONBOARDING_OFF_KEY);
+      const s=await safari.newPage(); const h=await home.newPage();
+      for (const p of [s,h]) {p.setDefaultTimeout(7000);p.on('pageerror',e=>problems.push(e.message));}
+      await s.goto(invite);
+      await s.locator('#firebaseSetupModal[open]').waitFor();
+      assert.equal(await s.locator('#groceryHomeInviteBtn').isVisible(),false);
+      await s.locator('#saveFirebaseSetupBtn').click();
+      await s.locator('#shoppingListTabs .grocery-open-list').first().waitFor();
+      await openFirst(s); await row(s,'פסטה משותפת').waitFor();
+      await h.goto(pageUrl);
+      await h.locator('#groceryHomeInviteBtn').waitFor();
+      assert.equal(await h.locator('html').getAttribute('data-grocery-standalone'),'');
+      assert.equal(await h.evaluate(()=>localStorage.getItem('grocery_workspaces_v1')),null,'Safari session is not assumed to be shared');
+      assert.equal(await h.locator('link[rel="apple-touch-icon"]').getAttribute('sizes'),'180x180');
+      assert.equal(await h.locator('meta[name="apple-mobile-web-app-status-bar-style"]').getAttribute('content'),'default');
+      await h.locator('#groceryHomeInviteBtn').tap();
+      const input=h.locator('#groceryHomeInviteUrl');
+      await input.fill(invite.replace(origin,'https://other.example.test'));
+      await h.getByRole('button',{name:'הצגת ההזמנה'}).tap();
+      await h.locator('#groceryHomeInviteError:visible').waitFor();
+      assert.equal(await h.evaluate(()=>localStorage.getItem('grocery_workspaces_v1')),null);
+      await input.fill(invite);
+      await h.getByRole('button',{name:'הצגת ההזמנה'}).tap();
+      await h.locator('#firebaseSetupModal[open]').waitFor();
+      await h.locator('#groceryHomeInviteDialog').waitFor({state:'hidden'});
+      assert.match(await h.locator('#fbConfigModeBadge').textContent(),/invited-workspace/);
+      await shot(h,'confirm-invite');
+      await h.locator('#saveFirebaseSetupBtn').tap();
+      await h.getByRole('heading',{name:'כניסה לרשימת הקניות'}).waitFor();
+      assert.equal(await h.evaluate(()=>sessionStorage.getItem('fixture-signed-in:invited-workspace')),null,'saving an invite does not open Google in installed mode');
+      await h.evaluate(()=>window.__fixturePopupFailure='auth/popup-blocked');
+      await h.locator('#familyConnectionBtn').tap();
+      await h.locator("#familyConnectionHelp").getByText(/הכניסה לא הושלמה מתוך מסך הבית/).waitFor();
+      await shot(h,'signin-recovery');
+      await h.locator('#familyConnectionBtn').tap();
+      await h.locator('#shoppingListTabs .grocery-open-list').first().waitFor();
+      await openFirst(h); await row(h,'פסטה משותפת').waitFor();
+      assert.equal(await h.locator('#shoppingAddSearch').isVisible(),false);
+      assert.equal(await h.locator('#clearPurchasedBtn').isVisible(),false);
+      assert.equal(await row(h,'פסטה משותפת').locator('input,button').count(),0);
+      await h.reload(); await h.locator('#shoppingListTabs .grocery-open-list').first().waitFor();
+      await openFirst(h); await row(h,'פסטה משותפת').waitFor();
+      // A second invitation is reachable from the installed drawer. The first is retained.
+      const menu=h.locator('#openSettingsDrawerBtn');
+      await menu.tap(); await h.locator('#groceryDrawerHomeInviteBtn').tap();
+      const ownerConfig={...cfg,projectId:'owner-workspace',authDomain:'owner-workspace.firebaseapp.com'};
+      await input.fill(pageUrl+'#'+new URLSearchParams({'firebase-setup':JSON.stringify(ownerConfig)}));
+      await h.getByRole('button',{name:'הצגת ההזמנה'}).tap();
+      await h.locator('#saveFirebaseSetupBtn').tap();
+      await h.getByRole('heading',{name:'כניסה לרשימת הקניות'}).waitFor();
+      await h.locator('#familyConnectionBtn').tap();
+      const privateList=h.locator('#shoppingListTabs .grocery-open-list[data-project-id="owner-workspace"]').first();
+      await privateList.tap(); await row(h,'אורז אישי').waitFor();
+      const search=h.locator('#shoppingAddQuery'); await search.waitFor();
+      const projects=await h.evaluate(()=>JSON.parse(localStorage.getItem('grocery_workspaces_v1')).entries.map(e=>e.config.projectId).sort());
+      assert.deepEqual(projects,['invited-workspace','owner-workspace']);
+      await h.addStyleTag({content:':root{--grocery-safe-top:48px;--grocery-safe-bottom:34px;--grocery-safe-left:0px;--grocery-safe-right:0px}'});
+      await h.locator('#shoppingRowsContainer').evaluate(el=>{
+        const original=el.querySelector('.shopping-row');
+        for(const name of ['מלפפונים','תפוחים','שיבולת שועל','עדשים','לחם','קמח','שמן','יוגורט','חלב','גזר','בננות','עגבניות','פלפלים','ביצים','אפונה']){
+          const row=original.cloneNode(true);
+          row.removeAttribute('id');row.removeAttribute('data-id');row.removeAttribute('data-checked');row.style.viewTransitionName='none';
+          row.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
+          row.querySelector('.row-item-name').textContent=name;
+          el.append(row);
+        }
+      });
+      await h.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+      const initialMenu=await menu.boundingBox(), initialSearch=await search.boundingBox();
+      assert.ok(initialMenu.y>=48);
+      await h.evaluate(()=>window.scrollTo({top:240,behavior:'instant'}));
+      await h.waitForFunction(()=>window.scrollY>100);
+      assert.deepEqual(await menu.boundingBox(),initialMenu);
+      assert.deepEqual(await search.boundingBox(),initialSearch);
+      await shot(h,'portrait-installed');
+      await menu.tap();
+      const drawer=h.locator('#settingsDrawer'); await drawer.waitFor();
+      assert.ok((await drawer.locator('.settings-drawer-header').boundingBox()).y>=48);
+      await h.locator('#closeSettingsDrawerBtn').tap();
+      await h.setViewportSize({width:844,height:390});
+      await h.addStyleTag({content:':root{--grocery-safe-top:0px;--grocery-safe-bottom:21px;--grocery-safe-left:47px;--grocery-safe-right:47px}'});
+      assert.equal(await h.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+      await menu.tap(); await drawer.waitFor();
+      const close=await h.locator('#closeSettingsDrawerBtn').boundingBox();
+      assert.ok(close.x>=47 && close.x+close.width<=844-47);
+      await shot(h,'landscape-drawer');
+      assert.deepEqual(problems,[]);
+    } finally { await safari.close();await home.close();await wk.close(); }
+  });
   await t.test('catalog waits for the first shopping list, then preloads without a catalog tab click', async () => {
     const prepared = await scenarioPage('owner', 320, true);
     try {
