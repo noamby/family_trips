@@ -66,6 +66,42 @@
         <h2 id="settingsDrawerTitle" class="sheet-title">הגדרות ותצוגה</h2>
         <button id="closeSettingsDrawerBtn" type="button" class="close-x-btn" aria-label="סגור תפריט הגדרות" autofocus>✕</button>
       </div>
+  <nav class="grocery-drawer-nav" aria-label="ניווט ראשי">
+    <div class="grocery-drawer-links" role="group" aria-label="תצוגות האפליקציה">
+      <!-- CSS Anchor-Positioned Sliding Pill -->
+
+
+      <button
+        id="navTabShoppingBtn"
+        type="button"
+        aria-current="page"
+        aria-controls="shoppingListSwitcher"
+        class="grocery-drawer-link"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+        </svg>
+        <span>רשימות קניות</span>
+      </button>
+
+      <button
+        id="navTabCatalogBtn"
+        type="button"
+        aria-current="false"
+        aria-controls="tabProductCatalog"
+        class="grocery-drawer-link"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/>
+          <rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>
+        </svg>
+        <span>קטלוג מוצרים</span>
+      </button>
+      <button id="navHiddenListsBtn" type="button" class="grocery-drawer-link" aria-controls="groceryHiddenLists" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10 5h2c6 0 10 7 10 7a19 19 0 0 1-3 4m-3 2c-1 1-3 1-4 1-6 0-10-7-10-7a19 19 0 0 1 4-4"/></svg><span>רשימות מוסתרות</span><span id="groceryHiddenCount" class="grocery-hidden-count"></span>
+      </button>
+    </div>
+  </nav>
       <section class="settings-drawer-section" aria-labelledby="drawerSyncTitle">
         <h3 id="drawerSyncTitle">סנכרון</h3>
         <div id="drawerSyncCard" class="settings-sync-card">
@@ -138,15 +174,7 @@
 
   <!-- Main Content Container -->
   <main class="app-main">
-    <!-- Cart and menu share the first section's header space instead of adding a banner. -->
-    <header class="app-header grocery-shopping-header">
-      <h1 class="visually-hidden">ניהול קניות בסופר</h1>
-        <div class="brand-icon" aria-hidden="true">
-          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/>
-            <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>
-          </svg>
-        </div>
+    <header class="app-header grocery-page-header">
       <button id="openSettingsDrawerBtn" type="button" class="header-pill-btn settings-trigger"
         aria-label="פתח הגדרות ותצוגה" aria-haspopup="dialog" aria-expanded="false" aria-controls="settingsDrawer">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -154,34 +182,12 @@
         </svg>
         <span id="syncProblemDot" class="sync-problem-dot hidden" aria-hidden="true"></span>
       </button>
-      <div id="shoppingListSwitcher" class="shopping-list-switcher hidden">
-        <div id="shoppingListTabs" class="shopping-list-tabs" role="tablist" aria-label="רשימות קניות"></div>
-        <button id="newShoppingListBtn" type="button" class="new-shopping-list-btn" aria-label="יצירת רשימת קניות" aria-haspopup="dialog" disabled>+</button>
-      </div>
-    </header>
 
-
-
-    <!-- ==================== TAB 1: רשימות קניות (DEFAULT TAB) ==================== -->
-    <section
-      id="tabShoppingList"
-      role="tabpanel"
-      aria-labelledby="navTabShoppingBtn"
-      class="shopping-list-query-box"
-    >
-      <div class="section-header-bar grocery-list-details">
-        <div class="section-title-group">
-          <button id="manageShoppingAccessBtn" type="button" class="header-pill-btn shopping-access-trigger hidden" aria-haspopup="dialog" aria-controls="groceryInviteDialog" aria-label="ניהול גישה לרשימה" title="ניהול גישה לרשימה">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m1-15a3 3 0 0 1 0 6m2 3a4 4 0 0 1 3 4v2"/></svg>
-          </button>
-          <span id="shoppingGuestRole" role="img" class="shopping-guest-role hidden">
-            <svg class="shopping-guest-eye" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-6 10-6 10 6 10 6-3 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg>
-            <svg class="shopping-guest-pencil" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 16-1 5 5-1L21 7l-4-4L4 16Zm11-11 4 4"/></svg>
-          </span>
-          <bdi id="activeShoppingListTitle" class="section-label">הקנייה הנוכחית</bdi>
-          <span id="shoppingCountBadge" class="badge-emerald tabular-nums">0 לקנייה</span>
-        </div>
-        <div class="grocery-list-tools">
+      <button id="groceryBackBtn" type="button" class="header-pill-btn grocery-back-btn" aria-label="חזרה לכל הרשימות" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+      <h1 id="groceryMainTitle" class="grocery-screen-title" tabindex="-1">רשימות קניות</h1>
+      <h1 id="activeShoppingListTitle" class="grocery-screen-title" dir="auto" tabindex="-1" hidden>הקנייה הנוכחית</h1>
+      <button id="newShoppingListBtn" type="button" class="new-shopping-list-btn grocery-new-list" aria-label="יצירת רשימת קניות" aria-haspopup="dialog" disabled>＋ רשימה חדשה</button>
+        <div id="groceryHeaderTools" class="grocery-list-tools" hidden>
         <button
           id="shareShoppingListBtn"
           type="button"
@@ -200,6 +206,48 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16m-10 4v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
           </button>
         </div>
+    </header>
+
+
+
+      <section id="familyConnectionCard" class="empty-card family-auth-card" aria-labelledby="familyConnectionTitle">
+        <h2 id="familyConnectionTitle" class="empty-title">מתחבר לרשימת הקניות</h2>
+        <p id="familyConnectionHelp" class="empty-desc" role="status"></p>
+        <label id="groceryPhotoLabel" hidden class="grocery-photo-option"><input id="groceryPhotoChoice" type="checkbox" autocomplete="off" /> להציג את תמונת Google שלי לאנשים ששיתפתי איתם רשימות</label>
+        <button id="familyConnectionBtn" type="button" class="btn-submit-emerald hidden">התחברות עם Google</button>
+        <a id="familySetupWizardLink" class="family-setup-wizard-link hidden" href="./setup.html">אשף הקמה למשפחה</a>
+      </section>
+    <section id="shoppingListSwitcher" class="grocery-overview" aria-labelledby="groceryMainTitle">
+      <p id="shoppingListsNotice" class="shopping-list-status hidden" role="status">רשימות נוספות אינן זמינות כרגע. <button id="retryShoppingListsBtn" type="button">נסה שוב</button></p>
+      <div id="shoppingListTabs" class="grocery-overview-rows" role="list" aria-label="כל רשימות הקניות"></div>
+      <p id="groceryOverviewEmpty" class="shopping-list-status" hidden>אין רשימות להצגה.</p>
+      <div id="groceryHiddenNotice" class="grocery-hide-notice" role="status" hidden>הרשימה הוסתרה רק אצלך. <button id="groceryUndoHide" type="button">ביטול</button></div>
+    </section>
+    <section id="groceryHiddenLists" class="grocery-overview" aria-label="רשימות מוסתרות" hidden>
+      <p id="groceryHiddenTitle" tabindex="-1" class="shopping-list-status">הרשימות האלה מוסתרות רק אצלך. ההסתרה לא משנה את ההרשאות או את הרשימות אצל אחרים.</p>
+      <div id="groceryHiddenRows" class="grocery-overview-rows" role="list" aria-label="רשימות מוסתרות"></div>
+      <p id="groceryHiddenEmpty" class="shopping-list-status" hidden>אין רשימות מוסתרות.</p>
+    </section>
+    <!-- ==================== TAB 1: רשימות קניות (DEFAULT TAB) ==================== -->
+    <section
+      id="tabShoppingList"
+      role="tabpanel"
+      aria-labelledby="activeShoppingListTitle"
+      class="shopping-list-query-box hidden"
+    >
+      <div class="section-header-bar grocery-list-details">
+        <div class="section-title-group">
+          <button id="manageShoppingAccessBtn" type="button" class="header-pill-btn shopping-access-trigger hidden" aria-haspopup="dialog" aria-controls="groceryInviteDialog" aria-label="ניהול גישה לרשימה" title="ניהול גישה לרשימה">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m1-15a3 3 0 0 1 0 6m2 3a4 4 0 0 1 3 4v2"/></svg>
+          </button>
+          <span id="shoppingGuestRole" role="img" class="shopping-guest-role hidden">
+            <svg class="shopping-guest-eye" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-6 10-6 10 6 10 6-3 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+            <svg class="shopping-guest-pencil" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 16-1 5 5-1L21 7l-4-4L4 16Zm11-11 4 4"/></svg>
+          </span>
+
+          <span id="shoppingCountBadge" class="badge-emerald tabular-nums">0 לקנייה</span>
+        </div>
+
       </div>
       <div class="grocery-purchased-tools">
         <span id="checkedCountText" class="checked-subtext tabular-nums"></span>
@@ -217,16 +265,10 @@
         </button>
       </div>
 
-      <section id="familyConnectionCard" class="empty-card family-auth-card" aria-labelledby="familyConnectionTitle">
-        <h2 id="familyConnectionTitle" class="empty-title">מתחבר לרשימת הקניות</h2>
-        <p id="familyConnectionHelp" class="empty-desc" role="status"></p>
-        <label id="groceryPhotoLabel" hidden class="grocery-photo-option"><input id="groceryPhotoChoice" type="checkbox" autocomplete="off" /> להציג את תמונת Google שלי לאנשים ששיתפתי איתם רשימות</label>
-        <button id="familyConnectionBtn" type="button" class="btn-submit-emerald hidden">התחברות עם Google</button>
-        <a id="familySetupWizardLink" class="family-setup-wizard-link hidden" href="./setup.html">אשף הקמה למשפחה</a>
-      </section>
 
-      <p id="shoppingListsNotice" class="shopping-list-status hidden" role="status">רשימות נוספות אינן זמינות כרגע. <button id="retryShoppingListsBtn" type="button">נסה שוב</button></p>
-      <div id="shoppingListPanel" role="tabpanel" aria-busy="true" tabindex="0">
+
+
+      <div id="shoppingListPanel" role="region" aria-label="פריטי הרשימה" aria-busy="true" tabindex="0">
         <p id="activeShoppingListStatus" class="shopping-list-status" role="status">טוען את הרשימה…</p>
       <!-- Empty State (Starts completely empty, zero demo items) -->
       <div id="shoppingEmptyState" class="empty-card hidden">
@@ -352,44 +394,19 @@
     </div>
   </div>
 
-  <!-- ==================== STRICTLY TWO BOTTOM TABS ==================== -->
-  <nav class="bottom-nav" aria-label="ניווט ראשי">
-    <div class="bottom-nav-grid" role="tablist" aria-label="תצוגות האפליקציה">
-      <!-- CSS Anchor-Positioned Sliding Pill -->
-      <div class="nav-active-pill" aria-hidden="true"></div>
 
-      <button
-        id="navTabShoppingBtn"
-        type="button"
-        role="tab"
-        aria-selected="true"
-        aria-controls="tabShoppingList"
-        class="nav-tab-btn active-shopping"
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
-        </svg>
-        <span>רשימות קניות</span>
-      </button>
 
-      <button
-        id="navTabCatalogBtn"
-        type="button"
-        role="tab"
-        aria-selected="false"
-        aria-controls="tabProductCatalog"
-        class="nav-tab-btn"
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/>
-          <rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>
-        </svg>
-        <span>קטלוג מוצרים</span>
-      </button>
-    </div>
-  </nav>
 
   <!-- ==================== NATIVE <dialog> 1: הוספת / עריכת פריט (TOP-ANCHORED ON MOBILE) ==================== -->
+  <dialog id="groceryShareDetails" class="app-dialog sheet-dialog grocery-share-details" aria-labelledby="groceryShareDetailsTitle" closedby="any">
+    <div class="dialog-body">
+      <div class="sheet-header"><h2 id="groceryShareDetailsTitle" class="sheet-title">פרטי השיתוף</h2><button id="groceryShareDetailsClose" type="button" class="close-x-btn" aria-label="סגירה">✕</button></div>
+      <div class="grocery-overview-permission"><span id="groceryShareDetailsAvatar" class="shopping-list-sharer"></span><span><strong id="groceryShareDetailsActor"></strong><small id="groceryShareDetailsRole"></small></span></div>
+      <button id="groceryHideThisList" type="button" class="btn-dialog-neutral grocery-hide-list">הסרה מהתצוגה שלי</button>
+      <p class="field-hint">הרשימה נשארת אצל אחרים. אפשר להחזיר אותה דרך רשימות מוסתרות בתפריט הצד.</p>
+    </div>
+  </dialog>
+
   <dialog
     id="shoppingFormModal"
     closedby="closerequest"
@@ -719,7 +736,8 @@
     import { ALL_CATEGORIES_VALUE, afterShoppingPaint, createCatalogView } from "./src/catalog-view.js";
     import { createGroceryTheme } from "./src/grocery-theme.js";
     import { createShoppingRow, applyRowVisualState } from "./src/shopping-row.js";
-    import { createGroceryAvatar, createHouseholdDirectory, googleAvatarUrl, householdEntries, MAX_HOUSEHOLDS, cloudListKey, renderListSharer, readListSharer } from "./src/grocery-households.js";
+    import { applyGroceryScreen, installGroceryOverview } from "./src/grocery-overview.js";
+    import { createGroceryAvatar, createHouseholdDirectory, googleAvatarUrl, householdEntries, MAX_HOUSEHOLDS, cloudListKey, readListSharer, remainingFromTotals } from "./src/grocery-households.js";
     import { createShoppingGroups } from "./src/shopping-groups.js";
     import { createGroceryAdminRemoveButton } from "./src/grocery-admin-row.js";
     import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -1291,8 +1309,7 @@
       }
       renderWorkspaceSwitch();
       dom.openGroceryAdminsBtn.classList.toggle("hidden", !canOpenLists || !state.canInvite);
-      dom.familyConnectionCard.classList.toggle("hidden", canOpenLists);
-      dom.shoppingListSwitcher.classList.toggle("hidden", !SHARED_SHOPPING_TABS_ENABLED || (!canOpenLists && !householdRows.length));
+      paintGroceryNavigation();
       dom.shoppingListPanel.hidden = !canOpenLists;
       document.querySelector(".grocery-list-details").hidden = !canOpenLists;
       updateListTrash();
@@ -1476,6 +1493,31 @@
     const householdWatches = new Map();
     let householdRows = [];
     let shoppingStripEntries = new Map();
+    let groceryView='overview';
+    const groceryOverview=installGroceryOverview({doc:document,onOpen:key=>void openOverviewList(key),onNavigate:view=>navigateGrocery(view,true),
+      onPreviewChange:()=>renderShoppingListTabs(),closeDrawer:()=>closeModalDialog(dom.settingsDrawer)});
+    function paintGroceryNavigation() {
+      const canOpen=state.authStage==='signed-in'&&state.accessState==='allowed';
+      const list=state.lists.get(state.activeListId);
+      applyGroceryScreen(document,groceryView,{canOpen,canCreate:SHARED_SHOPPING_TABS_ENABLED&&Boolean(canWriteCatalog()),writable:canOpen&&list?.ready&&canEditList()});
+      dom.familyConnectionCard.classList.toggle('hidden',canOpen||groceryView==='hidden'||groceryView==='catalog');
+      if(!canOpen)document.getElementById('groceryOverviewEmpty').hidden=true;
+    }
+    function navigateGrocery(view, focus=false) {
+      groceryView=view;
+      state.activeTab=view==='catalog'?'catalog':'shopping';
+      renderShoppingListTabs();
+      if(view==='catalog'){renderCatalogView();startCatalogSubscription(state.connectGeneration);}
+      if(focus)document.getElementById(view==='list'?'activeShoppingListTitle':'groceryMainTitle')?.focus({preventScroll:true});
+      if(focus)window.scrollTo({top:0,behavior:'instant'});
+    }
+    async function openOverviewList(key) {
+      const entry=shoppingStripEntries.get(key);
+      if(!entry || groceryOverview.isHidden(entry))return;
+      await selectMainList(key,false);
+      if(state.workspaceProjectId===entry.projectId)navigateGrocery('list',true);
+    }
+
     const directory = createHouseholdDirectory(rows => { householdRows = rows; renderShoppingListTabs(); });
     const workspaceSource = entry => ({ id:entry.config.projectId, label:entry.label,
       shopping:entry.collections.shopping, catalog:entry.collections.catalog });
@@ -1488,10 +1530,10 @@
         const local = [...state.lists].sort(([a,x],[b,y]) => a === DEFAULT_LIST_ID ? -1 : b === DEFAULT_LIST_ID ? 1 : x.createdAt-y.createdAt || a.localeCompare(b));
         const summaries = new Map(householdRows.filter(row=>row.projectId===state.workspaceProjectId).map(row=>[row.listId,row]));
         rows.push(...householdEntries(workspaceSource(active), state.grant,
-          local.map(([id,list])=>({id,name:list.name,sharer:summaries.get(id)?.sharer}))));
+          local.map(([id,list])=>({id,name:list.name,sharer:summaries.get(id)?.sharer})),state.authUser?.uid));
       }
       if (state.grant && !active && state.workspaceProjectId) {
-        for (const [id,list] of state.lists) if (roleForList(state.grant,id)) rows.push({projectId:state.workspaceProjectId,listId:id,name:list.name,own:canManageGrocery(state.grant)});
+        for (const [id,list] of state.lists) if (roleForList(state.grant,id)) rows.push({projectId:state.workspaceProjectId,listId:id,name:list.name,own:canManageGrocery(state.grant),accountKey:state.authUser?.uid,role:roleForList(state.grant,id)});
       }
       const distinct = new Map(rows.map(row=>[cloudListKey(row.projectId,row.listId),row]));
       return new Map([...distinct].sort(([,a],[,b]) => Number(b.own)-Number(a.own) || a.projectId.localeCompare(b.projectId)));
@@ -1508,7 +1550,7 @@
     }
 
     function focusMainList(key) {
-      const target = [...dom.shoppingListTabs.children].find(button => button.dataset.listKey === key);
+      const target = [...dom.shoppingListTabs.querySelectorAll("[data-list-key]")].find(button => button.dataset.listKey === key);
       target?.focus({ preventScroll: true });
       target?.scrollIntoView({block:'nearest',inline:'nearest'});
     }
@@ -1531,7 +1573,7 @@
 
     function reconcileHouseholdWatches() {
       // Re-create only metadata listeners; never sign into a project silently
-      // or read an inactive project's shopping contents or catalog.
+      // or download an inactive project's items or catalog.
       const visible = navigator.onLine && document.visibilityState === 'visible';
       const candidates = visible && (state.workspaces.length > 1 || state.attributionReady) ? state.workspaces.filter(entry => matchingNamespace(entry.collections.shopping, entry.collections.catalog)).slice(0, MAX_HOUSEHOLDS) : [];
       for (const [id, watch] of householdWatches) {
@@ -1540,11 +1582,11 @@
       }
       for (const entry of candidates) {
         const id = entry.config.projectId;
-        if (householdWatches.has(id)) continue;
+        if (householdWatches.has(id)) { householdWatches.get(id).refreshCounts(); continue; }
         const source = workspaceSource(entry), publisher = directory.open(source);
         let closed = false, unsubscribeAuth, authListeners = [], directoryListeners = [], session = 0;
         const stop = handles => { for (const dispose of handles.splice(0)) dispose(); };
-        const watcher = {entry,close() {
+        const watcher = {entry, refreshCounts:()=>{}, close() {
           closed = true; ++session;
           unsubscribeAuth?.(); stop(authListeners); stop(directoryListeners); publisher.close();
         }};
@@ -1553,6 +1595,7 @@
           if (closed) return;
           unsubscribeAuth = onAuthStateChanged(auth, async user => {
             const account = ++session;
+            watcher.refreshCounts=()=>{};
             stop(authListeners); stop(directoryListeners); publisher.update(null, []);
             const email = normalizeMembershipEmail(user?.email);
             if (!email || !user.emailVerified || !user.providerData.some(profile => profile.providerId === 'google.com')) return;
@@ -1570,22 +1613,51 @@
                 if (nextAccess === listAccess) return;
                 listAccess = nextAccess;
                 const epoch = ++watchEpoch;
-                stop(directoryListeners); publisher.update(null, []);
+                stop(directoryListeners); watcher.refreshCounts=()=>{}; publisher.update(null, []);
                 if (!grant) return;
                 const current = () => !closed && account === session && watchEpoch === epoch;
                 const listFrom = (snap, id=snap.id) => freshHouseholdSnapshot(snap) && isListId(id) && snap.data()?.name ? {id,name:snap.data().name} : null;
+                const rows = new Map(roleForList(grant, DEFAULT_LIST_ID) ? [[DEFAULT_LIST_ID,{id:DEFAULT_LIST_ID}]] : []);
+                const sharers = new Map(), counts = new Map();
+                const publish = () => { if(current())publisher.update(grant,[...rows.values()].map(row=>({...row,sharer:sharers.get(row.id),count:counts.get(row.id)})),user.uid); };
+                let draining = false, wasActive = id===state.workspaceProjectId;
+                const queue = () => {
+                  if (!current() || typeof sdk.getCountFromServer!=='function') return;
+                  if(id===state.workspaceProjectId){wasActive=true;return;}
+                  if(wasActive){wasActive=false; counts.clear(); publish();}
+                  if(draining)return;
+                  const missing=[...rows.keys()].filter(listId=>!counts.has(listId));
+                  if (!missing.length) return;
+                  draining=true;
+                  void (async () => {
+                    for (let i=0;i<missing.length&&current()&&id!==state.workspaceProjectId;i+=3) {
+                      await Promise.all(missing.slice(i,i+3).map(async listId=>{
+                        const row=rows.get(listId);
+                        if (!row || !current() || id===state.workspaceProjectId) return;
+                        const items = listId===DEFAULT_LIST_ID ? sdk.collection(db,source.shopping) : sdk.collection(listsRef,listId,'items');
+                        let count=null;
+                        try {
+                          const [all,checked]=await Promise.all([sdk.getCountFromServer(items),sdk.getCountFromServer(sdk.query(items,sdk.where('checked','==',true)))]);
+                          count=remainingFromTotals(all.data().count,checked.data().count);
+                        } catch { /* Unknown is not an empty list. */ }
+                        if(current() && rows.get(listId)===row) counts.set(listId,count);
+                      }));
+                      publish();
+                    }
+                  })().finally(()=>{draining=false;queue();});
+                };
+                watcher.refreshCounts=queue;
                 if (canManageGrocery(grant)) {
                   directoryListeners.push(sdk.onSnapshot(listsRef, {includeMetadataChanges:true}, snapshot => {
                     if (!current()) return;
-                    if (!freshHouseholdSnapshot(snapshot)) { publisher.update(null,[]); return; }
-                    const rows = [{id:DEFAULT_LIST_ID}];
-                    snapshot.forEach(doc => { const list=listFrom(doc); if(list)rows.push(list); });
-                    publisher.update(grant,rows);
-                  }, () => { if(current())publisher.update(null,[]); }));
+                    if (!freshHouseholdSnapshot(snapshot)) { rows.clear(); counts.clear(); publisher.update(null,[]); return; }
+                    const next = new Map([[DEFAULT_LIST_ID,{id:DEFAULT_LIST_ID}]]);
+                    snapshot.forEach(doc => { const list=listFrom(doc); if(list)next.set(list.id,list); });
+                    for (const existing of rows.keys()) if (!next.has(existing)) { rows.delete(existing); counts.delete(existing); }
+                    for (const [listId,row] of next) if(rows.get(listId)?.name!==row.name || !rows.has(listId)) rows.set(listId,row);
+                    publish(); queue();
+                  }, () => { if(current()) { rows.clear(); counts.clear(); publisher.update(null,[]); } }));
                 } else {
-                  const rows = new Map(roleForList(grant, DEFAULT_LIST_ID) ? [[DEFAULT_LIST_ID,{id:DEFAULT_LIST_ID}]] : []);
-                  const sharers = new Map();
-                  const publish = () => { if(current())publisher.update(grant,[...rows.values()].map(row=>({...row,sharer:sharers.get(row.id)}))); };
                   if (attribution === 1) for (const id of Object.keys(grant.lists)) {
                     const ref = sdk.doc(members,email,'share_attribution',id);
                     let stopPhoto, tick = 0;
@@ -1629,10 +1701,13 @@
                   for (const id of Object.keys(grant.lists).filter(id=>id!==DEFAULT_LIST_ID)) {
                     directoryListeners.push(sdk.onSnapshot(sdk.doc(listsRef,id),{includeMetadataChanges:true}, snap=>{
                       if(!current())return;
-                      const item=listFrom(snap,id); if(item)rows.set(id,item); else rows.delete(id); publish();
-                    },()=>{if(current()){ rows.delete(id); publish(); }}));
+                      const item=listFrom(snap,id);
+                      if(item) { if(rows.get(id)?.name!==item.name) rows.set(id,item); }
+                      else { rows.delete(id); counts.delete(id); }
+                      publish(); queue();
+                    },()=>{if(current()){ rows.delete(id); counts.delete(id); publish(); }}));
                   }
-                  publish();
+                  publish(); queue();
                 }
               };
               authListeners.push(sdk.onSnapshot(sdk.doc(members,email), {includeMetadataChanges:true}, snap=>{
@@ -1967,58 +2042,20 @@
     }
 
     function renderShoppingListTabs() {
-      if (!SHARED_SHOPPING_TABS_ENABLED) return;
       shoppingStripEntries = mainListEntries();
-      const ids = [...shoppingStripEntries.keys()];
-      const keys = Array.from(dom.shoppingListTabs.children, b => b.dataset.listKey);
-      const selectedKey=cloudListKey(state.workspaceProjectId,state.activeListId);
-      if (ids.join("|") !== keys.join("|")) {
-        const lastFocused = document.activeElement?.dataset.listKey;
-        const prevScroll = dom.shoppingListTabs.scrollLeft;
-        dom.shoppingListTabs.replaceChildren(...ids.map((key, i) => {
-          const button = document.createElement("button");
-          button.id = `shoppingListTab-${i}`;
-          button.type = "button";
-          button.dataset.listKey = key;
-          button.className = "shopping-list-chip";
-          button.setAttribute("role", "tab");
-          button.setAttribute("aria-controls", dom.shoppingListPanel.id);
-          const avatar=document.createElement("span"); avatar.className="shopping-list-sharer";
-          const name = document.createElement("bdi"); name.className = "shopping-list-chip-name";
-          const count = document.createElement("span"); count.className = "shopping-list-chip-count"; count.setAttribute("aria-hidden", "true");
-          button.append(avatar, name, count);
-          button.addEventListener("click", () => {void selectMainList(key, true);});
-          return button;
-        }));
-        dom.shoppingListTabs.scrollLeft = prevScroll;
-        if (lastFocused) [...dom.shoppingListTabs.children].find(b => b.dataset.listKey === (ids.includes(lastFocused) ? lastFocused : selectedKey))?.focus({preventScroll:true});
-      }
-      for (const button of dom.shoppingListTabs.children) {
-        const key=button.dataset.listKey, entry=shoppingStripEntries.get(key);
+      const selected=cloudListKey(state.workspaceProjectId,state.activeListId);
+      const rows=new Map([...shoppingStripEntries].map(([key,entry])=>{
         const list=entry.projectId===state.workspaceProjectId?state.lists.get(entry.listId):null;
-        button.dataset.listId=entry.listId;
-        button.dataset.projectId=entry.projectId;
-        const active=key===selectedKey;
-        const remaining=list?.ready?[...list.items.values()].filter(item=>!item.checked).length:null;
-        const sender=renderListSharer(button.firstElementChild,entry);
-        button.children[1].textContent=entry.name;
-        button.lastElementChild.textContent=remaining===null?(list?.error?"!":list?"…":""):String(remaining);
-        button.lastElementChild.hidden=!list;
-        button.setAttribute("aria-label", `${entry.name}${remaining!==null?`, ${remaining} לקנייה`:list?.error?", לא מסונכרנת":list?", טוען":""}${sender?`, ${sender}`:""}`);
-        button.setAttribute("aria-selected", String(active));
-        button.tabIndex = active || (!shoppingStripEntries.has(selectedKey) && key===ids[0]) ? 0 : -1;
-        if (active) dom.shoppingListPanel.setAttribute("aria-labelledby", button.id);
-      }
-      if (!ids.includes(selectedKey)) dom.shoppingListPanel.removeAttribute('aria-labelledby');
-      dom.shoppingListSwitcher.classList.toggle("hidden", !ids.length && state.accessState !== 'allowed');
-      dom.newShoppingListBtn.classList.toggle("hidden", !canWriteCatalog());
-      dom.newShoppingListBtn.disabled = state.listDirectoryState !== "ready" || !canWriteCatalog();
-      dom.shoppingListsNotice.classList.toggle("hidden", state.listDirectoryState !== "error");
-      const activeName = activeShoppingListName();
-      dom.activeShoppingDestination.textContent = `הוספה אל: ${activeName}`;
-      dom.activeShoppingListTitle.textContent = state.activeListId === DEFAULT_LIST_ID ? (state.canInvite ? "רשימות קניות" : "הקנייה הנוכחית")
-        : state.activeListId ? activeName : "רשימות קניות";
+        return [key,{...entry,count:list?.ready?[...list.items.values()].filter(row=>!row.checked).length:list?.error?null:entry.count}];
+      }));
+      groceryOverview.render(rows, selected);
+      dom.newShoppingListBtn.disabled = state.listDirectoryState !== 'ready' || !canWriteCatalog();
+      const notice=state.listDirectoryState==='error' && Boolean(state.grant);
+      dom.shoppingListsNotice.classList.toggle('hidden',!notice);
+      dom.activeShoppingListTitle.textContent=state.lists.has(state.activeListId)?activeShoppingListName():'רשימת קניות';
+      dom.activeShoppingListTitle.tabIndex=-1;
       renderShoppingAccess();
+      paintGroceryNavigation();
     }
 
     function selectShoppingList(id, moveFocus = false) {
@@ -2119,6 +2156,7 @@
         }));
         try { await queueListPurge(id,generation); showSaveConfirmation('הרשימה נמחקה'); }
         catch { showSaveConfirmation('הרשימה הוסרה לכולם. ניקוי הפריטים ימשיך בחיבור הבא של מנהל.'); }
+        navigateGrocery('overview',true);
       };
       openModalDialog(dom.confirmDeleteModal);
     }
@@ -2127,7 +2165,8 @@
       const id = state.pendingCreatedListId;
       if (!id || !state.lists.has(id)) return;
       state.pendingCreatedListId = null;
-      selectShoppingList(id, true);
+      selectShoppingList(id,false);
+      navigateGrocery('list',true);
     }
 
     function openNewShoppingList() {
@@ -3008,7 +3047,7 @@
       const label = `ניהול גישה ל${activeShoppingListName()}${count ? `, משותפת עם ${count}` : ""}`;
       icon.setAttribute("aria-label", label);
       icon.title = label;
-      dom.openAddShoppingItemBtn.classList.toggle("hidden", state.activeTab !== "shopping" || listRole === "view");
+      dom.openAddShoppingItemBtn.classList.toggle("hidden", groceryView !== "list" || listRole === "view" || !listRole);
       dom.catalogThumbActions.classList.toggle("hidden", state.activeTab !== "catalog" || (state.grant && !canWriteCatalog()));
     }
 
@@ -3361,34 +3400,10 @@
     // ==================== TWO-TAB NAVIGATION WITH VIEW TRANSITIONS ====================
 
     function switchTab(targetTab, animate = true) {
-      if (targetTab === "catalog" && state.grant && !canReadCatalog()) return;
-      if (state.activeTab === targetTab && animate) return;
-
-      const applyTabDom = () => {
-        state.activeTab = targetTab;
-        const isShopping = targetTab === "shopping";
-
-        dom.tabShoppingList.classList.toggle("hidden", !isShopping);
-        dom.tabProductCatalog.classList.toggle("hidden", isShopping);
-        if (!isShopping) {
-          renderCatalogView();
-          startCatalogSubscription(state.connectGeneration);
-        }
-
-        renderShoppingAccess();
-
-        dom.navTabShoppingBtn.classList.toggle("active-shopping", isShopping);
-        dom.navTabShoppingBtn.setAttribute("aria-selected", isShopping ? "true" : "false");
-
-        dom.navTabCatalogBtn.classList.toggle("active-catalog", !isShopping);
-        dom.navTabCatalogBtn.setAttribute("aria-selected", !isShopping ? "true" : "false");
-      };
-
-      if (animate) {
-        runWithViewTransition(applyTabDom);
-      } else {
-        applyTabDom();
-      }
+      if(targetTab==='catalog'&&state.grant&&!canReadCatalog())return;
+      const next=targetTab==='catalog'?'catalog':'overview';
+      if(animate&&groceryView!==next)runWithViewTransition(()=>navigateGrocery(next,true));
+      else navigateGrocery(next,animate);
     }
 
     // ==================== EVENT BINDINGS ====================
@@ -3419,8 +3434,9 @@
       });
       dom.retryDrawerSyncBtn.addEventListener("click", () => connectToFirebase());
 
-      dom.navTabShoppingBtn.addEventListener("click", () => switchTab("shopping", true));
-      dom.navTabCatalogBtn.addEventListener("click", () => switchTab("catalog", true));
+      dom.navTabShoppingBtn.addEventListener("click", () => {closeSettingsDrawer();switchTab("shopping",true);});
+      document.getElementById("groceryBackBtn").addEventListener("click",()=>{navigateGrocery("overview",true);focusMainList(cloudListKey(state.workspaceProjectId,state.activeListId));});
+      dom.navTabCatalogBtn.addEventListener("click", () => {closeSettingsDrawer();switchTab("catalog",true);});
 
       dom.globalRetryBtn.addEventListener("click", () => {
         if (typeof state.pendingRetryFn === "function") {
@@ -3432,17 +3448,7 @@
       dom.globalDismissErrBtn.addEventListener("click", hideGlobalError);
 
       // Shopping Form Dialog (Top-anchored + protected from accidental backdrop tap when keyboard closes)
-      if (SHARED_SHOPPING_TABS_ENABLED) dom.shoppingListTabs.addEventListener("keydown", (event) => {
-        const buttons = [...dom.shoppingListTabs.children];
-        const index = buttons.indexOf(event.target);
-        if (index < 0) return;
-        const offset = event.key === "ArrowLeft" ? 1 : event.key === "ArrowRight" ? -1 : 0;
-        const next = offset ? (index + offset + buttons.length) % buttons.length :
-          event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1 : -1;
-        if (next < 0) return;
-        event.preventDefault();
-        void selectMainList(buttons[next].dataset.listKey, true);
-      });
+
       dom.newShoppingListBtn.addEventListener("click", openNewShoppingList);
       dom.retryShoppingListsBtn.addEventListener("click", () => subscribeToListDirectory());
       dom.cancelNewShoppingListBtn.addEventListener("click", () => closeModalDialog(dom.newShoppingListDialog));
