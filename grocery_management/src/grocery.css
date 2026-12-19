@@ -1967,12 +1967,7 @@ button.grocery-invite-role-icon[data-access-icon="save"]:is(:hover, :focus-visib
 .grocery-invite-inactive summary { cursor: pointer; min-block-size: 44px; align-content: center; }
 .grocery-invite-actions:has(#groceryInviteStatus:empty):has(#groceryInviteCopyBtn.hidden) { display: none; }
 
-.grocery-workspace-switch { display: flex; align-items: center; gap: .55rem; padding-block: 0 .5rem; padding-inline: 3.35rem 0; }
-.grocery-workspace-switch label { flex: none; color: var(--text-secondary); font-size: .8rem; font-weight: 700; }
-.grocery-workspace-switch select { min-inline-size: 0; min-block-size: 44px; padding-block: .45rem; text-overflow: ellipsis; }
 
-.app-main:has(#groceryWorkspaceSwitcher:not(.hidden)) .section-header-bar { padding-inline-start: 0; }
-.app-main:has(#groceryWorkspaceSwitcher:not(.hidden)) .app-header .brand-icon { display: none; }
 
 .grocery-households { margin-block: .25rem .8rem; color: var(--text-main); }
 .grocery-households > summary {
@@ -1999,7 +1994,6 @@ button.grocery-invite-role-icon[data-access-icon="save"]:is(:hover, :focus-visib
 .grocery-avatar-settings .btn-dialog-neutral { min-block-size: 40px; }
 .grocery-person-identity { display: flex; align-items: center; gap: .45rem; min-inline-size: 0; }
 .grocery-person-identity bdi { min-inline-size: 0; overflow-wrap: anywhere; }
-.grocery-household-attribution:not([hidden]) { display:block; font-size:.75rem; color:var(--text-muted); margin-block:.15rem .3rem; }
 
 /* Keep each admin identity and its remove action on one row in RTL. */
 .grocery-admin-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .35rem; align-items: center;
@@ -2012,3 +2006,47 @@ button.grocery-invite-role-icon[data-access-icon="save"]:is(:hover, :focus-visib
 .grocery-admin-remove:disabled { opacity: .55; }
 .grocery-admin-remove svg { inline-size: 20px; block-size: 20px; fill: none; stroke: currentColor; stroke-width: 1.8;
   stroke-linecap: round; stroke-linejoin: round; }
+
+.shopping-list-sharer { flex: none; display: inline-grid; place-items: center; }
+.shopping-list-sharer[hidden] { display: none; }
+.shopping-list-sharer .grocery-person-avatar { inline-size: 22px; block-size: 22px; font-size: .72rem; border: 1px solid var(--border-subtle); }
+.shopping-list-sharer svg { inline-size: 13px; block-size: 13px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Shopping navigation and the active list's small actions. */
+.grocery-shopping-header { display:flex; align-items:center; gap:8px; }
+.grocery-shopping-header .settings-trigger { order:-1; flex:none; margin:0; }
+.grocery-shopping-header:has(.shopping-list-switcher:not(.hidden)) .brand-icon { display:none; }
+.grocery-shopping-header .shopping-list-switcher { flex:1 1 auto; min-width:0; margin:0; padding:0; gap:5px; align-items:center; }
+.grocery-shopping-header .shopping-list-tabs { flex:1 1 auto; min-width:0; }
+.grocery-shopping-header .new-shopping-list-btn { margin-inline-start:auto; flex:none; min-width:44px; min-height:44px; }
+.app-main:has(#tabShoppingList.hidden) .grocery-shopping-header .brand-icon { display:grid; }
+.app-main:has(#tabShoppingList.hidden) .grocery-shopping-header .shopping-list-switcher { display:none; }
+.grocery-list-details { margin-block-start:0; }
+.grocery-list-details .section-title-group { min-width:0; }
+.grocery-list-details .section-label { overflow:hidden; min-width:0; text-overflow:ellipsis; white-space:nowrap; }
+.grocery-list-details .badge-emerald { white-space:nowrap; flex:none; }
+.grocery-list-tools { display:flex; align-items:center; gap:5px; margin-inline-start:auto; flex:none; }
+.grocery-list-tools .header-pill-btn { display:grid; place-items:center; min-width:44px; min-height:44px; padding:0; }
+.grocery-list-tools .header-pill-btn[hidden], .grocery-list-tools .header-pill-btn.hidden { display:none; }
+.grocery-list-tools .share-list-btn span { display:none; }
+.grocery-list-tools .grocery-list-trash { color:var(--text-danger,#ffacb3); border-color:#693944; background:#3c212a; }
+.grocery-photo-option { display:flex; align-items:center; gap:.55em; text-align:start; font-size:.83rem; margin:.5em 0; }
+.grocery-photo-option[hidden] { display:none; }
+.grocery-photo-option input { accent-color:#0bb979; min-width:1em; min-height:1em; }
+
+.app-main:has(#tabShoppingList:not(.hidden)) .grocery-shopping-header {
+  position:static; inline-size:auto; min-block-size:44px; margin:0 0 9px; gap:8px;
+}
+.grocery-shopping-header .shopping-list-tabs { scrollbar-width:none; }
+.grocery-shopping-header .shopping-list-chip { max-inline-size:min(12rem,100%); overflow:hidden; }
+.grocery-shopping-header .shopping-list-chip-name { overflow:hidden; text-overflow:ellipsis; }
+#tabShoppingList > .grocery-list-details { min-block-size:44px; padding-inline:0; }
+#tabShoppingList > .grocery-list-details[hidden] { display:none; }
+#tabShoppingList .grocery-list-details .section-title-group { flex:1 1 0; flex-wrap:wrap; gap:5px; }
+#tabShoppingList .grocery-list-tools .header-pill-btn { padding-inline:0; }
+
+.grocery-purchased-tools { display:flex; align-items:center; justify-content:flex-end; gap:8px; margin-block:.2em .55em; }
+.grocery-purchased-tools:has(.clear-purchased-btn.hidden) { display:none; }
+.grocery-list-details[hidden]+.grocery-purchased-tools { display:none; }
+
+#tabShoppingList .grocery-list-details .section-label { flex-shrink:0; max-inline-size:100%; }
