@@ -230,6 +230,8 @@ await test('RV app and sharing flow run against isolated browser and service fix
     const wikiCalls = [];
     let releaseWiki;
     const wikiGate = new Promise(resolve => { releaseWiki = resolve; });
+    let releaseImages;
+    const imageGate = new Promise(resolve => { releaseImages = resolve; });
     try {
       await ctx.route('https://en.wikipedia.org/w/api.php?**', async route => {
         wikiCalls.push(new URL(route.request().url()).searchParams.get('titles'));
@@ -240,7 +242,10 @@ await test('RV app and sharing flow run against isolated browser and service fix
           3:{title:'Fixture broken',original:{source:brokenImage}},
         }}},headers:{'Access-Control-Allow-Origin':'*'}});
       });
-      await ctx.route(image, route => route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="360" height="160"><rect width="360" height="160" fill="#2563eb"/><path d="M0 160L110 45 190 119 250 66 360 160Z" fill="#bfdbfe"/></svg>'}));
+      await ctx.route(image, async route => {
+        await imageGate;
+        return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="360" height="160"><rect width="360" height="160" fill="#2563eb"/><path d="M0 160L110 45 190 119 250 66 360 160Z" fill="#bfdbfe"/></svg>'});
+      });
       await ctx.route(brokenImage, route => route.abort());
       await go(page,'media-trip');
       const percentage = page.locator('#sync-percentage');
@@ -254,6 +259,12 @@ await test('RV app and sharing flow run against isolated browser and service fix
       assert.match(await indicator.innerText(), /syncing/i);
       if (process.env.RV_TEST_SCREENSHOTS) await page.screenshot({path:process.env.RV_TEST_SCREENSHOTS+'/rv-cache-progress.png',animations:'disabled'});
       releaseWiki();
+      // Keep an image pending so the post-query value cannot be hidden by Sync Complete.
+      await syncStatus.getByText('Preloading Images...', {exact:true}).waitFor();
+      assert.equal(await percentage.innerText(), '100%');
+      assert.equal(await page.locator('#sync-progress-bar').evaluate(bar => bar.style.width), '100%');
+      assert.equal(await cache('rv_sync_completed'), null);
+      releaseImages();
       await syncStatus.getByText('Sync Complete!', {exact:true}).waitFor();
       assert.equal(await percentage.innerText(), '100%');
       assert.equal(await cache('rv_sync_completed'), 'true');
@@ -272,7 +283,7 @@ await test('RV app and sharing flow run against isolated browser and service fix
       assert.equal(await percentage.innerText(), '100%');
       assert.deepEqual(wikiCalls, Array(2).fill('Fixture landscape|Fixture missing|Fixture broken'));
       assert.deepEqual(errors, []);
-    } finally { releaseWiki(); await ctx.close(); }
+    } finally { releaseWiki(); releaseImages(); await ctx.close(); }
   });
 
   await t.test('Our Trips shows the Italy deck with one or three plans, mapped public locations, and no RV-only options', async () => {
