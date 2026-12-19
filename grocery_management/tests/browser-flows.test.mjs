@@ -44,7 +44,7 @@ const modules = {
       (window.__fixtureFirebaseCalls ??= []).push(['auth', app.name,
         setup.persistence[0] === browserLocalPersistence && setup.persistence[1] === indexedDBLocalPersistence,
         setup.popupRedirectResolver === undefined]);
-      return { app, listeners: new Set(), useDeviceLanguage() {} };
+      return { app, listeners: new Set(), get currentUser() { return current(this); }, useDeviceLanguage() {} };
     };
     export const browserLocalPersistence = {}, indexedDBLocalPersistence = {}, browserPopupRedirectResolver = {};
     export class GoogleAuthProvider { setCustomParameters() {} }
@@ -60,6 +60,7 @@ const modules = {
       if (resolver !== browserPopupRedirectResolver) throw new Error('Missing popup resolver');
       sessionStorage.setItem(key(auth), 'yes');
       for (const callback of auth.listeners) callback(current(auth));
+      return {user:current(auth)};
     }
     export async function signOut(auth) {
       sessionStorage.removeItem(key(auth));
@@ -67,9 +68,10 @@ const modules = {
     }
   `,
   'firebase-firestore.js': `
+    const dbs=new WeakMap();
     export const getFirestore = app => {
-      (window.__fixtureFirebaseCalls ??= []).push(['db', app.name]);
-      return { app };
+      if (!dbs.has(app)) { (window.__fixtureFirebaseCalls ??= []).push(['db', app.name]); dbs.set(app,{app}); }
+      return dbs.get(app);
     };
     export const collection = (root, ...parts) => ({ project: root.project ?? root.app?.options.projectId, path: [root.path, ...parts].filter(Boolean).join('/') });
     export const doc = collection;
@@ -103,6 +105,13 @@ const modules = {
       data.grocery_product_catalog.rolls = { name:'לחמניות',category:'מאפים' };
     }
     data['grocery_list_groups/grocery_shopping_list/grocery_profiles'] = {};
+    data['grocery_sharer_photos'] = {};
+    if(scenario==='owner-profile')Object.assign(data[memberCollection]['grocery-policy-v2'],{listPhotos:1,listAttribution:1,listDeletion:1});
+    export const limit = max => ({max});
+    export const getDocsFromServer = async ref => {
+      const docs=Object.keys(dataFor(ref.project)[ref.path]||{}).slice(0,ref.filter?.max).map(id=>({ref:doc(ref,id)}));
+      return {empty:docs.length===0,forEach:cb=>docs.forEach(cb)};
+    };
     if(scenario==='owner-profile')data['grocery_list_groups/grocery_shopping_list/grocery_profiles']['guest@example.test']={photo:'https://lh3.googleusercontent.com/a/ProfileGuest'};
     const own = {
       grocery_access_members: { [memberEmail]: {email:memberEmail,role:'owner',authUid:'fixture'}, 'grocery-policy-v2': {version:2} },
@@ -197,13 +206,14 @@ const modules = {
     }
     export const runTransaction = async (db, fn) => {
       const updates = [];
-      await fn({ get: async ref => snapshot(ref), set: (ref, value) => updates.push(() => {
+      const result = await fn({ get: async ref => snapshot(ref), set: (ref, value) => updates.push(() => {
         const split = ref.path.lastIndexOf('/');
         const initial = lookup(ref);
         if (initial) delete dataFor(ref.project)[ref.path.slice(0, split)][ref.path.slice(split + 1)];
         write(ref, initial ? 'modified' : 'added', value);
       }), delete: ref => updates.push(() => write(ref, 'removed')) });
       updates.forEach(apply => apply());
+      return result;
     };
   `,
 };
@@ -589,7 +599,7 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
         title: text('#activeShoppingListTitle'), count: text('#shoppingCountBadge'),
         shopping: text('#navTabShoppingBtn > span'), catalog: text('#navTabCatalogBtn > span'),
         shoppingIcon: box('#navTabShoppingBtn > svg'), catalogIcon: box('#navTabCatalogBtn > svg'),
-        settings: box('#openSettingsDrawerBtn'), share: box('#shareShoppingListBtn'),
+        strip: box('#shoppingListTabs'), settings: box('#openSettingsDrawerBtn'), share: box('#shareShoppingListBtn'),
         nav: box('.bottom-nav'), add: box('#openAddShoppingItemBtn'),
         rowControls: [...document.querySelectorAll('.shopping-row')].map(row => {
           const controls = [...row.querySelectorAll('.checkbox-touch-box, .row-qty-btn, .row-text-wrap')].map(rect);
@@ -673,7 +683,8 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
         assert.ok(long.nameScroll > long.nameWidth && long.quantityScroll > long.quantityWidth, 'long text truncates rather than wrapping');
         assert.ok(geom.add.bottom <= geom.nav.top, 'navigation does not cover Add');
         for (const label of [geom.title, geom.count, geom.shopping, geom.catalog]) oneLine(label, width);
-        sameRow(geom.title.glyphs, geom.settings);
+        sameRow(geom.strip, geom.settings);
+        assert.ok(geom.title.glyphs.top >= geom.settings.bottom - 1);
         if (font === 16) {
           standardLabelSize = geom.labelSize;
           sameRow(geom.title.glyphs, geom.share);
@@ -687,8 +698,8 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
           assert.equal(checked.documentWidth, width);
           oneLine(checked.title, width);
           assert.ok(checked.targets.every(({ height, width }) => height >= 44 && width >= 44));
-          assert.ok(checked.title.glyphs.right <= checked.settings.left + 1);
-          sameRow(checked.title.glyphs, checked.settings);
+          assert.ok(checked.title.glyphs.top >= checked.settings.bottom - 1);
+          sameRow(checked.strip, checked.settings);
         }
         if (process.env.GROCERY_TEST_SCREENSHOTS) {
           await page.locator('#saveToast:popover-open').waitFor({ state: 'hidden' });
@@ -1218,8 +1229,9 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
       await tab(guest, 'ירקנייה').click();
       await row(guest, 'מלפפונים').waitFor();
       const button = guest.locator('#openSettingsDrawerBtn');
-      const picker = guest.locator('#groceryWorkspaceSelect');
-      assert.equal(await picker.isVisible(), false);
+      const strip = guest.locator('#shoppingListTabs');
+      const list = (project, id) => strip.locator(`[data-list-key="${project}:${id}"]`);
+      assert.equal(await guest.locator('#groceryWorkspaceSelect, #groceryHouseholds').count(),0);
       await button.click();
       await guest.locator('#addGroceryWorkspaceBtn').click();
       const setup = guest.locator('#firebaseSetupModal');
@@ -1231,7 +1243,7 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
       await guest.locator('#familyConnectionBtn').click();
       await row(guest, 'אורז אישי').waitFor();
       assert.equal(await guest.locator('#newShoppingListBtn').isEnabled(), true);
-      assert.equal(await picker.inputValue(), 'owner-workspace');
+      assert.equal(await list('owner-workspace','supermarket').getAttribute('aria-selected'),'true');
       if (process.env.GROCERY_CAPTURES) {
         await guest.setViewportSize({ width: 390, height: 844 });
         await guest.waitForFunction(() => !document.querySelector('#saveToast')?.matches(':popover-open'));
@@ -1256,21 +1268,23 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
         await guest.waitForFunction(() => !document.querySelector('#saveToast')?.matches(':popover-open'));
         await guest.screenshot({path:process.env.GROCERY_CAPTURES + '/grocery-workspace-shared.png'});
       }
-      const households = guest.locator('#groceryHouseholds');
-      await households.waitFor();
-      await households.locator('summary').click();
-      for (const name of ['fixture-project','owner-workspace','invited-workspace']) await households.getByRole('heading',{name:new RegExp(name)}).waitFor();
-      assert.equal(await households.locator('[data-household-key$=":supermarket"]').count(),2);
-      if (process.env.GROCERY_HOUSEHOLDS_WEB_SCREENSHOT) await households.screenshot({path:process.env.GROCERY_HOUSEHOLDS_WEB_SCREENSHOT});
-      await households.locator('[data-household-key="fixture-project:list-produce"]').click();
+      for (const [project,id] of [['fixture-project','list-produce'],['owner-workspace','supermarket'],['invited-workspace','supermarket']]) await list(project,id).waitFor();
+      assert.equal(await strip.locator('[data-list-key$=":supermarket"]').count(),2);
+      assert.equal(await guest.locator('#groceryWorkspaceSelect, #groceryHouseholds').count(),0);
+      assert.equal(await list('owner-workspace','supermarket').locator('.shopping-list-sharer').isVisible(),false);
+      for (const [project,id] of [['fixture-project','list-produce'],['invited-workspace','supermarket']]) {
+        assert.equal(await list(project,id).locator('.shopping-list-sharer').isVisible(),true);
+        assert.match(await list(project,id).getAttribute('aria-label'), /רשימה ששותפה איתי/);
+      }
+      if (process.env.GROCERY_HOUSEHOLDS_WEB_SCREENSHOT) await strip.screenshot({path:process.env.GROCERY_HOUSEHOLDS_WEB_SCREENSHOT});
+      await list('fixture-project','list-produce').click();
       await row(guest, 'מלפפונים').waitFor();
-      assert.equal(await picker.inputValue(),'fixture-project');
       assert.equal(await tab(guest,'ירקנייה').getAttribute('aria-selected'),'true');
       assert.equal(await row(guest, 'פסטה משותפת').count(), 0);
       await row(guest, 'מלפפונים').getByRole('button', { name: 'הגדל כמות' }).click();
       await row(guest, 'מלפפונים').getByText('3', {exact:true}).waitFor();
       assert.deepEqual(await guest.evaluate(() => window.__fixtureProjectWrites.map(write => write.project)), ['owner-workspace','fixture-project']);
-      await picker.selectOption('owner-workspace');
+      await list('owner-workspace','supermarket').click();
       await row(guest, 'אורז אישי').getByText('5', {exact:true}).waitFor();
       assert.deepEqual(await guest.evaluate(() => JSON.parse(localStorage.getItem('grocery_workspaces_v1')).entries.map(entry => entry.config.projectId)),
         ['fixture-project','owner-workspace','invited-workspace']);
@@ -1278,25 +1292,50 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
     } finally { await guest.evaluate(() => localStorage.removeItem('grocery_workspaces_v1')); await guest.close(); }
   });
 
-  await t.test('shows a shared Google profile in the roster and lets the account holder opt in and out', async () => {
+  await t.test('one unchecked sign-in consent scopes Google photos to that project, never the old roster', async () => {
     const profile = await scenarioPage('owner-profile', 390);
     try {
       await row(profile,'לחם').waitFor();
       await tab(profile,'ירקנייה').click(); await row(profile,'מלפפונים').waitFor();
       await profile.locator('#manageShoppingAccessBtn').click();
-      const avatar=profile.locator('#groceryInviteRoster .grocery-invite-recipient').filter({hasText:'guest@example.test'}).locator('img');
-      await avatar.waitFor();
-      assert.equal(await avatar.getAttribute('src'),'https://lh3.googleusercontent.com/a/ProfileGuest');
-      assert.equal(await avatar.getAttribute('referrerpolicy'),'no-referrer');
-      if(process.env.GROCERY_AVATAR_WEB_SCREENSHOT)await profile.locator('#groceryInviteDialog').screenshot({path:process.env.GROCERY_AVATAR_WEB_SCREENSHOT});
-      await profile.locator('#closeGroceryInviteBtn').click();await profile.locator('#openSettingsDrawerBtn').click();
+      assert.equal(await profile.locator('#groceryInviteRoster img').count(),0);
+      await profile.locator('#closeGroceryInviteBtn').click();
+      await profile.locator('#openSettingsDrawerBtn').click();
+      assert.equal(await profile.locator('#groceryPhotoChoice').isVisible(),false);
+      await profile.locator('#googleAuthBtn').click();
+      const checkbox=profile.getByRole('checkbox',{name:/להציג את תמונת Google/});
+      await checkbox.waitFor(); assert.equal(await checkbox.isChecked(),false);
       assert.deepEqual(await profile.evaluate(()=>window.__fixtureWrites),undefined);
-      await profile.locator('#groceryShareAvatarBtn').click();
-      await profile.locator('#groceryAvatarStatus').getByText(/התמונה שותפה/).waitFor();
-      await profile.locator('#groceryRemoveAvatarBtn').click();
-      await profile.locator('#groceryAvatarStatus').getByText(/התמונה הוסרה/).waitFor();
-      assert.deepEqual(await profile.evaluate(()=>window.__fixtureWrites.map(({id,type})=>[id,type])),[['fixture@example.test','added'],['fixture@example.test','removed']]);
+      await checkbox.check(); await profile.locator('#googleAuthBtn').click();
+      await profile.waitForFunction(()=>window.__fixtureWrites?.some(x=>x.path==='grocery_sharer_photos'&&x.type==='added'));
+      await profile.locator('#googleAuthBtn').click(); await checkbox.waitFor();
+      assert.equal(await checkbox.isChecked(),false);
+      await profile.locator('#googleAuthBtn').click();
+      await profile.waitForFunction(()=>window.__fixtureWrites?.some(x=>x.path==='grocery_sharer_photos'&&x.type==='removed'));
+      assert.deepEqual(await profile.evaluate(()=>window.__fixtureWrites.map(({id,type})=>[id,type])),[['fixture','added'],['fixture','removed']]);
     }finally{await profile.close();}
+  });
+
+  await t.test('manager trash is on the strip’s detail row, confirms the name, removes just the list and its items', async () => {
+    const profile=await scenarioPage('owner-profile',390);
+    try {
+      await row(profile,'לחם').waitFor();
+      const trash=profile.locator('#deleteShoppingListBtn');
+      assert.equal(await trash.isVisible(),false);
+      await tab(profile,'ירקנייה').click(); await row(profile,'מלפפונים').waitFor();
+      const aligned=await profile.evaluate(()=>{
+        const m=document.querySelector('#openSettingsDrawerBtn').getBoundingClientRect(), t=document.querySelector('#shoppingListTabs').getBoundingClientRect(), n=document.querySelector('#activeShoppingListTitle').getBoundingClientRect();
+        return Math.abs((m.top+m.bottom)-(t.top+t.bottom))<=3 && n.top>=t.bottom;
+      }); assert.equal(aligned,true);
+      if(process.env.MAKOLET_RELEASE_LAYOUT)await profile.screenshot({path:process.env.MAKOLET_RELEASE_LAYOUT});
+      await trash.click(); await profile.getByRole('heading',{name:'למחוק את "ירקנייה"?'}).waitFor();
+      if(process.env.MAKOLET_RELEASE_CONFIRM)await profile.screenshot({path:process.env.MAKOLET_RELEASE_CONFIRM});
+      await profile.locator('#confirmDeleteCancelBtn').click(); await row(profile,'מלפפונים').waitFor();
+      await trash.click(); await profile.locator('#confirmDeleteYesBtn').click();
+      await tab(profile,'ירקנייה').waitFor({state:'detached'}); await row(profile,'לחם').waitFor();
+      await profile.waitForFunction(()=>window.__fixtureWrites?.some(x=>x.path.endsWith('/list-produce/items')&&x.type==='removed'));
+      assert.equal(await tab(profile,'מאפייה').count(),1);
+    } finally { await profile.close(); }
   });
 
   await t.test('an owner can create a list, reject duplicate names, and move focus with the list tabs', async () => {
@@ -1312,8 +1351,7 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
       await editor.getByText('יש לבחור שם אחר לרשימה.', {exact:true}).waitFor();
       await input.fill('קניות לשבוע');
       await submit.click();
-      await tab(owner, 'קניות לשבוע').waitFor();
-      assert.equal(await tab(owner, 'קניות לשבוע').getAttribute('aria-selected'),'true');
+      await owner.locator('#shoppingListTabs [aria-selected=true]').getByText('קניות לשבוע', {exact:true}).waitFor();
       await owner.locator('#newShoppingListBtn').click();
       await input.fill('קניות לשבוע');
       await submit.click();
