@@ -4,6 +4,11 @@ import { attachRowEditDelete } from './shopping-row.js';
 
 export const ALL_CATEGORIES_VALUE = '__ALL__';
 
+// Run non-blocking catalog work only after the rendered shopping list has a frame.
+export function afterShoppingPaint(task) {
+  requestAnimationFrame(() => setTimeout(task, 0));
+}
+
 function getSortedUniqueCategories(catalogProducts) {
   const set = new Set();
   catalogProducts.forEach((p) => {
