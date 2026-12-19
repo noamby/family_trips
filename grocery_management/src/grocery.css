@@ -2091,3 +2091,23 @@ button.grocery-invite-role-icon[data-access-icon="save"]:is(:hover, :focus-visib
 
 .grocery-page-header #activeShoppingListTitle {font-size:inherit}
 .grocery-drawer-link > span:not(.grocery-hidden-count) {font-size:inherit}
+
+/* List-row actions use the same RTL scroll reveal as shopping rows. */
+.grocery-list-row-surface {display:flex;align-items:center;gap:3px;flex:1 1 auto;min-inline-size:0;inline-size:100%;box-sizing:border-box;padding-inline-start:var(--slide,0px);background:var(--bg-surface);border-radius:15px;}
+.grocery-list-card.grocery-list-swipe {display:flex;gap:0;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-inline:contain;}
+.grocery-list-swipe::-webkit-scrollbar {display:none;}
+.grocery-list-swipe .grocery-list-row-surface {flex:0 0 100%;scroll-snap-align:start;}
+.grocery-list-swipe-actions {flex:none;display:flex;align-self:stretch;align-items:center;gap:4px;scroll-snap-align:end;padding-inline:3px 0;}
+.grocery-list-swipe-action {width:44px;height:44px;border-radius:12px;flex:none;display:grid;place-items:center;background:var(--bg-subtle);color:var(--text-main);border:1px solid var(--border-subtle);}
+.grocery-list-swipe-action svg {width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.grocery-list-swipe-rename {color:var(--emerald-text);background:var(--emerald-soft);border-color:var(--emerald-soft-border);}
+.grocery-list-swipe-delete {color:var(--rose-text);background:var(--rose-soft);border-color:var(--rose-border);}
+.grocery-list-swipe-action:focus-visible {outline:2px solid var(--emerald-accent);outline-offset:-3px;}
+dialog.app-dialog.grocery-top-dialog {position:fixed;inset-block-start:max(12px,env(safe-area-inset-top));inset-block-end:auto;margin-block:0;max-block-size:min(88svh,36rem);overflow:auto;}
+.grocery-top-dialog p:empty {display:none;}
+.grocery-top-dialog:has(#groceryRenameListForm) .text-input {display:block;inline-size:100%;margin-block:.3em .8em;}
+.grocery-top-dialog #groceryHideConfirmText {color:var(--text-secondary);line-height:1.5;margin-block:.6em 1em;}
+
+.grocery-list-card.grocery-list-swipe {padding-inline:0;scroll-padding-inline:0;}
+.grocery-list-swipe .grocery-list-row-surface {padding-inline-end:6px;padding-inline-start:calc(6px + var(--slide,0px));}
+dialog.app-dialog.grocery-top-dialog {inset:max(12px,env(safe-area-inset-top,0px)) 0 auto;margin:0 auto;transform:none;transition-duration:.15s;}
