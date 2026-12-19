@@ -27,6 +27,7 @@ function createTripMediaCache({ getTrip, tripCacheKey, weather, renderDayNav, re
         banner.classList.remove('translate-y-[200%]', 'opacity-0');
 
         const updateVisualProgress = (pct) => {
+            pct = Math.min(100, Math.max(0, pct));
             progress.style.width = `${pct}%`;
             percentage.innerText = `${pct}%`;
             if(hubSyncBg) hubSyncBg.style.background = `conic-gradient(rgba(59,130,246,1) ${pct}%, transparent ${pct}%)`;
@@ -90,10 +91,11 @@ function createTripMediaCache({ getTrip, tripCacheKey, weather, renderDayNav, re
                     });
                 }
             } catch (e) { console.error("API Fetch Error", e); }
-            updateVisualProgress(10 + Math.floor(((b + batchSize) / totalTopics) * 90));
+            updateVisualProgress(10 + Math.floor(((b + batch.length) / totalTopics) * 90));
         }
 
         status.innerText = "Preloading Images...";
+        detailText.innerText = "Preparing images for the itinerary...";
         const totalUrls = fetchedUrls.length;
         let preloadedCount = 0;
 
