@@ -1142,8 +1142,9 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
   });
 
   await t.test('owner can appoint and revoke an admin without changing explicit grants', async () => {
-    const owner = await scenarioPage('owner', 390);
+    const owner = await scenarioPage('owner', 320);
     try {
+      await owner.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
       await row(owner, 'לחם').waitFor();
       await owner.locator('#openSettingsDrawerBtn').click();
       await owner.locator('#openGroceryAdminsBtn').click();
@@ -1160,9 +1161,18 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
       assert.equal(await input.inputValue(), '');
       const revoke = dialog.getByRole('button', { name: 'הסרת הרשאת מנהל עבור guest@example.test' });
       await revoke.waitFor();
+      const compact = dialog.locator('.grocery-admin-row').filter({ hasText: 'guest@example.test' });
+      const email = compact.locator('bdi');
+      assert.equal(await compact.getByText('מנהל', { exact: true }).count(), 0);
+      assert.equal(await revoke.locator('svg[aria-hidden=true] path').count(), 1);
+      assert.equal(await email.evaluate(el => getComputedStyle(el).whiteSpace), 'nowrap');
+      await owner.waitForFunction(() => document.querySelector('.grocery-admin-remove').getBoundingClientRect().width >= 43.99);
+      const [emailBox, removeBox] = await Promise.all([email.boundingBox(), revoke.boundingBox()]);
+      assert.ok(removeBox.width >= 43.99 && removeBox.height >= 43.99, '44px touch target');
+      assert.ok(removeBox.x + removeBox.width <= emailBox.x, 'trash is on the left in RTL');
+      assert.ok(Math.abs(emailBox.y + emailBox.height / 2 - removeBox.y - removeBox.height / 2) < 2, 'email and trash stay on one row');
       assert.equal(await dialog.getByText('fixture@example.test', { exact: true }).count(), 0, 'the protected owner is not a removable admin');
       if (process.env.GROCERY_CAPTURES) {
-        await owner.setViewportSize({ width: 390, height: 920 });
         await owner.screenshot({ path: process.env.GROCERY_CAPTURES + '/sharing-admin-grants.png' });
       }
       await dialog.locator('#closeGroceryAdminsBtn').click();

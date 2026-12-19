@@ -727,6 +727,7 @@
     import { createShoppingRow, applyRowVisualState } from "./src/shopping-row.js";
     import { createGroceryAvatar, createHouseholdDirectory, googleAvatarUrl, householdEntries, MAX_HOUSEHOLDS, renderHouseholdDirectory } from "./src/grocery-households.js";
     import { createShoppingGroups } from "./src/shopping-groups.js";
+    import { createGroceryAdminRemoveButton } from "./src/grocery-admin-row.js";
     import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
     import { initializeAuth, browserLocalPersistence, indexedDBLocalPersistence, browserPopupRedirectResolver,
       GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut }
@@ -3043,15 +3044,12 @@
       if (!admins.length) roster.textContent = "אין מנהלים נוספים.";
       for (const [email] of admins) {
         const row = document.createElement("div");
-        row.className = "grocery-invite-recipient";
+        row.className = "grocery-admin-row";
         const name = document.createElement("bdi");
         name.dir = "ltr";
         name.textContent = email;
-        const revoke = decorateGroceryRoleControl(document.createElement("button"), "none", `הסרת הרשאת מנהל עבור ${email}`);
-        revoke.type = "button";
-        revoke.disabled = state.adminsBusy;
-        revoke.addEventListener("click", () => changeGroceryAdmin(email, false));
-        row.append(name, revoke);
+        name.title = email;
+        row.append(name, createGroceryAdminRemoveButton(document, email, () => changeGroceryAdmin(email, false), state.adminsBusy));
         appendRosterAvatar(row, email);
         roster.append(row);
       }

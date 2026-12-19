@@ -2000,3 +2000,15 @@ button.grocery-invite-role-icon[data-access-icon="save"]:is(:hover, :focus-visib
 .grocery-person-identity { display: flex; align-items: center; gap: .45rem; min-inline-size: 0; }
 .grocery-person-identity bdi { min-inline-size: 0; overflow-wrap: anywhere; }
 .grocery-household-attribution:not([hidden]) { display:block; font-size:.75rem; color:var(--text-muted); margin-block:.15rem .3rem; }
+
+/* Keep each admin identity and its remove action on one row in RTL. */
+.grocery-admin-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .35rem; align-items: center;
+  min-block-size: 48px; padding-block: .14rem; border-block-end: 1px solid var(--border-subtle); }
+.grocery-admin-row .grocery-person-identity { flex-basis: auto; }
+.grocery-admin-row bdi { display: block; min-inline-size: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.grocery-admin-remove { display: inline-grid; place-items: center; inline-size: 44px; min-block-size: 44px; border-radius: .65rem;
+  color: var(--rose-text); padding: 0; background: transparent; }
+.grocery-admin-remove:hover, .grocery-admin-remove:focus-visible { background: var(--rose-soft); }
+.grocery-admin-remove:disabled { opacity: .55; }
+.grocery-admin-remove svg { inline-size: 20px; block-size: 20px; fill: none; stroke: currentColor; stroke-width: 1.8;
+  stroke-linecap: round; stroke-linejoin: round; }
