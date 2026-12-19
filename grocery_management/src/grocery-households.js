@@ -14,7 +14,7 @@ export function householdEntries(project, grant, lists) {
     const role = roleForList(grant, list.id);
     if (!name || !role) return [];
     known.add(list.id);
-    return [{ projectId: project.id, namespace: project.shopping, listId: list.id, name, role, household: householdLabel(project), own: grant.owner === true }];
+    return [{ projectId: project.id, namespace: project.shopping, listId: list.id, name, role, household: householdLabel(project), sharer: list.sharer || null, own: grant.owner === true || grant.admin === true }];
   });
 }
 
@@ -133,4 +133,39 @@ export function createGroceryAvatar(doc, name, photo) {
     avatar.append(picture);
   }
   return avatar;
+}
+
+// Both clients key the tab by the Firebase project as well as its list ID.
+export const cloudListKey = (projectId, listId) => `${projectId}:${listId}`;
+
+export function readListSharer(data) {
+  const initial = data?.initial;
+  return typeof initial === 'string' && /^[a-zא-ת]$/.test(initial)
+    ? { label: initial.toLocaleUpperCase() } : null;
+}
+
+export function renderListSharer(slot, entry) {
+  if (!entry || entry.own) {
+    slot.hidden = true;
+    slot.replaceChildren();
+    return '';
+  }
+  const actor = entry.sharer;
+  const label = actor?.label ? `שותף על ידי ${actor.label}` : 'רשימה ששותפה איתי';
+  slot.hidden = false;
+  slot.title = label;
+  const key = label + ':' + (actor?.photo || '');
+  if (slot.dataset.rendered !== key || !slot.firstElementChild) {
+    const avatar = createGroceryAvatar(slot.ownerDocument, actor?.label || '', actor?.photo);
+    if (!actor?.label) {
+      const svg = slot.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      const path = slot.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2');
+      svg.append(path); avatar.replaceChildren(svg);
+    }
+    slot.replaceChildren(avatar);
+    slot.dataset.rendered = key;
+  }
+  return label;
 }
