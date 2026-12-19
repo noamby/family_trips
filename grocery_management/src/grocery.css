@@ -614,6 +614,16 @@
       gap: 0.6rem;
     }
 
+    .shopping-category-heading {
+      margin: 0.45rem 0.25rem 0;
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      font-weight: 700;
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+    .shopping-category-heading:first-child { margin-block-start: 0; }
+
     .purchased-divider {
       padding-block-start: 0.75rem;
       padding-block-end: 0.25rem;
@@ -624,6 +634,7 @@
       view-transition-name: purchased-divider;
     }
     .purchased-divider-label {
+      margin: 0;
       font-size: 0.75rem;
       font-weight: 700;
       color: var(--text-muted);
