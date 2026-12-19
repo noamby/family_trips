@@ -398,6 +398,22 @@
 
 
   <!-- ==================== NATIVE <dialog> 1: הוספת / עריכת פריט (TOP-ANCHORED ON MOBILE) ==================== -->
+  <dialog id="groceryRenameListDialog" class="app-dialog card-dialog grocery-top-dialog" aria-labelledby="groceryRenameListTitle" closedby="any">
+    <form id="groceryRenameListForm" class="dialog-body">
+      <div class="sheet-header"><h2 id="groceryRenameListTitle" class="sheet-title">עריכת שם רשימה</h2></div>
+      <label for="groceryRenameListName" class="field-label">שם הרשימה</label>
+      <input id="groceryRenameListName" class="text-input" type="text" dir="auto" required maxlength="30" autocomplete="off" autofocus>
+      <p id="groceryRenameListError" class="validation-msg" role="alert"></p>
+      <div class="dialog-actions-row"><button id="groceryRenameListSave" class="btn-submit-emerald" type="submit">שמירת שם</button><button id="groceryRenameListCancel" class="btn-cancel" type="button">ביטול</button></div>
+    </form>
+  </dialog>
+  <dialog id="groceryHideConfirm" class="app-dialog card-dialog grocery-top-dialog" aria-labelledby="groceryHideConfirmTitle" aria-describedby="groceryHideConfirmText" closedby="any">
+    <div class="dialog-body">
+      <div class="sheet-header"><h2 id="groceryHideConfirmTitle" class="sheet-title">הסתרת רשימה</h2></div>
+      <p id="groceryHideConfirmText">הרשימה תוסתר רק אצלך, במכשיר או בדפדפן הזה. הרשימה וההרשאות אצל אחרים לא ישתנו. אפשר להחזיר אותה בכל עת דרך ״רשימות מוסתרות״ בתפריט הצד.</p>
+      <div class="dialog-actions-row"><button id="groceryHideConfirmBtn" class="btn-submit-emerald" type="button">הסתרת רשימה</button><button id="groceryHideCancel" class="btn-cancel" type="button" autofocus>ביטול</button></div>
+    </div>
+  </dialog>
   <dialog id="groceryShareDetails" class="app-dialog sheet-dialog grocery-share-details" aria-labelledby="groceryShareDetailsTitle" closedby="any">
     <div class="dialog-body">
       <div class="sheet-header"><h2 id="groceryShareDetailsTitle" class="sheet-title">פרטי השיתוף</h2><button id="groceryShareDetailsClose" type="button" class="close-x-btn" aria-label="סגירה">✕</button></div>
@@ -1278,7 +1294,7 @@
       state.pendingDeleteAction = null;
       state.pendingBulkRetryFn = null;
       state.editingShoppingTarget = null;
-      for (const dialog of [dom.shoppingFormModal, dom.catalogFormModal, dom.confirmDeleteModal, dom.bulkImportModal, dom.newShoppingListDialog, dom.groceryInviteDialog, dom.groceryAdminsDialog]) {
+      for (const dialog of [dom.shoppingFormModal, dom.catalogFormModal, dom.confirmDeleteModal, dom.bulkImportModal, dom.newShoppingListDialog, dom.groceryInviteDialog, dom.groceryAdminsDialog, document.getElementById('groceryRenameListDialog'), document.getElementById('groceryShareDetails'), document.getElementById('groceryHideConfirm')]) {
         closeModalDialog(dialog);
       }
     }
@@ -1495,7 +1511,8 @@
     let shoppingStripEntries = new Map();
     let groceryView='overview';
     const groceryOverview=installGroceryOverview({doc:document,onOpen:key=>void openOverviewList(key),onNavigate:view=>navigateGrocery(view,true),
-      onPreviewChange:()=>renderShoppingListTabs(),closeDrawer:()=>closeModalDialog(dom.settingsDrawer)});
+      onPreviewChange:()=>renderShoppingListTabs(),closeDrawer:()=>closeModalDialog(dom.settingsDrawer),
+      onRename:renameOverviewList,onDelete:(key,entry)=>void deleteOverviewList(key,entry)});
     function paintGroceryNavigation() {
       const canOpen=state.authStage==='signed-in'&&state.accessState==='allowed';
       const list=state.lists.get(state.activeListId);
@@ -1516,6 +1533,38 @@
       if(!entry || groceryOverview.isHidden(entry))return;
       await selectMainList(key,false);
       if(state.workspaceProjectId===entry.projectId)navigateGrocery('list',true);
+    }
+
+    async function overviewManagerTarget(key,expected) {
+      const fresh=shoppingStripEntries.get(key);
+      if(!fresh?.own||fresh.listId===DEFAULT_LIST_ID||fresh.projectId!==expected.projectId||fresh.accountKey!==expected.accountKey||fresh.name!==expected.name)
+        throw new Error('הרשימה השתנתה. בחרו אותה מחדש.');
+      if(fresh.projectId!==state.workspaceProjectId)await selectMainList(key,false);
+      const list=state.lists.get(fresh.listId),db=state.db,generation=state.connectGeneration;
+      const current=()=>Boolean(db&&db===state.db&&generation===state.connectGeneration&&fresh.projectId===state.workspaceProjectId&&fresh.accountKey===state.authUser?.uid&&canManageGrocery(state.grant));
+      if(!current()||!list||list.name!==expected.name)throw new Error('הרשימה כבר אינה זמינה לעריכה.');
+      return {id:fresh.listId,list,db,generation,current};
+    }
+    async function renameOverviewList(key,expected,newName) {
+      const name=cleanDisplayText(newName).slice(0,MAX_LIST_NAME),normalized=normalizeProductName(name);
+      if(!normalized)throw new Error('נא להזין שם לרשימה.');
+      if(name===expected.name)return;
+      const target=await overviewManagerTarget(key,expected);
+      if([...state.lists].some(([id,list])=>id!==target.id&&normalizeProductName(list.name)===normalized))throw new Error('כבר קיימת רשימה בשם זה.');
+      const ref=doc(getListDirectoryRef(),target.id);
+      await executeFirestoreWrite(()=>runTransaction(target.db,async tx=>{
+        const previous=(await tx.get(ref)).data();
+        if(!target.current()||!previous||previous.deleted===true||previous.name!==expected.name)throw new Error('הרשימה השתנתה. לא נשמרו שינויים.');
+        tx.set(ref,{...previous,name});
+      }));
+      showSaveConfirmation('שם הרשימה נשמר');
+    }
+    async function deleteOverviewList(key,expected) {
+      try{
+        const target=await overviewManagerTarget(key,expected);
+        if(!state.deletionReady)throw new Error('מחיקת רשימות אינה זמינה כרגע בפרויקט הזה.');
+        requestDeleteShoppingList(target.id);
+      }catch(error){showSaveConfirmation(error.message||'לא ניתן למחוק את הרשימה.');}
     }
 
     const directory = createHouseholdDirectory(rows => { householdRows = rows; renderShoppingListTabs(); });
@@ -1605,13 +1654,14 @@
               const db = sdk.getFirestore(client.app);
               const members = sdk.collection(db, GROCERY_MEMBERS_COLLECTION);
               const listsRef = sdk.collection(db, LIST_GROUPS_COLLECTION, source.shopping, 'lists');
-              let member, policy, attribution, photos, policySettled=false, listAccess, watchEpoch = 0;
+              let member, policy, attribution, photos, deletion, policySettled=false, listAccess, watchEpoch = 0;
               const recheck = () => {
                 if (closed || account !== session) return;
                 const grant = policySettled && resolveMembership(member, email, user.uid, source.shopping, policy === 2);
-                const nextAccess = JSON.stringify([grant || null, attribution === 1, photos === 1]);
+                const nextAccess = JSON.stringify([grant || null, attribution === 1, photos === 1, deletion === 1]);
                 if (nextAccess === listAccess) return;
                 listAccess = nextAccess;
+                watcher.canDelete=Boolean(grant&&deletion===1&&canManageGrocery(grant));
                 const epoch = ++watchEpoch;
                 stop(directoryListeners); watcher.refreshCounts=()=>{}; publisher.update(null, []);
                 if (!grant) return;
@@ -1714,10 +1764,10 @@
                 member=freshHouseholdSnapshot(snap)?snap.data():null; recheck();
               },()=>{member=null;recheck();}));
               authListeners.push(sdk.onSnapshot(sdk.doc(members,POLICY_DOCUMENT), {includeMetadataChanges:true}, snap=>{
-                if (!freshHouseholdSnapshot(snap)) { policySettled=false; policy=attribution=photos=null; }
-                else { policySettled=true; policy=snap.data()?.version; attribution=snap.data()?.listAttribution; photos=snap.data()?.listPhotos; }
+                if (!freshHouseholdSnapshot(snap)) { policySettled=false; policy=attribution=photos=deletion=null; }
+                else { policySettled=true; policy=snap.data()?.version; attribution=snap.data()?.listAttribution; photos=snap.data()?.listPhotos; deletion=snap.data()?.listDeletion; }
                 recheck();
-              },()=>{policy=attribution=photos=null;policySettled=false;recheck();}));
+              },()=>{policy=attribution=photos=deletion=null;policySettled=false;recheck();}));
             } catch { if(!closed&&account===session) publisher.update(null,[]); }
           }, () => { ++session; stop(authListeners); stop(directoryListeners); publisher.update(null,[]); });
         }).catch(()=>{ if(!closed)publisher.update(null,[]); });
@@ -2046,7 +2096,7 @@
       const selected=cloudListKey(state.workspaceProjectId,state.activeListId);
       const rows=new Map([...shoppingStripEntries].map(([key,entry])=>{
         const list=entry.projectId===state.workspaceProjectId?state.lists.get(entry.listId):null;
-        return [key,{...entry,count:list?.ready?[...list.items.values()].filter(row=>!row.checked).length:list?.error?null:entry.count}];
+        return [key,{...entry,canRename:entry.own&&entry.listId!==DEFAULT_LIST_ID,canDelete:entry.own&&entry.listId!==DEFAULT_LIST_ID&&(entry.projectId===state.workspaceProjectId?state.deletionReady:householdWatches.get(entry.projectId)?.canDelete===true),count:list?.ready?[...list.items.values()].filter(row=>!row.checked).length:list?.error?null:entry.count}];
       }));
       groceryOverview.render(rows, selected);
       dom.newShoppingListBtn.disabled = state.listDirectoryState !== 'ready' || !canWriteCatalog();
@@ -2139,16 +2189,16 @@
       return pending;
     }
 
-    function requestDeleteShoppingList() {
-      const id = state.activeListId, list = state.lists.get(id), generation = state.connectGeneration, db = state.db;
+    function requestDeleteShoppingList(id=state.activeListId) {
+      const list = state.lists.get(id), generation = state.connectGeneration, db = state.db;
       const current = () => generation===state.connectGeneration && db===state.db && state.deletionReady && canManageGrocery(state.grant);
-      if (!current() || id===DEFAULT_LIST_ID || !list?.ready) return;
+      if (!current() || id===DEFAULT_LIST_ID || !list) return;
       const ref = doc(getListDirectoryRef(),id), name=list.name;
       dom.confirmDeleteTitle.textContent = `למחוק את "${name}"?`;
       dom.confirmDeleteDesc.textContent = 'הרשימה והפריטים שלה יימחקו גם אצל מי שקיבל גישה אליה. אי אפשר לבטל את המחיקה.';
       dom.confirmDeleteErr.classList.add('hidden');
       state.pendingDeleteAction = async () => {
-        if (!current() || state.activeListId!==id || state.lists.get(id)!==list) throw new Error('הרשימה השתנתה.');
+        if (!current() || state.lists.get(id)!==list || list.name!==name) throw new Error('הרשימה השתנתה.');
         await executeFirestoreWrite(() => runTransaction(db, async tx => {
           const data = (await tx.get(ref)).data();
           if (!current() || cleanDisplayText(data?.name || '').slice(0,MAX_LIST_NAME)!==name) throw new Error('הרשימה השתנתה.');
@@ -2158,7 +2208,10 @@
         catch { showSaveConfirmation('הרשימה הוסרה לכולם. ניקוי הפריטים ימשיך בחיבור הבא של מנהל.'); }
         navigateGrocery('overview',true);
       };
+      dom.confirmDeleteModal.classList.add('grocery-top-dialog');
+      dom.confirmDeleteModal.addEventListener('close',()=>dom.confirmDeleteModal.classList.remove('grocery-top-dialog'),{once:true});
       openModalDialog(dom.confirmDeleteModal);
+      dom.confirmDeleteCancelBtn.focus();
     }
 
     function activateCreatedShoppingList() {
@@ -2199,6 +2252,7 @@
         dom.newShoppingListError.textContent = "יש לבחור שם תקין לרשימה.";
         return;
       }
+      if([...state.lists.values()].some(list=>normalizeProductName(list.name)===key)){dom.newShoppingListError.textContent="כבר קיימת רשימה בשם זה.";return;}
       const directoryRef = getListDirectoryRef();
       const originalId = id;
       const createdAt = Date.now();
@@ -2212,7 +2266,7 @@
             const existing = await transaction.get(ref);
             if (generation !== state.connectGeneration) throw new Error("החיבור השתנה. נסה שוב.");
             if (existing.data()?.deleted === true) continue;
-            if (existing.exists()) throw new Error("כבר קיימת רשימה בשם זה.");
+            if (existing.exists()) {if(normalizeProductName(existing.data()?.name||'')===key)throw new Error("כבר קיימת רשימה בשם זה.");continue;}
             transaction.set(ref, { name, createdAt });
             return candidate;
           }
@@ -2374,12 +2428,15 @@
       dom.confirmDeleteErr.classList.add("hidden");
 
       state.pendingDeleteAction = async () => {
+        if(purchasedIds.length>400)throw new Error('אפשר לנקות עד 400 פריטים בפעולה אחת.');
         const shoppingCol = requireShoppingTarget(target);
-        const batch = writeBatch(target.db);
-        for (const rowId of purchasedIds) {
-          batch.delete(doc(shoppingCol, rowId));
-        }
-        await executeFirestoreWrite(() => batch.commit());
+        await executeFirestoreWrite(()=>runTransaction(target.db,async transaction=>{
+          const confirmedRows=await Promise.all(purchasedIds.map(id=>transaction.get(doc(shoppingCol,id))));
+          requireShoppingTarget(target);
+          if(confirmedRows.some(item=>item.exists()&&item.data()?.checked!==true))
+            throw new Error('פריטים השתנו בזמן האישור. לא נמחקו פריטים.');
+          confirmedRows.forEach((item,index)=>{if(item.exists())transaction.delete(doc(shoppingCol,purchasedIds[index]));});
+        }));
         showSaveConfirmation("הפריטים שנקנו הוסרו מהרשימה");
       };
       openModalDialog(dom.confirmDeleteModal);
@@ -3529,7 +3586,7 @@
       });
 
       // Confirm Delete Dialog Listeners
-      document.getElementById("deleteShoppingListBtn").addEventListener("click",requestDeleteShoppingList);
+      document.getElementById("deleteShoppingListBtn").addEventListener("click",()=>requestDeleteShoppingList());
       dom.confirmDeleteYesBtn.addEventListener("click", executeConfirmedDelete);
       dom.confirmDeleteCancelBtn.addEventListener("click", () => {
         state.pendingDeleteAction = null;
