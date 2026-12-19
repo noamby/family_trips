@@ -212,7 +212,6 @@ export function applyGroceryScreen(doc,view,{canOpen=true,canCreate=false,writab
   e('groceryMainTitle').hidden=list;
   e('groceryMainTitle').textContent=hidden?'רשימות מוסתרות':catalog?'קטלוג מוצרים':'רשימות קניות';
   e('newShoppingListBtn').hidden=!overview||!canCreate;
-  e('openAddShoppingItemBtn').classList.toggle('hidden',!list||!writable);
   e('catalogThumbActions').classList.toggle('hidden',!catalog);
   for(const [id,enabled] of [['navTabShoppingBtn',overview||list],['navTabCatalogBtn',catalog],['navHiddenListsBtn',hidden]])
     e(id).setAttribute('aria-current',enabled?'page':'false');
