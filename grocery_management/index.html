@@ -216,9 +216,16 @@
           <svg class="shopping-clipboard-v2 hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
           <span class="copy-shopping-label">שיתוף</span>
         </button>
-          <button id="deleteShoppingListBtn" type="button" class="header-pill-btn grocery-list-trash" aria-label="מחיקת רשימה" title="מחיקת רשימה" hidden>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16m-10 4v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+          <button id="clearPurchasedBtn" type="button" class="header-pill-btn clear-purchased-btn hidden" aria-label="ניקוי פריטים שנקנו">
+            <svg class="topbar-icon topbar-broom" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 10 6-7a1.45 1.45 0 0 1 2 2l-6 7M7 12l5-3 5 5-3 6H3l3-4 1-4Zm0 0 7 7m-5-2-2 3"/></svg><span>ניקוי</span><small id="checkedCountText" aria-hidden="true"></small>
           </button>
+          <span id="shoppingGuestRole" role="img" class="shopping-guest-role" hidden><svg class="topbar-icon topbar-eye" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-6 10-6 10 6 10 6-3 6-10 6S2 12 2 12Zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg><svg class="topbar-icon topbar-pencil" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16-1 5 5-1L21 7l-4-4L4 16Zm11-11 4 4"/></svg><svg class="topbar-icon topbar-admin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10Zm-3-10 2 2 4-4"/></svg></span>
+        </div>
+        <div id="shoppingAddSearch" class="shopping-add-search" hidden>
+          <svg class="topbar-icon topbar-search" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 16 4 4M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z"/></svg>
+          <input id="shoppingAddQuery" type="text" dir="auto" role="combobox" aria-label="הוספת פריט חדש, חיפוש בקטלוג" aria-autocomplete="list" aria-expanded="false" aria-controls="shoppingAddResults" autocomplete="off" maxlength="120" placeholder="הוספת פריט חדש">
+          <button id="openAddShoppingItemBtn" type="button" aria-label="הוספת פריט חדש"><svg class="topbar-icon topbar-plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+          <div id="shoppingAddResults" class="shopping-add-results" role="listbox" aria-label="הצעות להוספת פריט" hidden></div>
         </div>
     </header>
 
@@ -254,29 +261,14 @@
           <button id="manageShoppingAccessBtn" type="button" class="header-pill-btn shopping-access-trigger hidden" aria-haspopup="dialog" aria-controls="groceryInviteDialog" aria-label="ניהול גישה לרשימה" title="ניהול גישה לרשימה">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m1-15a3 3 0 0 1 0 6m2 3a4 4 0 0 1 3 4v2"/></svg>
           </button>
-          <span id="shoppingGuestRole" role="img" class="shopping-guest-role hidden">
-            <svg class="shopping-guest-eye" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-6 10-6 10 6 10 6-3 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg>
-            <svg class="shopping-guest-pencil" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 16-1 5 5-1L21 7l-4-4L4 16Zm11-11 4 4"/></svg>
-          </span>
 
           <span id="shoppingCountBadge" class="badge-emerald tabular-nums">0 לקנייה</span>
         </div>
+          <button id="deleteShoppingListBtn" type="button" class="header-pill-btn grocery-list-trash" aria-label="מחיקת רשימה" title="מחיקת רשימה" hidden>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16m-10 4v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+          </button>
 
-      </div>
-      <div class="grocery-purchased-tools">
-        <span id="checkedCountText" class="checked-subtext tabular-nums"></span>
-        <button
-          id="clearPurchasedBtn"
-          type="button"
-          class="header-pill-btn clear-purchased-btn hidden"
-          title="מחיקת כל הפריטים שסומנו כנקנו"
-          aria-label="מחק את כל הפריטים שסומנו כנקנו"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
-          </svg>
-          <span>נקה שנקנו</span>
-        </button>
+
       </div>
 
 
@@ -292,9 +284,7 @@
           </svg>
         </div>
         <h2 class="empty-title">רשימת הקניות ריקה</h2>
-        <p class="empty-desc">
-          לחץ על הכפתור <strong>"הוספת פריט"</strong> למטה כדי להוסיף מוצרים לקנייה הנוכחית.
-        </p>
+        <p class="empty-desc">אין כרגע פריטים ברשימה.</p>
       </div>
 
       <div id="shoppingRowsContainer" class="shopping-rows-list">
@@ -378,14 +368,6 @@
   <!-- ==================== ONE-HANDED THUMB ACTION ZONE ==================== -->
   <div class="thumb-action-zone">
     <div class="thumb-action-inner">
-      <!-- Tab 1 Primary Action -->
-      <button id="openAddShoppingItemBtn" type="button" class="fab-primary-emerald">
-        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 5v14"/><path d="M5 12h14"/>
-        </svg>
-        <span>הוספת פריט</span>
-      </button>
-
       <!-- Tab 2 Actions -->
       <div id="catalogThumbActions" class="catalog-thumb-bar hidden">
         <button id="openAddCatalogProductBtn" type="button" class="fab-primary-indigo">
@@ -755,6 +737,7 @@
 
   <!-- ==================== APPLICATION LOGIC & FIREBASE MODULAR SDK v10 ==================== -->
   <script type="module">
+    import { installAddItemSearch, paintListRole, setCleanupConfirmation } from './src/grocery-list-topbar.js';
     import { installGroceryGuides } from "./src/grocery-guides.js";
     import { createFirebaseClient } from "../shared/firebase-client.js";
     import { buildShoppingListShareText } from "./src/shopping-share.js";
@@ -2347,7 +2330,8 @@
 
       dom.shoppingCountBadge.textContent =
         uncheckedCount === 0 && total > 0 ? "הכל נקנה!" : `${uncheckedCount} לקנייה`;
-      dom.checkedCountText.textContent = checkedCount > 0 ? `${checkedCount} סומנו כנקנו` : "";
+      dom.checkedCountText.textContent = checkedCount > 0 ? String(checkedCount) : "";
+    dom.clearPurchasedBtn.setAttribute('aria-label', `ניקוי פריטים שנקנו, ${checkedCount} מסומנים`);
       dom.clearPurchasedBtn.classList.toggle("hidden", checkedCount === 0 || !canEditList());
       renderShoppingListTabs();
     }
@@ -2436,10 +2420,7 @@
       }
 
       dom.confirmDeleteTitle.textContent = target.id === DEFAULT_LIST_ID ? "ניקוי פריטים שנקנו" : `ניקוי פריטים שנקנו: ${listName}`;
-      dom.confirmDeleteDesc.textContent =
-        purchasedIds.length === 1
-          ? "למחוק פריט אחד שסומן כנקנה? הפעולה אינה ניתנת לביטול."
-          : `למחוק ${purchasedIds.length} פריטים שסומנו כנקנו? הפעולה אינה ניתנת לביטול.`;
+      setCleanupConfirmation(dom, purchasedIds.length);
       dom.confirmDeleteErr.classList.add("hidden");
 
       state.pendingDeleteAction = async () => {
@@ -2449,7 +2430,7 @@
           const confirmedRows=await Promise.all(purchasedIds.map(id=>transaction.get(doc(shoppingCol,id))));
           requireShoppingTarget(target);
           if(confirmedRows.some(item=>item.exists()&&item.data()?.checked!==true))
-            throw new Error('פריטים השתנו בזמן האישור. לא נמחקו פריטים.');
+            throw new Error('פריטים השתנו בזמן האישור. לא בוצע ניקוי.');
           confirmedRows.forEach((item,index)=>{if(item.exists())transaction.delete(doc(shoppingCol,purchasedIds[index]));});
         }));
         showSaveConfirmation("הפריטים שנקנו הוסרו מהרשימה");
@@ -2508,20 +2489,20 @@
       dom.itemNameInput.removeAttribute("aria-activedescendant");
     }
 
-    function openAddShoppingModal() {
+    function openAddShoppingModal(name = "") {
       state.editingShoppingTarget = captureShoppingTarget();
       if (!state.editingShoppingTarget) return;
       state.editingShoppingId = null;
       dom.shoppingFormTitle.textContent = state.activeListId === DEFAULT_LIST_ID ? "הוספת פריט לרשימה" : `הוספת פריט: ${activeShoppingListName()}`;
       dom.shoppingFormSubmitText.textContent = "הוספה לרשימה";
-      dom.itemNameInput.value = "";
+      dom.itemNameInput.value = name;
       dom.itemQtyInput.value = "1"; // Default quantity is always "1"
       dom.itemNoteInput.value = "";
       dom.itemNameValidationMsg.classList.add("hidden");
       dom.shoppingFormErrorBox.classList.add("hidden");
       hideAutocompleteListbox();
       openModalDialog(dom.shoppingFormModal);
-      setTimeout(() => dom.itemNameInput.focus(), 50);
+      if (!name) setTimeout(() => { if (dom.shoppingFormModal.open) dom.itemNameInput.focus(); }, 50);
     }
 
     function openEditShoppingModal(rowId) {
@@ -2899,9 +2880,10 @@
     }
 
     async function executeConfirmedDelete() {
-      if (!state.pendingDeleteAction) return;
+      if (!state.pendingDeleteAction || dom.confirmDeleteYesBtn.disabled) return;
       dom.confirmDeleteYesBtn.disabled = true;
-      dom.confirmDeleteYesBtn.textContent = "מוחק...";
+      const cleanup = dom.confirmDeleteModal.dataset.purchasedCleanup === 'true';
+      dom.confirmDeleteYesBtn.textContent = cleanup ? "מנקה…" : "מוחק...";
       dom.confirmDeleteErr.classList.add("hidden");
 
       try {
@@ -2910,11 +2892,11 @@
         closeModalDialog(dom.confirmDeleteModal);
       } catch (err) {
         console.error("Delete failed:", err);
-        dom.confirmDeleteErr.textContent = err?.message || "המחיקה נכשלה. בדוק חיבור ונסה שוב.";
+        dom.confirmDeleteErr.textContent = err?.message || (cleanup ? "הניקוי נכשל. נסה שוב." : "המחיקה נכשלה. נסה שוב.");
         dom.confirmDeleteErr.classList.remove("hidden");
       } finally {
         dom.confirmDeleteYesBtn.disabled = false;
-        dom.confirmDeleteYesBtn.textContent = "מחק";
+        dom.confirmDeleteYesBtn.textContent = dom.confirmDeleteModal.open && cleanup ? "ניקוי" : "מחק";
       }
     }
 
@@ -3099,18 +3081,22 @@
       return Array.from(state.roster.entries()).filter(([email, { grant }]) => email !== normalizeMembershipEmail(state.authUser?.email) && roleForList(grant, listId));
     }
 
+    const listAddSearch = installAddItemSearch({
+      doc: document,
+      scope: () => groceryView === 'list' && captureShoppingTarget() ? JSON.stringify([state.connectGeneration, state.workspaceProjectId, state.activeListId]) : null,
+      products: () => canReadCatalog() ? state.catalogProducts.values() : [],
+      open: openAddShoppingModal,
+      onFocus: () => startCatalogSubscription(state.connectGeneration),
+    });
+
     function renderShoppingAccess() {
       const listRole = roleForList(state.grant, state.activeListId);
       const owner = state.canInvite && state.lists.has(state.activeListId);
       const icon = dom.manageShoppingAccessBtn;
       icon.classList.toggle("hidden", !owner);
-      const guestRole = Boolean(state.policyReady && !canManageGrocery(state.grant) && listRole);
-      dom.shoppingGuestRole.classList.toggle("hidden", !guestRole);
-      dom.shoppingGuestRole.dataset.role = guestRole ? listRole : "";
-      const roleLabel = guestRole ? accessRoleLabel(listRole) : "";
-      dom.shoppingGuestRole.setAttribute("aria-label", roleLabel);
-      dom.shoppingGuestRole.title = roleLabel;
-      dom.shareShoppingListBtn.classList.toggle("shopping-copy-with-access", owner || guestRole);
+      const role = state.lists.has(state.activeListId) && listRole ? (canManageGrocery(state.grant) ? 'admin' : listRole) : null;
+      paintListRole(dom.shoppingGuestRole, role);
+      dom.shareShoppingListBtn.classList.toggle("shopping-copy-with-access", Boolean(role));
       dom.shareShoppingListBtn.querySelector(".copy-shopping-label").textContent = state.policyReady ? "העתק" : "שיתוף";
       dom.shareShoppingListBtn.querySelector("svg").classList.toggle("hidden", state.policyReady);
       dom.shareShoppingListBtn.querySelector(".shopping-clipboard-v2").classList.toggle("hidden", !state.policyReady);
@@ -3119,7 +3105,7 @@
       const label = `ניהול גישה ל${activeShoppingListName()}${count ? `, משותפת עם ${count}` : ""}`;
       icon.setAttribute("aria-label", label);
       icon.title = label;
-      dom.openAddShoppingItemBtn.classList.toggle("hidden", groceryView !== "list" || listRole === "view" || !listRole);
+      listAddSearch.refresh();
       dom.catalogThumbActions.classList.toggle("hidden", state.activeTab !== "catalog" || (state.grant && !canWriteCatalog()));
     }
 
@@ -3529,7 +3515,6 @@
       dom.clearPurchasedBtn.addEventListener("click", handleClearPurchasedItems);
       dom.shareShoppingListBtn.addEventListener("click", handleShareShoppingList);
 
-      dom.openAddShoppingItemBtn.addEventListener("click", openAddShoppingModal);
       dom.closeShoppingFormBtn.addEventListener("click", closeShoppingModal);
 
       dom.itemNameInput.addEventListener("input", () => {
@@ -3603,6 +3588,12 @@
       // Confirm Delete Dialog Listeners
       document.getElementById("deleteShoppingListBtn").addEventListener("click",()=>requestDeleteShoppingList());
       dom.confirmDeleteYesBtn.addEventListener("click", executeConfirmedDelete);
+  dom.confirmDeleteModal.addEventListener('close', () => {
+    if (dom.confirmDeleteModal.open) return;
+    delete dom.confirmDeleteModal.dataset.purchasedCleanup;
+    dom.confirmDeleteYesBtn.textContent = 'מחק';
+    state.pendingDeleteAction = null;
+  });
       dom.confirmDeleteCancelBtn.addEventListener("click", () => {
         state.pendingDeleteAction = null;
         closeModalDialog(dom.confirmDeleteModal);
