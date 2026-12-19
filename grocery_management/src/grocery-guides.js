@@ -57,18 +57,6 @@ export function installGroceryGuides({ getStorage = () => localStorage } = {}) {
           <button type="button" class="btn-dialog-neutral" data-guide="previous">הקודם</button>
           <button type="button" class="btn-submit-emerald" data-guide="next"></button>
         </div>
-        <button type="button" class="grocery-guide-quiet" data-guide="motion"></button>
-      </section>
-      <section data-guide="final" hidden>
-        <h3 tabindex="-1" data-guide="done">סיימתם את המדריך</h3>
-        <p>אפשר לחזור אליו בכל עת דרך ״מדריכים״ בתפריט הצד.</p>
-        <div class="grocery-guide-actions">
-          <button type="button" class="btn-submit-emerald" data-guide="finish">סיום</button>
-          <button type="button" class="btn-dialog-neutral" data-guide="mute">לא להציג שוב</button>
-        </div>
-        <p class="grocery-guide-detail" data-guide="scope">הבחירה מכבה רק את ההצגה האוטומטית במכשיר או בדפדפן הזה.</p>
-        <p class="grocery-guide-error" data-guide="error" role="alert" hidden></p>
-        <button type="button" class="grocery-guide-quiet" data-guide="last">חזרה לדוגמה האחרונה</button>
       </section>
     </div>`;
   document.body.append(dialog);
@@ -76,7 +64,7 @@ export function installGroceryGuides({ getStorage = () => localStorage } = {}) {
   const part = key => dialog.querySelector(`[data-guide="${key}"]`);
   const title = dialog.querySelector('#groceryGuideTitle');
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let guide = onboarding, lessons = onboarding.lessons, index = 0, mode = '', animationOverride = null;
+  let guide = onboarding, lessons = onboarding.lessons, index = 0, mode = '';
   let launchHandled = false, returnFocus;
 
   function readSeen() {
@@ -108,16 +96,13 @@ export function installGroceryGuides({ getStorage = () => localStorage } = {}) {
   }
   function paintMedia() {
     const lesson = lessons[index];
-    const animate = animationOverride ?? !motion.matches;
     const media = part('media');
     media.alt = lesson.alt;
-    media.src = animate ? lesson.gif : lesson.still;
-    part('motion').textContent = animate ? 'הצגת תמונה במקום הנפשה' : 'הפעלת הנפשה';
+    media.src = motion.matches ? lesson.still : lesson.gif;
   }
   function paint(nextMode) {
     mode = nextMode;
-    for (const panel of ['offer', 'example', 'final']) part(panel).hidden = panel !== mode;
-    part('error').hidden = true;
+    for (const panel of ['offer', 'example']) part(panel).hidden = panel !== mode;
     if (mode === 'example') {
       const lesson = lessons[index];
       part('lesson').textContent = lesson.title;
@@ -128,19 +113,15 @@ export function installGroceryGuides({ getStorage = () => localStorage } = {}) {
       paintMedia();
     } else {
       part('media').removeAttribute('src');
-      if (mode === 'final') {
-        part('mute').hidden = guide !== onboarding;
-        part('scope').hidden = guide !== onboarding;
-      }
     }
     dialog.scrollTop = 0;
-    const heading = mode === 'offer' ? title : part(mode === 'example' ? 'lesson' : 'done');
+    const heading = mode === 'offer' ? title : part('lesson');
     if (dialog.open) heading.focus({ preventScroll: true });
   }
   function open(entry, selected, openingMode) {
     launchHandled = true;
     returnFocus = drawerTrigger;
-    guide = entry; lessons = selected; index = 0; animationOverride = null;
+    guide = entry; lessons = selected; index = 0;
     title.textContent = entry.title;
     paint(openingMode);
     if (!dialog.open) dialog.showModal();
@@ -162,26 +143,21 @@ export function installGroceryGuides({ getStorage = () => localStorage } = {}) {
   }
   trigger.addEventListener('click', () => { drawer.close(); open(onboarding, onboarding.lessons, 'example'); });
   part('start').addEventListener('click', () => paint('example'));
-  for (const key of ['close', 'later', 'finish']) part(key).addEventListener('click', () => dialog.close());
+  for (const key of ['close', 'later']) part(key).addEventListener('click', () => dialog.close());
   part('previous').addEventListener('click', () => { if (index > 0) { index--; paint('example'); } });
   part('next').addEventListener('click', () => {
     if (mode !== 'example') return;
     markReleaseStepViewed();
     if (index + 1 < lessons.length) { index++; paint('example'); }
-    else paint('final');
-  });
-  part('last').addEventListener('click', () => { index = lessons.length - 1; paint('example'); });
-  part('motion').addEventListener('click', () => { animationOverride = !(animationOverride ?? !motion.matches); paintMedia(); });
-  motion.addEventListener('change', () => { animationOverride = null; if (dialog.open && mode === 'example') paintMedia(); });
-  part('mute').addEventListener('click', () => {
-    if (mode !== 'final' || guide !== onboarding) return;
-    try { getStorage().setItem(ONBOARDING_OFF_KEY, '1'); dialog.close(); }
-    catch {
-      const error = part('error');
-      error.textContent = 'לא ניתן לשמור את הבחירה במכשיר הזה. אפשר לסיים את המדריך בלי לשמור.';
-      error.hidden = false;
+    else {
+      if (guide === onboarding) {
+        try { getStorage().setItem(ONBOARDING_OFF_KEY, '1'); }
+        catch { /* Storage failure must not trap the user in the guide. */ }
+      }
+      dialog.close();
     }
   });
+  motion.addEventListener('change', () => { if (dialog.open && mode === 'example') paintMedia(); });
   dialog.addEventListener('close', () => {
     if (dialog.open) return;
     mode = '';
