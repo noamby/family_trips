@@ -708,7 +708,7 @@
     import { stepQuantityValue } from "./src/shopping-quantity.js";
     import { cleanDisplayText, normalizeProductName } from "./src/grocery-text.js";
     import { extractCatalogRecords, UNCATEGORIZED_LABEL } from "./src/catalog-records.js";
-    import { ALL_CATEGORIES_VALUE, createCatalogView } from "./src/catalog-view.js";
+    import { ALL_CATEGORIES_VALUE, afterShoppingPaint, createCatalogView } from "./src/catalog-view.js";
     import { createGroceryTheme } from "./src/grocery-theme.js";
     import { createShoppingRow, applyRowVisualState } from "./src/shopping-row.js";
     import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -792,6 +792,7 @@
       catalogCollectionName: DEFAULT_CATALOG_COLLECTION,
       connectGeneration: 0,
       unsubCatalog: null,
+      catalogQueuedGeneration: -1,
       pendingRetryFn: null,
       pendingBulkRetryFn: null,
       pendingDeleteAction: null
@@ -1548,6 +1549,21 @@
         return;
       }
       subscribeToListDirectory(generation, restoreList);
+      if (state.activeTab === "catalog") startCatalogSubscription(generation);
+    }
+
+    function queueCatalogAfterShoppingPaint(generation) {
+      if (!canReadCatalog() || state.unsubCatalog || state.catalogQueuedGeneration === generation) return;
+      state.catalogQueuedGeneration = generation;
+      afterShoppingPaint(() => {
+        if (generation !== state.connectGeneration) return;
+        if (state.lists.get(state.activeListId)?.ready) startCatalogSubscription(generation);
+        else state.catalogQueuedGeneration = -1;
+      });
+    }
+
+    function startCatalogSubscription(generation) {
+      if (generation !== state.connectGeneration || state.unsubCatalog || !state.db || !canReadCatalog()) return;
       state.unsubCatalog = onSnapshot(getCatalogCollectionRef(), { includeMetadataChanges: true }, (snapshot) => {
         if (generation !== state.connectGeneration) return;
         const previousSync = state.catalogSyncState;
@@ -1800,6 +1816,7 @@
         dom.shareShoppingListBtn.disabled = !list?.ready;
         updateShoppingCloudStatus();
         if (state.activeTab === "catalog" && state.catalogProducts.size > 0) renderCatalogView();
+        if (list?.ready) queueCatalogAfterShoppingPaint(generation);
       };
       if (animate) runWithViewTransition(apply);
       else apply();
@@ -3069,7 +3086,10 @@
 
         dom.tabShoppingList.classList.toggle("hidden", !isShopping);
         dom.tabProductCatalog.classList.toggle("hidden", isShopping);
-        if (!isShopping) renderCatalogView();
+        if (!isShopping) {
+          renderCatalogView();
+          startCatalogSubscription(state.connectGeneration);
+        }
 
         renderShoppingAccess();
 
