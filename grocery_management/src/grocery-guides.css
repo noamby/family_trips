@@ -18,7 +18,7 @@ dialog.app-dialog.grocery-guide-dialog {
 .grocery-guide-body h3 { font-size:1.13rem; margin: .2rem 0 .6rem; }
 .grocery-guide-body :is(h2,h3):focus { outline: none; }
 .grocery-guide-body p { font-size:.94rem; margin:.7rem 0; line-height:1.55; }
-.grocery-guide-body img { display:block; inline-size:100%; block-size:auto; aspect-ratio:520/441; border-radius:.82rem; border:1px solid var(--border-subtle); }
+.grocery-guide-body img { display:block; inline-size:100%; block-size:auto; max-block-size:56dvh; object-fit:contain; background:var(--bg-app); border-radius:.82rem; border:1px solid var(--border-subtle); }
 .grocery-guide-actions { display:grid; grid-auto-columns:minmax(0, 1fr); grid-auto-flow:column; gap:.55rem; }
 .grocery-guide-actions button { min-block-size:44px; inline-size:100%; white-space:normal; }
 .grocery-guide-actions button:disabled { opacity:.52; cursor:default; }

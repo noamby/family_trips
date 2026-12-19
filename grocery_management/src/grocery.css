@@ -2029,7 +2029,8 @@ button.grocery-invite-role-icon[data-access-icon="save"]:is(:hover, :focus-visib
 .grocery-list-tools .header-pill-btn { display:grid; place-items:center; min-width:44px; min-height:44px; padding:0; }
 .grocery-list-tools .header-pill-btn[hidden], .grocery-list-tools .header-pill-btn.hidden { display:none; }
 .grocery-list-tools .share-list-btn span { display:none; }
-.grocery-list-tools .grocery-list-trash { color:var(--text-danger,#ffacb3); border-color:#693944; background:#3c212a; }
+.grocery-list-details .grocery-list-trash[hidden] { display:none; }
+.grocery-list-details .grocery-list-trash { min-inline-size:44px; min-block-size:44px; padding:0; color:var(--text-danger,#ffacb3); border-color:#693944; background:#3c212a; }
 .grocery-photo-option { display:flex; align-items:center; gap:.55em; text-align:start; font-size:.83rem; margin:.5em 0; }
 .grocery-photo-option[hidden] { display:none; }
 .grocery-photo-option input { accent-color:#0bb979; min-width:1em; min-height:1em; }
@@ -2103,7 +2104,7 @@ button.grocery-invite-role-icon[data-access-icon="save"]:is(:hover, :focus-visib
 .grocery-list-swipe-rename {color:var(--emerald-text);background:var(--emerald-soft);border-color:var(--emerald-soft-border);}
 .grocery-list-swipe-delete {color:var(--rose-text);background:var(--rose-soft);border-color:var(--rose-border);}
 .grocery-list-swipe-action:focus-visible {outline:2px solid var(--emerald-accent);outline-offset:-3px;}
-dialog.app-dialog.grocery-top-dialog {position:fixed;inset-block-start:max(12px,env(safe-area-inset-top));inset-block-end:auto;margin-block:0;max-block-size:min(88svh,36rem);overflow:auto;}
+dialog.app-dialog:is(.grocery-top-dialog,[data-purchased-cleanup="true"]) {position:fixed;inset-block-start:max(12px,env(safe-area-inset-top));inset-block-end:auto;margin-block:0;max-block-size:min(88svh,36rem);overflow:auto;}
 .grocery-top-dialog p:empty {display:none;}
 .grocery-top-dialog:has(#groceryRenameListForm) .text-input {display:block;inline-size:100%;margin-block:.3em .8em;}
 .grocery-top-dialog #groceryHideConfirmText {color:var(--text-secondary);line-height:1.5;margin-block:.6em 1em;}
@@ -2111,3 +2112,132 @@ dialog.app-dialog.grocery-top-dialog {position:fixed;inset-block-start:max(12px,
 .grocery-list-card.grocery-list-swipe {padding-inline:0;scroll-padding-inline:0;}
 .grocery-list-swipe .grocery-list-row-surface {padding-inline-end:6px;padding-inline-start:calc(6px + var(--slide,0px));}
 dialog.app-dialog.grocery-top-dialog {inset:max(12px,env(safe-area-inset-top,0px)) 0 auto;margin:0 auto;transform:none;transition-duration:.15s;}
+
+/* Keep the list's controls together at the top while its rows scroll. */
+.app-main:has(#tabShoppingList:not(.hidden)) {
+  padding-block-start: 0;
+  padding-block-end: max(1rem, env(safe-area-inset-bottom, 0px));
+}
+.app-main:has(#tabShoppingList:not(.hidden)) .grocery-page-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 8;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding-block-start: var(--app-top-pad);
+  padding-block-end: 8px;
+  background: var(--bg-app);
+  box-shadow: 0 4px 8px -5px #0006;
+}
+.grocery-page-header #activeShoppingListTitle {
+  flex: 1 1 0;
+  min-inline-size: 3.25em;
+  font-size: inherit;
+}
+.grocery-page-header .topbar-icon {
+  inline-size: 18px;
+  block-size: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.grocery-page-header .shopping-guest-role {
+  inline-size: 30px;
+  block-size: 30px;
+  flex-basis: 30px;
+  background: var(--emerald-soft);
+  color: var(--emerald-text);
+  border: 1px solid var(--emerald-soft-border);
+}
+.grocery-page-header .shopping-guest-role .topbar-icon { inline-size: 15px; block-size: 15px; }
+.shopping-guest-role:not([data-role="write"]) .topbar-pencil,
+.shopping-guest-role:not([data-role="view"]) .topbar-eye,
+.shopping-guest-role:not([data-role="admin"]) .topbar-admin { display: none; }
+.grocery-list-tools .clear-purchased-btn {
+  position: relative;
+  display: inline-flex;
+  gap: .23rem;
+  padding-inline: .4rem;
+  color: var(--text-main);
+  border-color: var(--border-subtle);
+  background: var(--bg-surface);
+}
+.clear-purchased-btn small {
+  position: absolute;
+  inset-inline-start: -2px;
+  inset-block-start: -4px;
+  min-inline-size: 1.07rem;
+  padding: 0 .19rem;
+  border-radius: 999px;
+  background: var(--text-main);
+  color: var(--bg-app);
+  font: 750 .65rem/1.35 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--bg-app);
+}
+.shopping-add-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 0 100%;
+  min-inline-size: 0;
+  padding-inline-start: .65rem;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 13px;
+}
+.shopping-add-search:focus-within { border-color: var(--emerald-accent); }
+.shopping-add-search input {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding-inline: .5rem;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  font-size: 1rem;
+  color: var(--text-main);
+  text-align: right;
+  outline: none;
+}
+.shopping-add-search input::placeholder { color: var(--text-secondary); opacity: 1; }
+#openAddShoppingItemBtn {
+  min-block-size: 44px;
+  inline-size: 44px;
+  background: transparent;
+  border-radius: 12px;
+  color: var(--emerald-text);
+}
+.shopping-add-results {
+  position: absolute;
+  inset-inline: -1px;
+  inset-block-start: calc(100% + 4px);
+  z-index: 1;
+  max-block-size: min(235px, 38dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  box-shadow: var(--shadow-float);
+}
+.shopping-add-results .suggestion-item-btn {
+  inline-size: 100%;
+  min-block-size: 44px;
+  justify-content: start;
+  text-align: start;
+}
+.shopping-add-results .shopping-add-custom { color: var(--emerald-text); }
+.shopping-add-results [aria-selected="true"] { background: var(--emerald-soft); }
+#tabShoppingList { scroll-margin-block-start: 110px; }
+#tabShoppingList .shopping-row { scroll-margin-block-start: 110px; }
+@media (max-width: 360px) {
+  .app-main:has(#tabShoppingList:not(.hidden)) .grocery-page-header { gap: 3px; margin-inline: -9px; }
+  .grocery-list-tools { gap: 3px; }
+  .grocery-list-tools .clear-purchased-btn { gap: .18rem; padding-inline: .28rem; }
+  .grocery-page-header .shopping-guest-role { inline-size: 26px; block-size: 26px; flex-basis: 26px; }
+}

@@ -545,7 +545,7 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
       for (const name of ['lists','items','catalog']) {
         await active.evaluate(async (img, name) => {
           await img.decode();
-          if (!img.currentSrc.endsWith(`/${name}.gif`) || img.naturalWidth !== 520) throw Error(`Wrong default image: ${img.currentSrc}`);
+          if (!img.currentSrc.endsWith(`/${name}.gif`) || img.naturalWidth !== (name === 'items' ? 320 : 520)) throw Error(`Wrong default image: ${img.currentSrc}`);
         }, name);
         await p.getByRole('button', { name:'הצגת תמונה במקום הנפשה' }).waitFor();
         const first = await active.screenshot();
@@ -603,15 +603,46 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
   await t.test('shopping autocomplete uses the synced catalog before catalog rows are rendered', async () => {
     await page.waitForFunction(() => document.getElementById('dbStatusText').textContent.includes('מסונכרן לענן'));
     assert.equal(await page.locator('.catalog-product-row').count(), 0);
-    await page.locator('#openAddShoppingItemBtn').click();
-    await page.locator('#itemNameInput').fill('תפו');
-    await page.getByRole('option', { name: /תפוחים/ }).waitFor();
+    const search = page.locator('#shoppingAddQuery');
+    const options = page.locator('#shoppingAddResults');
+    await search.fill('תפו');
+    await options.getByRole('option', { name: 'תפוחים', exact:true }).waitFor();
+    assert.equal(await page.locator('#shoppingFormModal').evaluate(el=>el.open),false);
+    await options.getByRole('option', { name: 'תפוחים', exact:true }).click();
+    assert.equal(await page.locator('#itemNameInput').inputValue(),'תפוחים');
+    assert.equal(await row(page,'תפוחים').count(),0);
     await page.locator('#closeShoppingFormBtn').click();
     await page.locator('#shoppingFormModal').waitFor({state:'hidden'});
     assert.equal(await page.locator('.catalog-product-row').count(), 0);
     await goDrawer(page,'catalog');
     await page.locator('.catalog-product-row').filter({hasText:'תפוחים'}).waitFor();
     await goDrawer(page,'shopping');
+  });
+  await t.test('the toolbar and item search stay pinned, with the role at the far left', async () => {
+    await tab(page, 'סופר').click(); await row(page,'לחם').waitFor();
+    const search=page.locator('#shoppingAddQuery'), header=page.locator('.grocery-page-header');
+    const role=page.getByRole('img',{name:'אדמין'}), clear=page.locator('#clearPurchasedBtn');
+    const left=await role.boundingBox(), broom=await clear.boundingBox();
+    assert.ok(left.x+left.width<=broom.x);
+    assert.equal(await role.innerText(),'');
+    await page.locator('#shoppingRowsContainer').evaluate(el=>{
+      const spacer=document.createElement('div'); spacer.id='test-scroll-spacer'; spacer.style.height='1650px'; el.append(spacer);
+    });
+    try {
+      await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+      const before=await header.boundingBox(), searchBefore=await search.boundingBox();
+      await page.evaluate(()=>window.scrollTo({top:320,behavior:'instant'}));
+      await page.waitForFunction(()=>window.scrollY>100);
+      assert.deepEqual(await header.boundingBox(),before);
+      assert.deepEqual(await search.boundingBox(),searchBefore);
+      await search.fill('פריט מהבית');
+      await page.locator('#shoppingAddResults').getByRole('option',{name:'הוספת פריט חדש',exact:true}).click();
+      assert.equal(await page.locator('#itemNameInput').inputValue(),'פריט מהבית');
+      assert.equal(await row(page,'פריט מהבית').count(),0);
+      await page.locator('#closeShoppingFormBtn').click();
+    } finally {
+      await page.evaluate(()=>{document.getElementById('test-scroll-spacer')?.remove();window.scrollTo({top:0,behavior:'instant'});});
+    }
   });
   await t.test('the second list has its own rows, clipboard text and mutations', async () => {
     await tab(page, 'ירקנייה').click();
@@ -632,6 +663,8 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
     await carrotRow.getByRole('checkbox').check();
     await copyList(page, '2 מלפפונים');
     await page.locator('#clearPurchasedBtn').click();
+    assert.match(await page.locator('#confirmDeleteDesc').innerText(),/לנקות מהרשימה/);
+    assert.equal(await page.locator('#confirmDeleteYesBtn').innerText(),'ניקוי');
     await page.locator('#confirmDeleteYesBtn').click();
     await row(page, 'גזר').waitFor({ state: 'detached' });
     assert.deepEqual(await page.evaluate(() => window.__fixtureWrites), [
@@ -1039,6 +1072,7 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
       assert.equal(await readOnlyRow.evaluate(el => el.scrollWidth === el.clientWidth), true, 'read-only row does not expose swipe actions');
       for (const id of ['openAddShoppingItemBtn', 'newShoppingListBtn', 'clearPurchasedBtn', 'navTabCatalogBtn', 'manageShoppingAccessBtn', 'openGroceryAdminsBtn'])
         assert.equal(await view.locator('#' + id).isVisible(), false, id);
+      assert.equal(await view.locator('#shoppingAddSearch').isVisible(), false);
       assert.equal(await view.getByRole('img', { name: 'צפייה בלבד' }).count(), 1);
       assert.equal(await view.locator('#shoppingGuestRole svg:visible').count(), 1);
       const reads = await view.evaluate(() => window.__fixtureReads);
