@@ -84,12 +84,6 @@
           </svg>
           <span class="settings-row-label"><span id="googleAuthLabel" class="settings-row-title">התחברות עם Google</span><span id="googleAuthCaption" class="settings-row-caption"></span></span>
         </button>
-        <div id="groceryAvatarSettings" class="grocery-avatar-settings" hidden>
-          <p class="field-hint">תמונת Google מוצגת רק בניהול הגישה של משק הבית הזה, אם בחרתם לשתף אותה.</p>
-          <button id="groceryShareAvatarBtn" type="button" class="btn-dialog-neutral">שתפו את תמונת Google שלי</button>
-          <button id="groceryRemoveAvatarBtn" type="button" class="btn-dialog-neutral">הסירו את התמונה שלי</button>
-          <p id="groceryAvatarStatus" class="field-hint" role="status"></p>
-        </div>
         <button id="openGroceryAdminsBtn" type="button" class="settings-row hidden" aria-haspopup="dialog" aria-controls="groceryAdminsDialog">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="m12 22 1.5-.8A12 12 0 0 0 20 11V6l-8-4-8 4v5a12 12 0 0 0 6.5 10.2L12 22Z"/><path d="m9 12 2 2 4-4"/>
@@ -145,7 +139,7 @@
   <!-- Main Content Container -->
   <main class="app-main">
     <!-- Cart and menu share the first section's header space instead of adding a banner. -->
-    <header class="app-header">
+    <header class="app-header grocery-shopping-header">
       <h1 class="visually-hidden">ניהול קניות בסופר</h1>
         <div class="brand-icon" aria-hidden="true">
           <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -160,13 +154,13 @@
         </svg>
         <span id="syncProblemDot" class="sync-problem-dot hidden" aria-hidden="true"></span>
       </button>
+      <div id="shoppingListSwitcher" class="shopping-list-switcher hidden">
+        <div id="shoppingListTabs" class="shopping-list-tabs" role="tablist" aria-label="רשימות קניות"></div>
+        <button id="newShoppingListBtn" type="button" class="new-shopping-list-btn" aria-label="יצירת רשימת קניות" aria-haspopup="dialog" disabled>+</button>
+      </div>
     </header>
 
 
-    <div id="groceryWorkspaceSwitcher" class="grocery-workspace-switch hidden">
-      <label id="groceryWorkspaceLabel" for="groceryWorkspaceSelect">פרויקט</label>
-      <select id="groceryWorkspaceSelect" dir="ltr" class="text-input"></select>
-    </div>
 
     <!-- ==================== TAB 1: רשימות קניות (DEFAULT TAB) ==================== -->
     <section
@@ -175,7 +169,7 @@
       aria-labelledby="navTabShoppingBtn"
       class="shopping-list-query-box"
     >
-      <div class="section-header-bar">
+      <div class="section-header-bar grocery-list-details">
         <div class="section-title-group">
           <button id="manageShoppingAccessBtn" type="button" class="header-pill-btn shopping-access-trigger hidden" aria-haspopup="dialog" aria-controls="groceryInviteDialog" aria-label="ניהול גישה לרשימה" title="ניהול גישה לרשימה">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m1-15a3 3 0 0 1 0 6m2 3a4 4 0 0 1 3 4v2"/></svg>
@@ -187,19 +181,7 @@
           <bdi id="activeShoppingListTitle" class="section-label">הקנייה הנוכחית</bdi>
           <span id="shoppingCountBadge" class="badge-emerald tabular-nums">0 לקנייה</span>
         </div>
-        <span id="checkedCountText" class="checked-subtext tabular-nums"></span>
-        <button
-          id="clearPurchasedBtn"
-          type="button"
-          class="header-pill-btn clear-purchased-btn hidden"
-          title="מחיקת כל הפריטים שסומנו כנקנו"
-          aria-label="מחק את כל הפריטים שסומנו כנקנו"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
-          </svg>
-          <span>נקה שנקנו</span>
-        </button>
+        <div class="grocery-list-tools">
         <button
           id="shareShoppingListBtn"
           type="button"
@@ -214,23 +196,35 @@
           <svg class="shopping-clipboard-v2 hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
           <span class="copy-shopping-label">שיתוף</span>
         </button>
+          <button id="deleteShoppingListBtn" type="button" class="header-pill-btn grocery-list-trash" aria-label="מחיקת רשימה" title="מחיקת רשימה" hidden>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16m-10 4v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="grocery-purchased-tools">
+        <span id="checkedCountText" class="checked-subtext tabular-nums"></span>
+        <button
+          id="clearPurchasedBtn"
+          type="button"
+          class="header-pill-btn clear-purchased-btn hidden"
+          title="מחיקת כל הפריטים שסומנו כנקנו"
+          aria-label="מחק את כל הפריטים שסומנו כנקנו"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+          </svg>
+          <span>נקה שנקנו</span>
+        </button>
       </div>
 
       <section id="familyConnectionCard" class="empty-card family-auth-card" aria-labelledby="familyConnectionTitle">
         <h2 id="familyConnectionTitle" class="empty-title">מתחבר לרשימת הקניות</h2>
         <p id="familyConnectionHelp" class="empty-desc" role="status"></p>
+        <label id="groceryPhotoLabel" hidden class="grocery-photo-option"><input id="groceryPhotoChoice" type="checkbox" autocomplete="off" /> להציג את תמונת Google שלי לאנשים ששיתפתי איתם רשימות</label>
         <button id="familyConnectionBtn" type="button" class="btn-submit-emerald hidden">התחברות עם Google</button>
         <a id="familySetupWizardLink" class="family-setup-wizard-link hidden" href="./setup.html">אשף הקמה למשפחה</a>
       </section>
-      <div id="shoppingListSwitcher" class="shopping-list-switcher hidden">
-        <div id="shoppingListTabs" class="shopping-list-tabs" role="tablist" aria-label="רשימות קניות"></div>
-        <button id="newShoppingListBtn" type="button" class="new-shopping-list-btn" aria-label="יצירת רשימת קניות" aria-haspopup="dialog" disabled>+</button>
-      </div>
-      <bdi id="shoppingHouseholdAttribution" class="grocery-household-attribution" hidden></bdi>
-      <details id="groceryHouseholds" class="grocery-households" hidden>
-        <summary id="groceryHouseholdsSummary">רשימות ממשקי בית שונים</summary>
-        <div id="groceryHouseholdsLists" class="grocery-households-lists"></div>
-      </details>
+
       <p id="shoppingListsNotice" class="shopping-list-status hidden" role="status">רשימות נוספות אינן זמינות כרגע. <button id="retryShoppingListsBtn" type="button">נסה שוב</button></p>
       <div id="shoppingListPanel" role="tabpanel" aria-busy="true" tabindex="0">
         <p id="activeShoppingListStatus" class="shopping-list-status" role="status">טוען את הרשימה…</p>
@@ -725,7 +719,7 @@
     import { ALL_CATEGORIES_VALUE, afterShoppingPaint, createCatalogView } from "./src/catalog-view.js";
     import { createGroceryTheme } from "./src/grocery-theme.js";
     import { createShoppingRow, applyRowVisualState } from "./src/shopping-row.js";
-    import { createGroceryAvatar, createHouseholdDirectory, googleAvatarUrl, householdEntries, MAX_HOUSEHOLDS, renderHouseholdDirectory } from "./src/grocery-households.js";
+    import { createGroceryAvatar, createHouseholdDirectory, googleAvatarUrl, householdEntries, MAX_HOUSEHOLDS, cloudListKey, renderListSharer, readListSharer } from "./src/grocery-households.js";
     import { createShoppingGroups } from "./src/shopping-groups.js";
     import { createGroceryAdminRemoveButton } from "./src/grocery-admin-row.js";
     import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -734,7 +728,7 @@
       from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
     const firestoreModuleUrl = document.getElementById("groceryFirestorePreload").dataset.src;
-    let getFirestore, collection, doc, query, where, setDoc, updateDoc, deleteDoc, onSnapshot, runTransaction, writeBatch, getDocFromServer;
+    let getFirestore, collection, doc, query, where, setDoc, updateDoc, deleteDoc, onSnapshot, runTransaction, writeBatch, getDocFromServer, serverTimestamp;
 
     const FIREBASE_SETUP_FRAGMENT = "firebase-setup";
     const GROCERY_MEMBERS_COLLECTION = "grocery_access_members";
@@ -779,7 +773,6 @@
       setupWorkspaceMode: "edit",
       workspaceProjectId: null,
       workspaces: [],
-      workspaceKinds: new Map(),
       workspaceRequestedList: null,
       pendingWorkspaceWrites: 0,
       workspaceSwitching: false,
@@ -838,9 +831,6 @@
       syncProblemDot: document.getElementById("syncProblemDot"),
       syncAlertAnnouncement: document.getElementById("syncAlertAnnouncement"),
       addGroceryWorkspaceBtn: document.getElementById("addGroceryWorkspaceBtn"),
-      groceryWorkspaceSwitcher: document.getElementById("groceryWorkspaceSwitcher"),
-      groceryWorkspaceSelect: document.getElementById("groceryWorkspaceSelect"),
-      groceryWorkspaceLabel: document.getElementById("groceryWorkspaceLabel"),
       groceryWorkspaceSetupLink: document.getElementById("groceryWorkspaceSetupLink"),
       openFirebaseConfigBtn: document.getElementById("openFirebaseConfigBtn"),
 
@@ -1289,13 +1279,23 @@
       dom.googleAuthLabel.textContent = signedIn ? "התנתקות מ-Google" : "התחברות עם Google";
       dom.googleAuthCaption.textContent = signedIn ? account : needsSetup ? "נדרשות הגדרות חיבור" : "חשבון שקיבל הרשאה לפרויקט";
       dom.googleAuthBtn.disabled = state.authBusy || stage === "checking";
+      const photoLabel = document.getElementById('groceryPhotoLabel');
+      const photoChoice = document.getElementById('groceryPhotoChoice');
+      const parentButton = dom.settingsDrawer.open ? dom.googleAuthBtn : dom.familyConnectionBtn;
+      if (photoLabel.nextElementSibling !== parentButton) parentButton.before(photoLabel);
+      photoLabel.hidden = !signedOut;
+      photoChoice.disabled = state.authBusy;
+      if (photoLabel.dataset.project !== state.workspaceProjectId) {
+        photoLabel.dataset.project = state.workspaceProjectId || '';
+        photoChoice.checked = false;
+      }
       renderWorkspaceSwitch();
       dom.openGroceryAdminsBtn.classList.toggle("hidden", !canOpenLists || !state.canInvite);
-      document.getElementById('groceryAvatarSettings').hidden = !canOpenLists || !state.policyReady;
-      document.getElementById('groceryAvatarStatus').textContent = '';
       dom.familyConnectionCard.classList.toggle("hidden", canOpenLists);
-      dom.shoppingListSwitcher.classList.toggle("hidden", !canOpenLists || !SHARED_SHOPPING_TABS_ENABLED);
+      dom.shoppingListSwitcher.classList.toggle("hidden", !SHARED_SHOPPING_TABS_ENABLED || (!canOpenLists && !householdRows.length));
       dom.shoppingListPanel.hidden = !canOpenLists;
+      document.querySelector(".grocery-list-details").hidden = !canOpenLists;
+      updateListTrash();
       dom.openAddShoppingItemBtn.disabled = !canOpenLists || !state.lists.get(state.activeListId)?.ready || !canEditList();
       dom.shareShoppingListBtn.disabled = !canOpenLists || !state.lists.get(state.activeListId)?.ready;
       dom.openAddCatalogProductBtn.disabled = !canOpenLists || !canWriteCatalog();
@@ -1317,6 +1317,35 @@
       dom.familyConnectionBtn.textContent = needsSetup ? "הגדרת חיבור" : blocked ? "התנתקות והחלפת חשבון" : "התחברות עם Google";
     }
 
+    async function saveSharePhotoChoice(auth, config, user, enabled) {
+      const current = () => state.auth === auth && auth.currentUser?.uid === user.uid && state.activeConfig === config;
+      if (!current()) return;
+      const sdk = await import(firestoreModuleUrl);
+      if (!current()) return;
+      const db = sdk.getFirestore(auth.app);
+      const policy = await sdk.getDocFromServer(sdk.doc(db, GROCERY_MEMBERS_COLLECTION, POLICY_DOCUMENT));
+      if (!current()) return;
+      if (policy.data()?.version !== 2 || policy.data()?.listPhotos !== 1) {
+        if (enabled) throw new Error('הפרויקט הזה עדיין לא תומך בהצגת תמונת Google.');
+        return;
+      }
+      const ref = sdk.doc(db, 'grocery_sharer_photos', user.uid);
+      if (!enabled) {
+        const previous = await sdk.getDocFromServer(ref);
+        if (current() && previous.exists()) await sdk.runTransaction(db, tx => {
+          if (!current()) throw new Error('החיבור השתנה, לא ניתן להסיר את התמונה.');
+          tx.delete(ref); return Promise.resolve();
+        });
+        return;
+      }
+      const photo = googleAvatarUrl((await user.getIdTokenResult()).claims?.picture);
+      if (!photo) throw new Error('בחשבון הזה לא נמצאה תמונת Google מתאימה.');
+      await sdk.runTransaction(db, tx => {
+        if (!current()) throw new Error('החיבור השתנה, לא ניתן לשתף את התמונה.');
+        tx.set(ref, {photo}); return Promise.resolve();
+      });
+    }
+
     async function handleGoogleAuthClick(allowChecking = false) {
       if (state.authStage === "unconfigured" || state.authStage === "config-error") {
         showFirebaseSetup();
@@ -1325,6 +1354,9 @@
       const auth = state.auth;
       if (!auth || state.authBusy || (state.authStage === "checking" && allowChecking !== true)) return;
       const signingOut = state.authStage === "signed-in";
+      const photoChoice = document.getElementById('groceryPhotoChoice');
+      const sharePhoto = !photoChoice.disabled && !photoChoice.closest('label').hidden && photoChoice.checked;
+      const config = state.activeConfig;
       state.authBusy = true;
       renderAuthUi();
       try {
@@ -1333,7 +1365,13 @@
           const provider = new GoogleAuthProvider();
           provider.setCustomParameters({ prompt: "select_account" });
           // Avoid a cross-origin redirect fallback on GitHub Pages. The browser may block its session.
-          await signInWithPopup(auth, provider, browserPopupRedirectResolver);
+          const result = await signInWithPopup(auth, provider, browserPopupRedirectResolver);
+          photoChoice.checked = false;
+          try {
+            await saveSharePhotoChoice(auth, config, result.user, sharePhoto);
+          } catch (error) {
+            if (state.auth === auth && auth.currentUser === result.user) showSaveConfirmation(error?.message || 'לא ניתן לשמור את הבחירה לגבי תמונת Google.');
+          }
         }
       } catch (err) {
         if (state.auth !== auth) return;
@@ -1354,6 +1392,7 @@
           renderWorkspaceSwitch();
           dom.googleAuthBtn.disabled = state.authStage === "checking";
           dom.familyConnectionBtn.disabled = false;
+          photoChoice.disabled = false;
         }
       }
     }
@@ -1365,6 +1404,7 @@
       state.accessState = "checking";
       state.grant = null;
       state.policyReady = false;
+      state.attributionReady = false;
       state.canInvite = false;
       state.inviteReady = false;
     }
@@ -1383,7 +1423,7 @@
       const current = () => state.auth === auth && state.authUser === user && state.unsubscribeMembership === unsub;
       let member = null;
       let memberState = "checking";
-      let policyReady = false;
+      let policyReady = false, attributionReady = false, deletionReady = false;
       const supportsPolicy = matchingNamespace(state.shoppingCollectionName, state.catalogCollectionName);
       let policySettled = !supportsPolicy;
       const apply = () => {
@@ -1396,8 +1436,9 @@
         const changed = JSON.stringify(state.grant) !== JSON.stringify(grant) || state.canInvite !== canInvite;
         const restoreList = (changed && state.grant && grant) ? state.activeListId : null;
         state.grant = grant;
-        if (grant && state.workspaceProjectId) state.workspaceKinds.set(state.workspaceProjectId, grant.owner ? "own" : "shared");
         state.policyReady = policyReady;
+        state.attributionReady = attributionReady;
+        state.deletionReady = deletionReady;
         state.accessState = access;
         state.canInvite = canInvite;
         if (changed) clearFirebaseSession();
@@ -1410,7 +1451,7 @@
           state.workspaceRequestedList = null;
           if (canInvite) subscribeToRoster(members, state.connectGeneration);
         } else if (!grant && access !== "checking") dismissLoadingSplash();
-        paintHouseholdDirectory();
+        reconcileHouseholdWatches();
       };
       const unsub = onSnapshot(doc(members, email), { includeMetadataChanges: true }, (snapshot) => {
         if (!current()) return;
@@ -1424,37 +1465,52 @@
           const fresh = !snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites;
           if (fresh) policySettled = true;
           policyReady = fresh && snapshot.data()?.version === 2;
+          attributionReady = policyReady && snapshot.data()?.listAttribution === 1;
+          deletionReady = policyReady && snapshot.data()?.listDeletion === 1;
           apply();
-        }, () => { policySettled = true; policyReady = false; apply(); });
+        }, () => { policySettled = true; policyReady = attributionReady = deletionReady = false; apply(); });
       }
     }
 
     const workspaceClients = new Map();
     const householdWatches = new Map();
     let householdRows = [];
-    const directory = createHouseholdDirectory(rows => { householdRows = rows; paintHouseholdDirectory(); });
+    let shoppingStripEntries = new Map();
+    const directory = createHouseholdDirectory(rows => { householdRows = rows; renderShoppingListTabs(); });
     const workspaceSource = entry => ({ id:entry.config.projectId, label:entry.label,
       shopping:entry.collections.shopping, catalog:entry.collections.catalog });
     const freshHouseholdSnapshot = snapshot => !snapshot.metadata?.fromCache && !snapshot.metadata?.hasPendingWrites;
 
-    function paintHouseholdDirectory() {
-      const container = document.getElementById('groceryHouseholdsLists');
+    function mainListEntries() {
       const active = state.workspaces.find(entry => entry.config.projectId === state.workspaceProjectId);
-      const rows = householdRows.filter(row => row.projectId !== state.workspaceProjectId);
-      if (active && state.listDirectoryState === 'ready' && navigator.onLine && document.visibilityState === 'visible') {
-        rows.push(...householdEntries(workspaceSource(active), state.grant, [...state.lists].map(([id, list]) => ({id,name:list.name}))));
+      const rows = householdRows.filter(row => row.projectId !== state.workspaceProjectId || !state.listDirectoryState || state.listDirectoryState === 'loading');
+      if (active && state.grant && navigator.onLine && document.visibilityState === 'visible') {
+        const local = [...state.lists].sort(([a,x],[b,y]) => a === DEFAULT_LIST_ID ? -1 : b === DEFAULT_LIST_ID ? 1 : x.createdAt-y.createdAt || a.localeCompare(b));
+        const summaries = new Map(householdRows.filter(row=>row.projectId===state.workspaceProjectId).map(row=>[row.listId,row]));
+        rows.push(...householdEntries(workspaceSource(active), state.grant,
+          local.map(([id,list])=>({id,name:list.name,sharer:summaries.get(id)?.sharer}))));
       }
-      const attribution = document.getElementById('shoppingHouseholdAttribution');
-      const current = rows.find(row=>row.projectId===state.workspaceProjectId && row.listId===state.activeListId);
-      attribution.hidden = !current || state.workspaces.length < 2;
-      attribution.textContent = current ? `${current.own?'שלי':'שותף איתי'} · ${current.household}${current.household!==current.projectId?` (${current.projectId})`:''}` : '';
-      renderHouseholdDirectory(container, rows, {
-        currentProject:state.workspaceProjectId, currentList:state.activeListId,
-        onSelect(entry) {
-          if (entry.projectId === state.workspaceProjectId) selectShoppingList(entry.listId, true);
-          else void selectWorkspace(entry.projectId, entry.listId);
-        },
-      });
+      if (state.grant && !active && state.workspaceProjectId) {
+        for (const [id,list] of state.lists) if (roleForList(state.grant,id)) rows.push({projectId:state.workspaceProjectId,listId:id,name:list.name,own:canManageGrocery(state.grant)});
+      }
+      const distinct = new Map(rows.map(row=>[cloudListKey(row.projectId,row.listId),row]));
+      return new Map([...distinct].sort(([,a],[,b]) => Number(b.own)-Number(a.own) || a.projectId.localeCompare(b.projectId)));
+    }
+
+    async function selectMainList(key, moveFocus = false) {
+      const entry = shoppingStripEntries.get(key);
+      if (!entry) return;
+      if (entry.projectId === state.workspaceProjectId) selectShoppingList(entry.listId, moveFocus);
+      else {
+        await selectWorkspace(entry.projectId, entry.listId);
+        if (moveFocus) focusMainList(key);
+      }
+    }
+
+    function focusMainList(key) {
+      const target = [...dom.shoppingListTabs.children].find(button => button.dataset.listKey === key);
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({block:'nearest',inline:'nearest'});
     }
 
     function workspaceClient(entry) {
@@ -1477,8 +1533,7 @@
       // Re-create only metadata listeners; never sign into a project silently
       // or read an inactive project's shopping contents or catalog.
       const visible = navigator.onLine && document.visibilityState === 'visible';
-      const candidates = visible ? state.workspaces.filter(entry => entry.config.projectId !== state.workspaceProjectId &&
-        matchingNamespace(entry.collections.shopping, entry.collections.catalog)).slice(0, MAX_HOUSEHOLDS-1) : [];
+      const candidates = visible && (state.workspaces.length > 1 || state.attributionReady) ? state.workspaces.filter(entry => matchingNamespace(entry.collections.shopping, entry.collections.catalog)).slice(0, MAX_HOUSEHOLDS) : [];
       for (const [id, watch] of householdWatches) {
         if (candidates.includes(watch.entry)) continue;
         watch.close(); householdWatches.delete(id);
@@ -1507,11 +1562,11 @@
               const db = sdk.getFirestore(client.app);
               const members = sdk.collection(db, GROCERY_MEMBERS_COLLECTION);
               const listsRef = sdk.collection(db, LIST_GROUPS_COLLECTION, source.shopping, 'lists');
-              let member, policy, listAccess, watchEpoch = 0;
+              let member, policy, attribution, photos, policySettled=false, listAccess, watchEpoch = 0;
               const recheck = () => {
                 if (closed || account !== session) return;
-                const grant = policy === 2 && resolveMembership(member, email, user.uid, source.shopping, true);
-                const nextAccess = JSON.stringify(grant || null);
+                const grant = policySettled && resolveMembership(member, email, user.uid, source.shopping, policy === 2);
+                const nextAccess = JSON.stringify([grant || null, attribution === 1, photos === 1]);
                 if (nextAccess === listAccess) return;
                 listAccess = nextAccess;
                 const epoch = ++watchEpoch;
@@ -1529,7 +1584,48 @@
                   }, () => { if(current())publisher.update(null,[]); }));
                 } else {
                   const rows = new Map(roleForList(grant, DEFAULT_LIST_ID) ? [[DEFAULT_LIST_ID,{id:DEFAULT_LIST_ID}]] : []);
-                  const publish = () => { if(current())publisher.update(grant,[...rows.values()]); };
+                  const sharers = new Map();
+                  const publish = () => { if(current())publisher.update(grant,[...rows.values()].map(row=>({...row,sharer:sharers.get(row.id)}))); };
+                  if (attribution === 1) for (const id of Object.keys(grant.lists)) {
+                    const ref = sdk.doc(members,email,'share_attribution',id);
+                    let stopPhoto, tick = 0;
+                    directoryListeners.push(() => { ++tick; stopPhoto?.(); });
+                    directoryListeners.push(sdk.onSnapshot(ref,{includeMetadataChanges:true},snap=>{
+                      if (!current()) return;
+                      stopPhoto?.(); stopPhoto = undefined;
+                      const turn = ++tick;
+                      const valid = () => current() && tick === turn;
+                      const data = freshHouseholdSnapshot(snap) ? snap.data() : null;
+                      const sender = readListSharer(data);
+                      if(sender)sharers.set(id,sender);else sharers.delete(id);publish();
+                      const uid = data?.actor;
+                      if (photos !== 1 || typeof uid !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(uid)) return;
+                      const photoRef = sdk.doc(db,'grocery_sharer_photos',uid);
+                      const witness = sdk.doc(members,email,'share_photo_witness',uid);
+                      // For anyone outside the exact sender/recipient/list edge, the server denies both the proof and the photo.
+                      const watchPhoto = () => { if (valid()) stopPhoto = sdk.onSnapshot(photoRef,{includeMetadataChanges:true},photoSnap=>{
+                        if (!valid()) return;
+                        const photo= freshHouseholdSnapshot(photoSnap) ? googleAvatarUrl(photoSnap.data()?.photo) : '';
+                        if(sender) sharers.set(id,{...sender,photo}); publish();
+                      },()=>{ if(valid()&&sender){ sharers.set(id,sender);publish(); } }); };
+                      // Existing valid proof usually makes this a read, not a write.
+                      void sdk.getDocFromServer(witness).then(async proof=>{
+                        if (!valid()) return;
+                        if (!Object.hasOwn(grant.lists,proof.data()?.listId || '')) await sdk.runTransaction(db,tx=>{
+                          if (!valid()) throw new Error('Stale account');
+                          tx.set(witness,{listId:id}); return Promise.resolve();
+                        });
+                        if (!valid()) return;
+                        try { await sdk.getDocFromServer(photoRef); }
+                        catch (error) {
+                          if (!valid() || error?.code!=='permission-denied') return;
+                          // A previous witness may now refer to a deleted list or former sender.
+                          await sdk.runTransaction(db,tx=>{ if(!valid())throw new Error('Stale account'); tx.set(witness,{listId:id});return Promise.resolve(); });
+                        }
+                        watchPhoto();
+                      }).catch(()=>{});
+                    },()=>{++tick; stopPhoto?.();stopPhoto=undefined;if(current()){ sharers.delete(id); publish(); }}));
+                  }
                   for (const id of Object.keys(grant.lists).filter(id=>id!==DEFAULT_LIST_ID)) {
                     directoryListeners.push(sdk.onSnapshot(sdk.doc(listsRef,id),{includeMetadataChanges:true}, snap=>{
                       if(!current())return;
@@ -1543,13 +1639,15 @@
                 member=freshHouseholdSnapshot(snap)?snap.data():null; recheck();
               },()=>{member=null;recheck();}));
               authListeners.push(sdk.onSnapshot(sdk.doc(members,POLICY_DOCUMENT), {includeMetadataChanges:true}, snap=>{
-                policy=freshHouseholdSnapshot(snap)?snap.data()?.version:null; recheck();
-              },()=>{policy=null;recheck();}));
+                if (!freshHouseholdSnapshot(snap)) { policySettled=false; policy=attribution=photos=null; }
+                else { policySettled=true; policy=snap.data()?.version; attribution=snap.data()?.listAttribution; photos=snap.data()?.listPhotos; }
+                recheck();
+              },()=>{policy=attribution=photos=null;policySettled=false;recheck();}));
             } catch { if(!closed&&account===session) publisher.update(null,[]); }
           }, () => { ++session; stop(authListeners); stop(directoryListeners); publisher.update(null,[]); });
         }).catch(()=>{ if(!closed)publisher.update(null,[]); });
       }
-      paintHouseholdDirectory();
+      renderShoppingListTabs();
     }
 
     async function connectToFirebase(projectId = state.workspaceProjectId) {
@@ -1603,7 +1701,7 @@
           try {
             const sdk = await import(firestoreModuleUrl);
             if (generation !== state.configGeneration || state.auth !== auth || state.authUser !== user) return;
-            ({ getFirestore, collection, doc, query, where, setDoc, updateDoc, deleteDoc, onSnapshot, runTransaction, writeBatch, getDocFromServer } = sdk);
+            ({ getFirestore, collection, doc, query, where, setDoc, updateDoc, deleteDoc, onSnapshot, runTransaction, writeBatch, getDocFromServer, serverTimestamp } = sdk);
             watchCurrentMembership(client, auth, user);
           } catch (_) {
             if (generation !== state.configGeneration || state.auth !== auth || state.authUser !== user) return;
@@ -1834,6 +1932,10 @@
         snapshot.forEach((listDoc) => {
           if (!listDoc.id.startsWith("list-")) return;
           const data = listDoc.data();
+          if (data.deleted === true) {
+            if (data.cleanupPending === true && state.deletionReady) void queueListPurge(listDoc.id, generation).catch(() => {});
+            return;
+          }
           const name = cleanDisplayText(data.name || "").slice(0, MAX_LIST_NAME);
           if (!name) return;
           roster.add(listDoc.id);
@@ -1866,51 +1968,49 @@
 
     function renderShoppingListTabs() {
       if (!SHARED_SHOPPING_TABS_ENABLED) return;
-      const ids = [...state.lists.keys()].sort((a, b) => a === DEFAULT_LIST_ID ? -1 : b === DEFAULT_LIST_ID ? 1 :
-        state.lists.get(a).createdAt - state.lists.get(b).createdAt || a.localeCompare(b));
-      const keys = Array.from(dom.shoppingListTabs.children, (b) => b.dataset.listId);
+      shoppingStripEntries = mainListEntries();
+      const ids = [...shoppingStripEntries.keys()];
+      const keys = Array.from(dom.shoppingListTabs.children, b => b.dataset.listKey);
+      const selectedKey=cloudListKey(state.workspaceProjectId,state.activeListId);
       if (ids.join("|") !== keys.join("|")) {
-        const lastFocused = document.activeElement?.dataset.listId;
+        const lastFocused = document.activeElement?.dataset.listKey;
         const prevScroll = dom.shoppingListTabs.scrollLeft;
-        dom.shoppingListTabs.replaceChildren(...ids.map((id, i) => {
+        dom.shoppingListTabs.replaceChildren(...ids.map((key, i) => {
           const button = document.createElement("button");
           button.id = `shoppingListTab-${i}`;
           button.type = "button";
-          button.dataset.listId = id;
+          button.dataset.listKey = key;
           button.className = "shopping-list-chip";
           button.setAttribute("role", "tab");
           button.setAttribute("aria-controls", dom.shoppingListPanel.id);
-          const name = document.createElement("bdi");
-          name.className = "shopping-list-chip-name";
-          const count = document.createElement("span");
-          count.className = "shopping-list-chip-count";
-          count.setAttribute("aria-hidden", "true");
-          const shareMark = document.createElement("span");
-          shareMark.className = "shopping-list-chip-shared hidden";
-          shareMark.setAttribute("aria-hidden", "true");
-          shareMark.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m1-15a3 3 0 0 1 0 6m2 3a4 4 0 0 1 3 4v2"/></svg>`;
-          button.append(shareMark, name, count);
-          button.addEventListener("click", () => selectShoppingList(id, true));
+          const avatar=document.createElement("span"); avatar.className="shopping-list-sharer";
+          const name = document.createElement("bdi"); name.className = "shopping-list-chip-name";
+          const count = document.createElement("span"); count.className = "shopping-list-chip-count"; count.setAttribute("aria-hidden", "true");
+          button.append(avatar, name, count);
+          button.addEventListener("click", () => {void selectMainList(key, true);});
           return button;
         }));
         dom.shoppingListTabs.scrollLeft = prevScroll;
-        if (lastFocused) [...dom.shoppingListTabs.children].find((b) => b.dataset.listId === (ids.includes(lastFocused) ? lastFocused : DEFAULT_LIST_ID))?.focus({ preventScroll: true });
+        if (lastFocused) [...dom.shoppingListTabs.children].find(b => b.dataset.listKey === (ids.includes(lastFocused) ? lastFocused : selectedKey))?.focus({preventScroll:true});
       }
       for (const button of dom.shoppingListTabs.children) {
-        const id = button.dataset.listId;
-        const list = state.lists.get(id);
-        const active = id === state.activeListId;
-        let remaining = 0;
-        for (const item of list.items.values()) if (!item.checked) remaining++;
-        const shared = state.canInvite && state.rosterReady && recipientsForList(id).length > 0;
-        button.firstElementChild.classList.toggle("hidden", !shared);
-        button.children[1].textContent = list.name;
-        button.lastElementChild.textContent = list.ready ? String(remaining) : list.error ? "!" : "…";
-        button.setAttribute("aria-label", `${list.name}${list.ready ? `, ${remaining} לקנייה` : list.error ? ", לא מסונכרנת" : ", טוען"}${shared ? ", משותפת" : ""}`);
+        const key=button.dataset.listKey, entry=shoppingStripEntries.get(key);
+        const list=entry.projectId===state.workspaceProjectId?state.lists.get(entry.listId):null;
+        button.dataset.listId=entry.listId;
+        button.dataset.projectId=entry.projectId;
+        const active=key===selectedKey;
+        const remaining=list?.ready?[...list.items.values()].filter(item=>!item.checked).length:null;
+        const sender=renderListSharer(button.firstElementChild,entry);
+        button.children[1].textContent=entry.name;
+        button.lastElementChild.textContent=remaining===null?(list?.error?"!":list?"…":""):String(remaining);
+        button.lastElementChild.hidden=!list;
+        button.setAttribute("aria-label", `${entry.name}${remaining!==null?`, ${remaining} לקנייה`:list?.error?", לא מסונכרנת":list?", טוען":""}${sender?`, ${sender}`:""}`);
         button.setAttribute("aria-selected", String(active));
-        button.tabIndex = active ? 0 : -1;
+        button.tabIndex = active || (!shoppingStripEntries.has(selectedKey) && key===ids[0]) ? 0 : -1;
         if (active) dom.shoppingListPanel.setAttribute("aria-labelledby", button.id);
       }
+      if (!ids.includes(selectedKey)) dom.shoppingListPanel.removeAttribute('aria-labelledby');
+      dom.shoppingListSwitcher.classList.toggle("hidden", !ids.length && state.accessState !== 'allowed');
       dom.newShoppingListBtn.classList.toggle("hidden", !canWriteCatalog());
       dom.newShoppingListBtn.disabled = state.listDirectoryState !== "ready" || !canWriteCatalog();
       dom.shoppingListsNotice.classList.toggle("hidden", state.listDirectoryState !== "error");
@@ -1919,7 +2019,6 @@
       dom.activeShoppingListTitle.textContent = state.activeListId === DEFAULT_LIST_ID ? (state.canInvite ? "רשימות קניות" : "הקנייה הנוכחית")
         : state.activeListId ? activeName : "רשימות קניות";
       renderShoppingAccess();
-      paintHouseholdDirectory();
     }
 
     function selectShoppingList(id, moveFocus = false) {
@@ -1932,9 +2031,7 @@
         updateShoppingListScreen();
       }
       if (!moveFocus) return;
-      const target = [...dom.shoppingListTabs.children].find((b) => b.dataset.listId === id);
-      target?.focus({ preventScroll: true });
-      target?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      focusMainList(cloudListKey(state.workspaceProjectId,id));
     }
 
     function updateShoppingListScreen(animate = false) {
@@ -1954,6 +2051,7 @@
         dom.activeShoppingListStatus.textContent = list?.error ? "הרשימה לא סונכרנה. בדוק בתפריט ההגדרות שהתחברת עם החשבון שקיבל הרשאה."
           : !list && state.listDirectoryState !== "loading" ? "אין רשימות זמינות בחשבון הזה." : "טוען את הרשימה…";
         dom.openAddShoppingItemBtn.disabled = !list?.ready || !canEditList();
+        updateListTrash();
         dom.shareShoppingListBtn.disabled = !list?.ready;
         updateShoppingCloudStatus();
         if (state.activeTab === "catalog" && state.catalogProducts.size > 0) renderCatalogView();
@@ -1961,6 +2059,68 @@
       };
       if (animate) runWithViewTransition(apply);
       else apply();
+    }
+
+    const listPurges = new Map();
+    function updateListTrash() {
+      const id = state.activeListId, list = state.lists.get(id);
+      const button = document.getElementById('deleteShoppingListBtn');
+      button.hidden = !(state.deletionReady && canManageGrocery(state.grant) && list && id !== DEFAULT_LIST_ID);
+      button.disabled = !list?.ready;
+      button.setAttribute('aria-label', list ? `מחיקת ${list.name}` : 'מחיקת רשימה');
+    }
+
+    function queueListPurge(id, generation) {
+      const key = `${generation}:${id}`;
+      if (listPurges.has(key)) return listPurges.get(key);
+      const current = () => generation === state.connectGeneration && state.deletionReady && canManageGrocery(state.grant);
+      const pending = Promise.resolve().then(async () => {
+        const sdk = await import(firestoreModuleUrl);
+        if (!current()) throw new Error('החיבור השתנה.');
+        const parent = doc(getListDirectoryRef(), id), db = state.db;
+        const items = sdk.collection(parent,'items');
+        while (current() && navigator.onLine) {
+          const snap = await sdk.getDocsFromServer(sdk.query(items, sdk.limit(200)));
+          if (!current()) break;
+          if (snap.empty) {
+            await executeFirestoreWrite(() => sdk.runTransaction(db, async tx => {
+              const data = (await tx.get(parent)).data();
+              if (!current()) throw new Error('החיבור השתנה.');
+              if (data?.deleted === true && data.cleanupPending === true) tx.set(parent, {deleted:true,cleanupPending:false});
+            }));
+            return;
+          }
+          await executeFirestoreWrite(() => sdk.runTransaction(db, async tx => {
+            const data = (await tx.get(parent)).data();
+            if (!current() || data?.deleted !== true) throw new Error('הרשימה השתנתה.');
+            snap.forEach(item => tx.delete(item.ref));
+          }));
+        }
+        throw new Error('לא ניתן להשלים את ניקוי הפריטים כרגע.');
+      }).finally(()=>listPurges.delete(key));
+      listPurges.set(key,pending);
+      return pending;
+    }
+
+    function requestDeleteShoppingList() {
+      const id = state.activeListId, list = state.lists.get(id), generation = state.connectGeneration, db = state.db;
+      const current = () => generation===state.connectGeneration && db===state.db && state.deletionReady && canManageGrocery(state.grant);
+      if (!current() || id===DEFAULT_LIST_ID || !list?.ready) return;
+      const ref = doc(getListDirectoryRef(),id), name=list.name;
+      dom.confirmDeleteTitle.textContent = `למחוק את "${name}"?`;
+      dom.confirmDeleteDesc.textContent = 'הרשימה והפריטים שלה יימחקו גם אצל מי שקיבל גישה אליה. אי אפשר לבטל את המחיקה.';
+      dom.confirmDeleteErr.classList.add('hidden');
+      state.pendingDeleteAction = async () => {
+        if (!current() || state.activeListId!==id || state.lists.get(id)!==list) throw new Error('הרשימה השתנתה.');
+        await executeFirestoreWrite(() => runTransaction(db, async tx => {
+          const data = (await tx.get(ref)).data();
+          if (!current() || cleanDisplayText(data?.name || '').slice(0,MAX_LIST_NAME)!==name) throw new Error('הרשימה השתנתה.');
+          tx.set(ref,{deleted:true,cleanupPending:true});
+        }));
+        try { await queueListPurge(id,generation); showSaveConfirmation('הרשימה נמחקה'); }
+        catch { showSaveConfirmation('הרשימה הוסרה לכולם. ניקוי הפריטים ימשיך בחיבור הבא של מנהל.'); }
+      };
+      openModalDialog(dom.confirmDeleteModal);
     }
 
     function activateCreatedShoppingList() {
@@ -2000,16 +2160,24 @@
         dom.newShoppingListError.textContent = "יש לבחור שם תקין לרשימה.";
         return;
       }
-      const ref = doc(getListDirectoryRef(), id);
+      const directoryRef = getListDirectoryRef();
+      const originalId = id;
       const createdAt = Date.now();
       dom.submitNewShoppingListBtn.disabled = true;
       dom.newShoppingListError.textContent = "";
       try {
-        await executeFirestoreWrite(() => runTransaction(db, async (transaction) => {
-          const existing = await transaction.get(ref);
-          if (generation !== state.connectGeneration) throw new Error("החיבור השתנה. נסה שוב.");
-          if (existing.exists()) throw new Error("כבר קיימת רשימה בשם זה.");
-          transaction.set(ref, { name, createdAt });
+        id = await executeFirestoreWrite(() => runTransaction(db, async (transaction) => {
+          for (let i=0;i<100;i++) {
+            const candidate = i ? `${originalId}~r${i}` : originalId;
+            const ref = doc(directoryRef, candidate);
+            const existing = await transaction.get(ref);
+            if (generation !== state.connectGeneration) throw new Error("החיבור השתנה. נסה שוב.");
+            if (existing.data()?.deleted === true) continue;
+            if (existing.exists()) throw new Error("כבר קיימת רשימה בשם זה.");
+            transaction.set(ref, { name, createdAt });
+            return candidate;
+          }
+          throw new Error("בחרו שם אחר לרשימה.");
         }));
         if (generation !== state.connectGeneration) return;
         closeModalDialog(dom.newShoppingListDialog);
@@ -2734,28 +2902,7 @@
     // ==================== PROJECT SETUP ====================
 
     function renderWorkspaceSwitch() {
-      const picker = dom.groceryWorkspaceSelect;
-      const entries = state.workspaces;
       dom.addGroceryWorkspaceBtn.classList.toggle("hidden", !state.activeConfig);
-      dom.groceryWorkspaceSwitcher.classList.toggle("hidden", entries.length < 2);
-      picker.disabled = Boolean(state.workspaceSwitching || state.pendingWorkspaceWrites || state.authBusy);
-      const groups = new Map();
-      const labels = { own: "הרשימות שלי", shared: "שותף איתי", saved: "פרויקטים שמורים" };
-      const kindFor = entry => state.workspaceKinds.get(entry?.config.projectId) || (entry?.source === "link" ? "shared" : "saved");
-      const selectedKind = kindFor(entries.find(entry => entry.config.projectId === state.workspaceProjectId));
-      dom.groceryWorkspaceLabel.textContent = selectedKind === "saved" ? "פרויקט" : labels[selectedKind];
-      for (const entry of entries) {
-        const id = entry.config.projectId;
-        const kind = kindFor(entry);
-        if (!groups.has(kind)) {
-          const group = document.createElement("optgroup");
-          group.label = labels[kind];
-          groups.set(kind, group);
-        }
-        const option = new Option(entry.label ? `${entry.label} (${id})` : id, id, false, id === state.workspaceProjectId);
-        groups.get(kind).append(option);
-      }
-      picker.replaceChildren(...["own", "shared", "saved"].map(key => groups.get(key)).filter(Boolean));
     }
 
     async function selectWorkspace(id, listId = null) {
@@ -2913,48 +3060,12 @@
       dom.groceryInvitePencil.setAttribute("aria-pressed", String(role === "write"));
     }
 
-    function currentAvatarRef(db, namespace, email) {
-      return doc(db, LIST_GROUPS_COLLECTION, namespace, 'grocery_profiles', email);
-    }
-
     function appendRosterAvatar(row, email) {
-      const placeholder = createGroceryAvatar(document, email);
       const name = row.querySelector('bdi');
       const identity = document.createElement('span');
       identity.className = 'grocery-person-identity';
       name.replaceWith(identity);
-      identity.append(placeholder, name);
-      if (!getDocFromServer || !state.db || !state.canInvite) return;
-      const generation = state.connectGeneration;
-      const ref = currentAvatarRef(state.db, state.shoppingCollectionName, email);
-      void getDocFromServer(ref).then(snapshot => {
-        if (!row.isConnected || generation !== state.connectGeneration || !state.canInvite || !freshHouseholdSnapshot(snapshot)) return;
-        const photo = googleAvatarUrl(snapshot.data()?.photo);
-        if (photo) placeholder.replaceWith(createGroceryAvatar(document, email, photo));
-      }).catch(() => {}); // A household without the optional rules still shows initials.
-    }
-
-    async function toggleMyAvatar(enabled) {
-      const generation = state.connectGeneration, user = state.authUser, db = state.db;
-      const email = normalizeMembershipEmail(user?.email);
-      if (!email || !db || !state.grant || !state.policyReady || !navigator.onLine || document.visibilityState !== 'visible') return;
-      const status = document.getElementById('groceryAvatarStatus');
-      const buttons = ['groceryShareAvatarBtn', 'groceryRemoveAvatarBtn'].map(id=>document.getElementById(id));
-      if (buttons.some(button=>button.disabled)) return;
-      buttons.forEach(button=>{button.disabled=true;});
-      const valid = () => generation===state.connectGeneration && user===state.authUser && db===state.db && !!state.grant;
-      try {
-        const ref = currentAvatarRef(db, state.shoppingCollectionName, email);
-        if (enabled) {
-          const token = await user.getIdTokenResult();
-          if (!valid()) return;
-          const photo = googleAvatarUrl(token.claims?.picture);
-          if (!photo) { status.textContent='בחשבון Google הזה לא נמצאה תמונה מתאימה לשיתוף.'; return; }
-          await executeFirestoreWrite(() => setDoc(ref, {photo}));
-        } else await executeFirestoreWrite(() => deleteDoc(ref));
-        if (valid()) status.textContent=enabled?'התמונה שותפה במשק הבית הזה.':'התמונה הוסרה ממשק הבית הזה.';
-      } catch { if(valid())status.textContent='לא ניתן לעדכן את התמונה. ייתכן שכללי משק הבית עדיין אינם תומכים בתמונות.'; }
-      finally { buttons.forEach(button=>{button.disabled=false;}); }
+      identity.append(createGroceryAvatar(document, email), name);
     }
 
     function renderInviteRoster() {
@@ -3183,6 +3294,11 @@
           const previous = result.exists() ? resolveMembership(result.data(), email, null, listCollection, true) : null;
           if ((result.exists() && !previous) || JSON.stringify(previous) !== JSON.stringify(expected)) throw new Error("changed");
           transaction.set(ref, preserveRvAccess(changeListGrant({ email, listCollection, listId, role: access, grant: previous }), result.data()));
+          if (state.attributionReady && typeof serverTimestamp === 'function') {
+            const actor=state.authUser;
+            const initial=actor?.email?.toLowerCase().match(/^[a-zא-ת]/)?.[0] || '';
+            transaction.set(doc(ref,'share_attribution',listId),{actor:actor.uid,initial,sharedAt:serverTimestamp()});
+          }
         }));
         if (!current() || !visible()) return;
         state.inviteReady = true;
@@ -3278,20 +3394,20 @@
     // ==================== EVENT BINDINGS ====================
 
     function bindEvents() {
-      document.getElementById('groceryShareAvatarBtn').addEventListener('click',()=>{void toggleMyAvatar(true);});
-      document.getElementById('groceryRemoveAvatarBtn').addEventListener('click',()=>{void toggleMyAvatar(false);});
       for (const event of ["online", "offline"]) window.addEventListener(event,reconcileHouseholdWatches);
       document.addEventListener("visibilitychange",reconcileHouseholdWatches);
       dom.themeToggleBtn.addEventListener("click", theme.cycle);
       dom.openSettingsDrawerBtn.addEventListener("click", () => {
         openModalDialog(dom.settingsDrawer);
         dom.openSettingsDrawerBtn.setAttribute("aria-expanded", "true");
+        renderAuthUi();
       });
       const closeSettingsDrawer = () => {
         closeModalDialog(dom.settingsDrawer);
         dom.openSettingsDrawerBtn.setAttribute("aria-expanded", "false");
       };
       dom.settingsDrawer.addEventListener("close", () => {
+        renderAuthUi();
         dom.openSettingsDrawerBtn.setAttribute("aria-expanded", "false");
       });
       dom.closeSettingsDrawerBtn.addEventListener("click", closeSettingsDrawer);
@@ -3325,7 +3441,7 @@
           event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1 : -1;
         if (next < 0) return;
         event.preventDefault();
-        selectShoppingList(buttons[next].dataset.listId, true);
+        void selectMainList(buttons[next].dataset.listKey, true);
       });
       dom.newShoppingListBtn.addEventListener("click", openNewShoppingList);
       dom.retryShoppingListsBtn.addEventListener("click", () => subscribeToListDirectory());
@@ -3407,6 +3523,7 @@
       });
 
       // Confirm Delete Dialog Listeners
+      document.getElementById("deleteShoppingListBtn").addEventListener("click",requestDeleteShoppingList);
       dom.confirmDeleteYesBtn.addEventListener("click", executeConfirmedDelete);
       dom.confirmDeleteCancelBtn.addEventListener("click", () => {
         state.pendingDeleteAction = null;
@@ -3422,7 +3539,6 @@
         showFirebaseSetup();
       });
       dom.addGroceryWorkspaceBtn.addEventListener("click", () => { closeSettingsDrawer(); showFirebaseSetup("add"); });
-      dom.groceryWorkspaceSelect.addEventListener("change", event => selectWorkspace(event.target.value));
       dom.googleAuthBtn.addEventListener("click", () => {
         if (state.authStage === "unconfigured" || state.authStage === "config-error") closeSettingsDrawer();
         handleGoogleAuthClick();

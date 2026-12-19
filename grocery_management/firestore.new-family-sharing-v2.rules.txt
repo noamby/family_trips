@@ -67,13 +67,95 @@ service cloud.firestore {
     function ownAvatar(email) { return verifiedGoogleEmail() && email == emailKey(); }
     match /grocery_list_groups/{scope}/grocery_profiles/{email} {
       allow get: if listScope(scope) && policyEnabled() && (ownAvatar(email)
-        || (managerFor(scope) && avatarEligible(scope, email)));
-      allow create, update: if listScope(scope) && policyEnabled() && ownAvatar(email) && avatarEligible(scope, email)
+        || (!listPhotosEnabled() && managerFor(scope) && avatarEligible(scope, email)));
+      allow create, update: if listScope(scope) && policyEnabled() && !listPhotosEnabled() && ownAvatar(email) && avatarEligible(scope, email)
         && request.resource.data.keys().hasOnly(['photo']) && request.resource.data.photo is string
         && request.resource.data.photo == request.auth.token.picture
         && request.resource.data.photo.size() <= 640
         && request.resource.data.photo.matches('^https://lh3[.]googleusercontent[.]com/(a|a-)/[A-Za-z0-9_=-]+$');
       allow delete: if listScope(scope) && ownAvatar(email);
+    }
+
+    // A companion document records the account that explicitly shared this
+    // list without changing the membership record shape older apps validate.
+    function listAttributionEnabled() {
+      return get(/databases/$(database)/documents/grocery_access_members/grocery-policy-v2).data.get('listAttribution', 0) == 1;
+    }
+    function attributionPath(recipient, listId) {
+      return /databases/$(database)/documents/grocery_access_members/$(recipient)/share_attribution/$(listId);
+    }
+    function freshListAttribution(recipient, listId) {
+      let path = attributionPath(recipient, listId);
+      return !exists(path) || (getAfter(path).data.sharedAt == request.time
+        && getAfter(path).data.actor == request.auth.uid);
+    }
+    function noStaleListAttribution(recipient, next, previous) {
+      let added = next.lists.keys().removeAll(previous.keys());
+      return !listAttributionEnabled() || added.size() == 0
+        || (added.size() == 1 && freshListAttribution(recipient, added[0]));
+    }
+    function currentExplicitList(target, recipient, listId) {
+      return target.role == 'shared' && validGrant(target, recipient)
+        && target.lists.get(listId, '') in ['view', 'write'];
+    }
+    function listDocument(scope, listId) {
+      return /databases/$(database)/documents/grocery_list_groups/$(scope)/lists/$(listId);
+    }
+    function deletedList(scope, listId) {
+      let path = listDocument(scope, listId);
+      return listId != 'supermarket' && exists(path) && get(path).data.get('deleted', false) == true;
+    }
+    function listDeletionEnabled() {
+      return get(/databases/$(database)/documents/grocery_access_members/grocery-policy-v2).data.get('listDeletion', 0) == 1;
+    }
+    function listPhotosEnabled() {
+      return listAttributionEnabled() && get(/databases/$(database)/documents/grocery_access_members/grocery-policy-v2).data.get('listPhotos', 0) == 1;
+    }
+    function ownSender(uid) { return verifiedGoogleEmail() && request.auth.uid == uid; }
+    function photoProofPath(uid, email) {
+      return /databases/$(database)/documents/grocery_access_members/$(email)/share_photo_witness/$(uid);
+    }
+    function validPhotoWitness(uid, email, listId) {
+      let member = membership();
+      return listId is string && currentExplicitList(member, email, listId)
+        && !deletedList(member.listCollection, listId)
+        && get(attributionPath(email, listId)).data.actor == uid;
+    }
+    match /grocery_access_members/{recipient}/share_photo_witness/{uid} {
+      // A proof is set by the recipient about their own existing access. It
+      // contains only a list ID and cannot grant access or attest for a peer.
+      allow get: if verifiedGoogleEmail() && recipient == emailKey() && listPhotosEnabled();
+      allow create, update: if verifiedGoogleEmail() && recipient == emailKey() && policyEnabled() && listPhotosEnabled()
+        && request.resource.data.keys().hasOnly(['listId'])
+        && validPhotoWitness(uid, recipient, request.resource.data.listId);
+      allow delete: if verifiedGoogleEmail() && recipient == emailKey();
+    }
+    match /grocery_sharer_photos/{uid} {
+      allow get: if ownSender(uid) || (verifiedGoogleEmail() && policyEnabled() && listPhotosEnabled()
+        && validPhotoWitness(uid, emailKey(), get(photoProofPath(uid, emailKey())).data.listId));
+      allow create, update: if ownSender(uid) && policyEnabled() && listPhotosEnabled()
+        && (owner() || anyAdmin()) && request.resource.data.keys().hasOnly(['photo'])
+        && request.resource.data.photo is string && request.resource.data.photo == request.auth.token.picture
+        && request.resource.data.photo.size() <= 640
+        && request.resource.data.photo.matches('^https://lh3[.]googleusercontent[.]com/(a|a-)/[A-Za-z0-9_=-]+$');
+      allow delete: if ownSender(uid);
+    }
+
+    function validAttribution(initial) {
+      return initial == '' || (initial.matches('^[a-zא-ת]$')
+        && request.auth.token.email.lower().matches('^' + initial + '.*$'));
+    }
+    match /grocery_access_members/{recipient}/share_attribution/{listId} {
+      allow get: if verifiedGoogleEmail() && recipient == emailKey() && policyEnabled() && listAttributionEnabled()
+        && currentExplicitList(membership(), recipient, listId) && !deletedList(membership().listCollection, listId);
+      allow create, update: if verifiedGoogleEmail() && policyEnabled() && listAttributionEnabled()
+        && (listId == 'supermarket' || listId.matches("^list-[a-zA-Z0-9_.!~*%()'-]{1,500}$"))
+        && currentExplicitList(getAfter(/databases/$(database)/documents/grocery_access_members/$(recipient)).data, recipient, listId)
+        && managerFor(getAfter(/databases/$(database)/documents/grocery_access_members/$(recipient)).data.listCollection)
+        && !deletedList(getAfter(/databases/$(database)/documents/grocery_access_members/$(recipient)).data.listCollection, listId)
+        && request.resource.data.keys().hasOnly(['actor', 'initial', 'sharedAt'])
+        && request.resource.data.actor == request.auth.uid && request.resource.data.sharedAt == request.time
+        && request.resource.data.initial is string && validAttribution(request.resource.data.initial);
     }
 
     match /grocery_access_members/{email} {
@@ -82,10 +164,12 @@ service cloud.firestore {
         || (resource == null ? anyAdmin() : managerFor(resource.data.listCollection));
       allow list: if policyEnabled() && (owner() || managerFor(resource.data.listCollection));
       allow create: if policyEnabled() && validGrant(request.resource.data, email)
-        && managerFor(request.resource.data.listCollection);
+        && managerFor(request.resource.data.listCollection)
+        && noStaleListAttribution(email, request.resource.data, {});
       allow update: if policyEnabled() && resource.data.role in ['shared', 'admin']
         && resource.data.email == email && resource.data.listCollection == request.resource.data.listCollection
-        && validGrant(request.resource.data, email) && managerFor(resource.data.listCollection);
+        && validGrant(request.resource.data, email) && managerFor(resource.data.listCollection)
+        && noStaleListAttribution(email, request.resource.data, resource.data.get('lists', {}));
     }
 
     match /{scope}/{itemId} {
@@ -98,10 +182,20 @@ service cloud.firestore {
       // Firestore queries are not filters. Only managers can query this collection.
       allow list: if listScope(scope) && managerFor(scope);
       allow get: if listScope(scope) && oneList(scope, listId, false);
-      allow create, update, delete: if listScope(scope) && managerFor(scope);
+      allow create: if listScope(scope) && managerFor(scope) && !request.resource.data.get('deleted', false);
+      // A name is removed as soon as a manager confirms. The tombstone cannot
+      // be reused, so delayed writes and old grants cannot resurrect the list.
+      allow update: if listScope(scope) && managerFor(scope) && (
+        (!resource.data.get('deleted', false) && !request.resource.data.get('deleted', false))
+        || (listDeletionEnabled() && listId.matches("^list-[a-zA-Z0-9_.!~*%()'-]{1,500}$")
+          && request.resource.data.keys().hasOnly(['deleted', 'cleanupPending']) && request.resource.data.deleted == true
+          && ((!resource.data.get('deleted', false) && request.resource.data.cleanupPending == true)
+            || (resource.data.get('cleanupPending', false) && request.resource.data.cleanupPending == false))));
+      allow delete: if listScope(scope) && managerFor(scope) && !listDeletionEnabled() && !resource.data.get('deleted', false);
       match /items/{itemId} {
-        allow read: if listScope(scope) && oneList(scope, listId, false);
-        allow create, update, delete: if listScope(scope) && oneList(scope, listId, true);
+        allow read: if listScope(scope) && (managerFor(scope) || (!deletedList(scope, listId) && oneList(scope, listId, false)));
+        allow create, update: if listScope(scope) && !deletedList(scope, listId) && oneList(scope, listId, true);
+        allow delete: if listScope(scope) && (managerFor(scope) || (!deletedList(scope, listId) && oneList(scope, listId, true)));
       }
     }
   }
