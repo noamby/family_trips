@@ -34,9 +34,20 @@ function storedCollections(raw) {
   return { shopping, catalog };
 }
 
+export function workspacePresentation(raw) {
+  const label = typeof raw?.label === 'string' ? raw.label.trim().replace(/\s+/g, ' ').slice(0, 60) : '';
+  const native = raw?.native;
+  if (native != null && (typeof native !== 'object' || Array.isArray(native) ||
+      typeof native.appId !== 'string' || !/^1:\d{1,20}:android:[0-9a-f]{4,80}$/i.test(native.appId) ||
+      typeof native.apiKey !== 'string' || !/^[A-Za-z0-9_-]{20,128}$/.test(native.apiKey))) {
+    throw new Error('הגדרות Android של הפרויקט אינן תקינות.');
+  }
+  return { ...(label ? { label } : {}), ...(native ? { native: { appId: native.appId, apiKey: native.apiKey } } : {}) };
+}
+
 function readEntry(entry) {
   if (!['previous', 'manual', 'link'].includes(entry?.source)) throw new Error('החיבור השמור אינו תקין.');
-  return { config: validateWorkspaceConfig(entry.config), collections: storedCollections(entry.collections), source: entry.source };
+  return { config: validateWorkspaceConfig(entry.config), collections: storedCollections(entry.collections), source: entry.source, ...workspacePresentation(entry) };
 }
 
 export function readWorkspaceRegistry(storage) {
@@ -68,17 +79,18 @@ export function decodeSetupWorkspace(raw) {
     const config = validateWorkspaceConfig(raw.config);
     const collections = storedCollections(raw.collections);
     if (!matchingNamespace(collections.shopping, collections.catalog)) throw new Error('קישור ההגדרה מכיל נתיבים שאינם נתמכים.');
-    return { config, collections };
+    return { config, collections, ...workspacePresentation(raw) };
   }
-  return { config: validateWorkspaceConfig(raw), collections: { ...DEFAULT_COLLECTIONS } };
+  return { config: validateWorkspaceConfig(raw), collections: { ...DEFAULT_COLLECTIONS }, ...workspacePresentation(raw) };
 }
 
 export function encodeSetupWorkspace(entry) {
   const config = validateWorkspaceConfig(entry.config);
   const collections = storedCollections(entry.collections);
   if (!matchingNamespace(collections.shopping, collections.catalog)) throw new Error('לא ניתן ליצור קישור עבור נתיבי Firebase אלה.');
-  if (collections.shopping === DEFAULT_COLLECTIONS.shopping) return config;
-  return { version: 1, config, collections };
+  const presentation = workspacePresentation(entry);
+  if (collections.shopping === DEFAULT_COLLECTIONS.shopping && !Object.keys(presentation).length) return config;
+  return { version: 1, config, collections, ...presentation };
 }
 
 export function upsertWorkspace(registry, entry, { replace = false } = {}) {
@@ -91,6 +103,9 @@ export function upsertWorkspace(registry, entry, { replace = false } = {}) {
       (existing.config.appId && valid.config.appId && existing.config.appId !== valid.config.appId)))) {
     throw new Error('החיבור הזה כבר שמור עם הגדרות אחרות. החיבור הקיים לא השתנה.');
   }
-  if (!replace) return { ...registry, active: id };
+  if (!replace) {
+    const metadata = workspacePresentation({ native: existing.native ?? valid.native, label: existing.label ?? valid.label });
+    return { ...registry, active: id, entries: registry.entries.map(value => value === existing ? { ...value, ...metadata } : value) };
+  }
   return { ...registry, active: id, entries: registry.entries.map(value => value === existing ? { ...valid, source: existing.source } : value) };
 }

@@ -48,7 +48,7 @@ const modules = {
     };
     export const browserLocalPersistence = {}, indexedDBLocalPersistence = {}, browserPopupRedirectResolver = {};
     export class GoogleAuthProvider { setCustomParameters() {} }
-    const user = { uid: 'fixture', displayName: 'Fixture user', email: 'fixture@example.test', emailVerified: true, providerData: [{ providerId: 'google.com' }] };
+    const user = { uid: 'fixture', displayName: 'Fixture user', email: 'fixture@example.test', emailVerified: true, providerData: [{ providerId: 'google.com' }], async getIdTokenResult(){return {claims:{picture:'https://lh3.googleusercontent.com/a/PhotoFixture'}};} };
     const key = auth => auth.app.options.projectId === 'fixture-project' ? 'fixture-signed-in' : 'fixture-signed-in:' + auth.app.options.projectId;
     const current = auth => sessionStorage.getItem(key(auth)) ? user : null;
     export function onAuthStateChanged(auth, callback) {
@@ -102,6 +102,8 @@ const modules = {
       });
       data.grocery_product_catalog.rolls = { name:'לחמניות',category:'מאפים' };
     }
+    data['grocery_list_groups/grocery_shopping_list/grocery_profiles'] = {};
+    if(scenario==='owner-profile')data['grocery_list_groups/grocery_shopping_list/grocery_profiles']['guest@example.test']={photo:'https://lh3.googleusercontent.com/a/ProfileGuest'};
     const own = {
       grocery_access_members: { [memberEmail]: {email:memberEmail,role:'owner',authUid:'fixture'}, 'grocery-policy-v2': {version:2} },
       grocery_shopping_list: { personal:{name:'אורז אישי',quantity:'4'} },
@@ -171,6 +173,7 @@ const modules = {
         write(ref, 'modified', { email: memberEmail, ...envelope, ...newValue });
       } else write(ref, 'removed');
     };
+    export const getDocFromServer = async ref => snapshot(ref);
     export const setDoc = async (ref, value) => write(ref, 'added', value);
     export const updateDoc = async (ref, value) => {
       if (window.__fixtureFailNextWrite) { window.__fixtureFailNextWrite = false; throw new Error('Synthetic write failure'); }
@@ -288,6 +291,7 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
   const mockRequest = route => {
     const { origin: requestOrigin, hostname, pathname } = new URL(route.request().url());
     if (requestOrigin === origin && route.request().method() === 'GET') return route.continue();
+    if(hostname==='lh3.googleusercontent.com'&&['/a/PhotoFixture','/a/ProfileGuest'].includes(pathname)) return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><circle cx="20" cy="20" r="20" fill="#4865bd"/></svg>'});
     if (hostname === 'www.gstatic.com' && pathname.startsWith('/firebasejs/')) {
       const body = modules[pathname.split('/').at(-1)];
       if (body) return route.fulfill({ body, contentType: 'text/javascript', headers: { 'Access-Control-Allow-Origin': '*' } });
@@ -1232,9 +1236,16 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
         await guest.waitForFunction(() => !document.querySelector('#saveToast')?.matches(':popover-open'));
         await guest.screenshot({path:process.env.GROCERY_CAPTURES + '/grocery-workspace-shared.png'});
       }
-      await picker.selectOption('fixture-project');
-      await tab(guest, 'ירקנייה').click();
+      const households = guest.locator('#groceryHouseholds');
+      await households.waitFor();
+      await households.locator('summary').click();
+      for (const name of ['fixture-project','owner-workspace','invited-workspace']) await households.getByRole('heading',{name:new RegExp(name)}).waitFor();
+      assert.equal(await households.locator('[data-household-key$=":supermarket"]').count(),2);
+      if (process.env.GROCERY_HOUSEHOLDS_WEB_SCREENSHOT) await households.screenshot({path:process.env.GROCERY_HOUSEHOLDS_WEB_SCREENSHOT});
+      await households.locator('[data-household-key="fixture-project:list-produce"]').click();
       await row(guest, 'מלפפונים').waitFor();
+      assert.equal(await picker.inputValue(),'fixture-project');
+      assert.equal(await tab(guest,'ירקנייה').getAttribute('aria-selected'),'true');
       assert.equal(await row(guest, 'פסטה משותפת').count(), 0);
       await row(guest, 'מלפפונים').getByRole('button', { name: 'הגדל כמות' }).click();
       await row(guest, 'מלפפונים').getByText('3', {exact:true}).waitFor();
@@ -1245,6 +1256,27 @@ test('grocery browser flows on synthetic data', { timeout: 30_000 }, async t => 
         ['fixture-project','owner-workspace','invited-workspace']);
       assert.equal(await guest.evaluate(() => window.__fixtureProjectReads.some(read => read.project === 'invited-workspace' && read.path === 'grocery_product_catalog')),false);
     } finally { await guest.evaluate(() => localStorage.removeItem('grocery_workspaces_v1')); await guest.close(); }
+  });
+
+  await t.test('shows a shared Google profile in the roster and lets the account holder opt in and out', async () => {
+    const profile = await scenarioPage('owner-profile', 390);
+    try {
+      await row(profile,'לחם').waitFor();
+      await tab(profile,'ירקנייה').click(); await row(profile,'מלפפונים').waitFor();
+      await profile.locator('#manageShoppingAccessBtn').click();
+      const avatar=profile.locator('#groceryInviteRoster .grocery-invite-recipient').filter({hasText:'guest@example.test'}).locator('img');
+      await avatar.waitFor();
+      assert.equal(await avatar.getAttribute('src'),'https://lh3.googleusercontent.com/a/ProfileGuest');
+      assert.equal(await avatar.getAttribute('referrerpolicy'),'no-referrer');
+      if(process.env.GROCERY_AVATAR_WEB_SCREENSHOT)await profile.locator('#groceryInviteDialog').screenshot({path:process.env.GROCERY_AVATAR_WEB_SCREENSHOT});
+      await profile.locator('#closeGroceryInviteBtn').click();await profile.locator('#openSettingsDrawerBtn').click();
+      assert.deepEqual(await profile.evaluate(()=>window.__fixtureWrites),undefined);
+      await profile.locator('#groceryShareAvatarBtn').click();
+      await profile.locator('#groceryAvatarStatus').getByText(/התמונה שותפה/).waitFor();
+      await profile.locator('#groceryRemoveAvatarBtn').click();
+      await profile.locator('#groceryAvatarStatus').getByText(/התמונה הוסרה/).waitFor();
+      assert.deepEqual(await profile.evaluate(()=>window.__fixtureWrites.map(({id,type})=>[id,type])),[['fixture@example.test','added'],['fixture@example.test','removed']]);
+    }finally{await profile.close();}
   });
 
   await t.test('an owner can create a list, reject duplicate names, and move focus with the list tabs', async () => {

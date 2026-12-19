@@ -51,3 +51,14 @@ node grocery_management/tests/coverage.mjs 90
 ```
 
 The browser needs Playwright Chromium installed (`grocery_management/tests/node_modules/.bin/playwright install chromium`) or `CHROME_BIN` pointing to a local Chrome. Coverage counts application JavaScript code lines only (not blank or comment-only lines); it does not count test mocks, the hosted Firebase SDK, or Firestore rules. The rules are exercised in the separate emulator checks above.
+
+## More than one household and optional profile photos
+
+The shopping tab can show a small directory of authorized lists from several connected projects. Each entry shows the household and its source project. Opening a list switches to its originating project; catalog, items, role checks and writes never use a different project. Only list summaries are read from inactive projects. Each connection still needs its own Google sign-in and Firestore grant. A setup link does not grant access.
+
+On Android, the existing household remains connected after an upgrade. To add another, paste its setup link in Settings. The project owner supplies public Android client settings (`appId` and `apiKey`) along with its web config and can optionally give it a readable household label. Before sending the link, the owner must register an Android app for the project's Firebase client settings and allow the existing Makolet Google sign-in web client ID as an external Google audience, where available. The Google package/SHA-1 OAuth registration is unique; do not move the original registration or try to make a duplicate. Never include an OAuth client secret, private key, service account key or user token in the setup link. Do not enable billing or switch identity products as part of these setup steps.
+
+- [Firebase project and Android registration guidance](https://firebase.google.com/docs/projects/dev-workflows/general-best-practices)
+- [Google provider and external client IDs](https://docs.cloud.google.com/identity-platform/docs/web/google)
+
+Photos are off by default. After the person opts in in Settings, their own Firebase-authenticated Google profile photo URL is saved only for that household, in `grocery_list_groups/{scope}/grocery_profiles/{email}`. Only the person or permitted roster managers may fetch it; it is not listed or copied into a membership grant. The settings button also removes it. The roster shows initials for anyone without a photo or on projects still using older rules. Apply the optional profile rule to reviewed live rules without weakening any existing paths. New dedicated projects can use the updated rules template.

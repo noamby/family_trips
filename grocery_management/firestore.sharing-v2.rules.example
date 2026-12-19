@@ -60,6 +60,25 @@ service cloud.firestore {
         && value.lists.values().hasOnly(['view', 'write']);
     }
 
+    // Optional profile picture. Stored separately from grants, never readable
+    // by a directory query or writable by a manager acting for someone else.
+    function avatarEligible(scope, email) {
+      let subject = get(/databases/$(database)/documents/grocery_access_members/$(email)).data;
+      return (subject.role == 'owner' && subject.email == email) || (validGrant(subject, email)
+        && subject.listCollection == scope && (subject.role == 'admin' || subject.lists.size() > 0));
+    }
+    function ownAvatar(email) { return verifiedGoogleEmail() && email == emailKey(); }
+    match /grocery_list_groups/{scope}/grocery_profiles/{email} {
+      allow get: if listScope(scope) && policyEnabled() && (ownAvatar(email)
+        || (managerFor(scope) && avatarEligible(scope, email)));
+      allow create, update: if listScope(scope) && policyEnabled() && ownAvatar(email) && avatarEligible(scope, email)
+        && request.resource.data.keys().hasOnly(['photo']) && request.resource.data.photo is string
+        && request.resource.data.photo == request.auth.token.picture
+        && request.resource.data.photo.size() <= 640
+        && request.resource.data.photo.matches('^https://lh3[.]googleusercontent[.]com/(a|a-)/[A-Za-z0-9_=-]+$');
+      allow delete: if listScope(scope) && ownAvatar(email);
+    }
+
     match /grocery_access_members/{email} {
       // The owner document and rollout marker are never client-writable.
       allow get: if (verifiedGoogleEmail() && (email == emailKey() || email == 'grocery-policy-v2')) || owner()
