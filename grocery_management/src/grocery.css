@@ -1973,3 +1973,30 @@ button.grocery-invite-role-icon[data-access-icon="save"]:is(:hover, :focus-visib
 
 .app-main:has(#groceryWorkspaceSwitcher:not(.hidden)) .section-header-bar { padding-inline-start: 0; }
 .app-main:has(#groceryWorkspaceSwitcher:not(.hidden)) .app-header .brand-icon { display: none; }
+
+.grocery-households { margin-block: .25rem .8rem; color: var(--text-main); }
+.grocery-households > summary {
+  cursor: pointer; padding: .5rem .8rem; border: 1px solid var(--border-subtle);
+  border-radius: .85rem; font-size: .86rem; font-weight: 700; background: var(--bg-surface);
+}
+.grocery-households-lists { display: grid; gap: .6rem; margin-block: .65rem .2rem; }
+.grocery-households-lists section { min-inline-size: 0; padding-inline: .4rem; }
+.grocery-households-lists h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem; margin: 0 0 .25rem; font-size: .84rem; }
+.grocery-household-project { color: var(--text-muted); font-size: .72rem; overflow-wrap: anywhere; }
+.grocery-households-lists ul { display: grid; gap: .26rem; margin: 0; padding: 0; list-style: none; }
+.grocery-household-list { display: flex; justify-content: space-between; align-items: center; gap: .6rem; text-align: start;
+  inline-size: 100%; min-block-size: 44px; padding-inline: .65rem; border-radius: .7rem;
+  background: var(--bg-surface-elevated); border: 1px solid var(--border-subtle); color: inherit; }
+.grocery-household-list bdi { overflow-wrap: anywhere; }
+.grocery-household-list span { color: var(--text-muted); font-size: .73rem; flex: none; }
+.grocery-household-list[aria-current="true"] { border-color: var(--emerald-accent); }
+.grocery-person-avatar { display: inline-grid; place-items: center; position: relative; flex: none; inline-size: 30px; block-size: 30px;
+  border-radius: 50%; overflow: hidden; background: var(--bg-subtle); color: var(--text-secondary); font-weight: 700; }
+.grocery-person-avatar img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
+
+.grocery-avatar-settings:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; padding: .45rem .25rem; }
+.grocery-avatar-settings p { flex-basis: 100%; margin: 0; }
+.grocery-avatar-settings .btn-dialog-neutral { min-block-size: 40px; }
+.grocery-person-identity { display: flex; align-items: center; gap: .45rem; min-inline-size: 0; }
+.grocery-person-identity bdi { min-inline-size: 0; overflow-wrap: anywhere; }
+.grocery-household-attribution:not([hidden]) { display:block; font-size:.75rem; color:var(--text-muted); margin-block:.15rem .3rem; }
