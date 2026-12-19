@@ -1,6 +1,7 @@
 {
-  "name": "ניהול קניות בסופר",
-  "short_name": "קניות בסופר",
+  "id": "./",
+  "name": "מכולת",
+  "short_name": "מכולת",
   "lang": "he",
   "dir": "rtl",
   "start_url": "./",
@@ -21,5 +22,6 @@
       "type": "image/png",
       "purpose": "any maskable"
     }
-  ]
+  ],
+  "description": "רשימות קניות משותפות וקטלוג מוצרים"
 }

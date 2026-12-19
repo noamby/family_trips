@@ -5,13 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="color-scheme" content="light dark" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <title>ניהול קניות בסופר</title>
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-title" content="מכולת" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#f6f8fa" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0d141c" media="(prefers-color-scheme: dark)" />
+  <title>מכולת</title>
 
   <!-- Google Fonts: Heebo & Rubik for crisp Hebrew typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" fetchpriority="high" href="./src/grocery.css" />
   <link rel="stylesheet" href="./src/grocery-guides.css" />
+  <link rel="stylesheet" href="./src/grocery-home-screen.css" />
   <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400..800&amp;family=Rubik:wght@500..700&amp;display=swap" />
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400..800&amp;family=Rubik:wght@500..700&amp;display=swap" /></noscript>
 
@@ -24,6 +31,8 @@
   <link rel="modulepreload" fetchpriority="low" href="./src/shopping-row.js" />
   <link rel="modulepreload" fetchpriority="low" id="groceryFirestorePreload" data-src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js" />
   <script>
+    // Set the shell mode before the first paint on an existing Home Screen install.
+    document.documentElement.toggleAttribute("data-grocery-standalone", navigator.standalone === true || matchMedia("(display-mode: standalone)").matches);
     // Only an early download hint for configured browsers. The app still validates the
     // workspace and waits for Google Auth and a fresh grant before reading any list data.
     try {
@@ -104,6 +113,10 @@
       </button>
     </div>
   </nav>
+      <button id="groceryDrawerHomeInviteBtn" type="button" class="grocery-drawer-link" data-grocery-home-only aria-haspopup="dialog" aria-controls="groceryHomeInviteDialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15l6-6m-6 9-1 1a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0m3-4 1-1a3.5 3.5 0 0 1 5 5l-4 4a3.5 3.5 0 0 1-5 0"/></svg>
+        <span>הדבקת קישור הזמנה</span>
+      </button>
       <section class="settings-drawer-section grocery-guide-menu" aria-labelledby="groceryDrawerGuidesTitle">
         <h3 id="groceryDrawerGuidesTitle">מדריכים</h3>
         <button id="openUsageGuideBtn" type="button" class="settings-row" aria-haspopup="dialog" aria-controls="groceryUsageGuide">
@@ -236,6 +249,7 @@
         <p id="familyConnectionHelp" class="empty-desc" role="status"></p>
         <label id="groceryPhotoLabel" hidden class="grocery-photo-option"><input id="groceryPhotoChoice" type="checkbox" autocomplete="off" /> להציג את תמונת Google שלי לאנשים ששיתפתי איתם רשימות</label>
         <button id="familyConnectionBtn" type="button" class="btn-submit-emerald hidden">התחברות עם Google</button>
+        <button id="groceryHomeInviteBtn" type="button" class="btn-dialog-neutral grocery-invite-paste" data-grocery-home-only aria-haspopup="dialog" aria-controls="groceryHomeInviteDialog">הדבקת קישור הזמנה</button>
         <a id="familySetupWizardLink" class="family-setup-wizard-link hidden" href="./setup.html">אשף הקמה למשפחה</a>
       </section>
     <section id="shoppingListSwitcher" class="grocery-overview" aria-labelledby="groceryMainTitle">
@@ -654,6 +668,20 @@
     </div>
   </dialog>
 
+  <dialog id="groceryHomeInviteDialog" closedby="any" aria-labelledby="groceryHomeInviteTitle" class="app-dialog top-form-dialog">
+    <form id="groceryHomeInviteForm" class="dialog-body">
+      <div class="sheet-header">
+        <h2 id="groceryHomeInviteTitle" class="sheet-title">חיבור לרשימה משותפת</h2>
+        <button id="closeGroceryHomeInviteBtn" type="button" class="close-x-btn" aria-label="סגור" autofocus>✕</button>
+      </div>
+      <p class="field-hint" id="groceryHomeInviteHint">אם ההזמנה נפתחה בספארי, העתיקו את קישור ההזמנה המקורי והדביקו אותו כאן במכולת שבמסך הבית.</p>
+      <label for="groceryHomeInviteUrl" class="field-label">קישור ההזמנה</label>
+      <input id="groceryHomeInviteUrl" class="text-input" type="text" dir="ltr" inputmode="url" maxlength="8192" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" aria-describedby="groceryHomeInviteHint" required />
+      <p id="groceryHomeInviteError" class="form-error-box" role="alert" hidden></p>
+      <button type="submit" class="btn-submit-emerald grocery-home-invite-submit">הצגת ההזמנה</button>
+    </form>
+  </dialog>
+
   <dialog id="groceryInviteDialog" closedby="any" aria-labelledby="groceryInviteTitle" class="app-dialog card-dialog">
     <div class="dialog-body grocery-invite-layout">
       <div class="sheet-header">
@@ -738,6 +766,7 @@
   <!-- ==================== APPLICATION LOGIC & FIREBASE MODULAR SDK v10 ==================== -->
   <script type="module">
     import { installAddItemSearch, paintListRole, setCleanupConfirmation } from './src/grocery-list-topbar.js';
+    import { configureHomeScreen, invitedWorkspacePayload, homeScreenAuthMessage } from "./src/grocery-home-screen.js";
     import { installGroceryGuides } from "./src/grocery-guides.js";
     import { createFirebaseClient } from "../shared/firebase-client.js";
     import { buildShoppingListShareText } from "./src/shopping-share.js";
@@ -1199,6 +1228,12 @@
       throw new Error("מבנה firebaseConfig לא תקין. ודא שהוא כולל לפחות apiKey ו-projectId.");
     }
 
+    function openSetupInvite(encoded) {
+      if (!encoded || encoded.length > 900) throw new Error("קישור ההגדרה אינו תקין.");
+      state.pendingSetupConfig = decodeSetupWorkspace(JSON.parse(encoded));
+      showFirebaseSetup("link");
+    }
+
     function readSetupLink() {
       const url = new URL(window.location.href);
       const params = new URLSearchParams(url.hash.slice(1));
@@ -1208,9 +1243,7 @@
       url.hash = params.toString();
       window.history.replaceState(window.history.state, "", url);
       try {
-        if (!encoded || encoded.length > 900) throw new Error("קישור ההגדרה אינו תקין.");
-        state.pendingSetupConfig = decodeSetupWorkspace(JSON.parse(encoded));
-        showFirebaseSetup("link");
+        openSetupInvite(encoded);
       } catch (err) {
         state.pendingSetupConfig = null;
         showFirebaseSetup("add");
@@ -1388,6 +1421,14 @@
       const photoChoice = document.getElementById('groceryPhotoChoice');
       const sharePhoto = !photoChoice.disabled && !photoChoice.closest('label').hidden && photoChoice.checked;
       const config = state.activeConfig;
+      const installed = document.documentElement.hasAttribute('data-grocery-standalone');
+      const homeWait = installed && !signingOut ? setTimeout(() => {
+        if (state.auth === auth && state.authBusy && !auth.currentUser) {
+          const message = homeScreenAuthMessage('waiting');
+          dom.googleAuthCaption.textContent = message;
+          dom.familyConnectionHelp.textContent = message;
+        }
+      }, 10000) : null;
       state.authBusy = true;
       renderAuthUi();
       try {
@@ -1407,17 +1448,20 @@
       } catch (err) {
         if (state.auth !== auth) return;
         const code = err?.code || "";
-        if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return;
-        const message = signingOut ? "ההתנתקות נכשלה. אפשר לנסות שוב."
-          : code === "auth/popup-blocked" || code === "auth/web-storage-unsupported" ? "החלון לא נפתח. פתח את הרשימה בדפדפן רגיל ואפשר חלונות קופצים."
+        const cancelled = code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request";
+        if (cancelled && !installed) return;
+        const homeMessage = installed && !signingOut ? homeScreenAuthMessage(code) : '';
+        const message = homeMessage || (signingOut ? "ההתנתקות נכשלה. אפשר לנסות שוב."
+          : code === "auth/popup-blocked" || code === "auth/web-storage-unsupported" ? "החלון לא נפתח. פתחו את הרשימה בדפדפן רגיל ואפשרו חלונות קופצים."
           : code === "auth/unauthorized-domain" ? "בעל הפרויקט צריך לאשר את כתובת האתר בהגדרות ההתחברות של Firebase."
           : code === "auth/operation-not-allowed" ? "בעל הפרויקט צריך להפעיל את Google בהגדרות ההתחברות של Firebase."
-          : "ההתחברות עם Google נכשלה. בדוק את החיבור ונסה שוב.";
+          : "ההתחברות עם Google נכשלה. בדקו את החיבור ונסו שוב.");
         if (!signingOut) state.authStage = "signed-out";
         renderAuthUi();
         dom.googleAuthCaption.textContent = message;
         if (!signingOut) dom.familyConnectionHelp.textContent = message;
       } finally {
+        if (homeWait !== null) clearTimeout(homeWait);
         if (state.auth === auth) {
           state.authBusy = false;
           renderWorkspaceSwitch();
@@ -3632,6 +3676,35 @@
       dom.closeGroceryAdminsBtn.addEventListener("click", () => closeModalDialog(dom.groceryAdminsDialog));
       dom.groceryAdminsForm.addEventListener("submit", event => { event.preventDefault(); changeGroceryAdmin(dom.groceryAdminEmail.value, true); });
       attachDialogLightDismissFallback(dom.groceryAdminsDialog);
+      const homeInvite = document.getElementById('groceryHomeInviteDialog');
+      const homeInviteInput = document.getElementById('groceryHomeInviteUrl');
+      const homeInviteError = document.getElementById('groceryHomeInviteError');
+      for (const id of ['groceryHomeInviteBtn', 'groceryDrawerHomeInviteBtn']) {
+        document.getElementById(id).addEventListener('click', () => {
+          if (dom.settingsDrawer.open) closeModalDialog(dom.settingsDrawer);
+          openModalDialog(homeInvite);
+        });
+      }
+      homeInvite.addEventListener('close', () => {
+        homeInviteInput.value = '';
+        homeInviteError.hidden = true;
+      });
+      homeInviteInput.addEventListener('input', () => { homeInviteError.hidden = true; });
+      document.getElementById('closeGroceryHomeInviteBtn').addEventListener('click', () => closeModalDialog(homeInvite));
+      attachDialogLightDismissFallback(homeInvite);
+      document.getElementById('groceryHomeInviteForm').addEventListener('submit', event => {
+        event.preventDefault();
+        try {
+          const encoded = invitedWorkspacePayload(homeInviteInput.value, window.location.href, FIREBASE_SETUP_FRAGMENT);
+          // Reuse the same reviewed setup screen as a direct invitation link.
+          openSetupInvite(encoded);
+          closeModalDialog(homeInvite);
+        } catch (_) {
+          homeInviteError.textContent = 'זה לא קישור הזמנה תקין למכולת. העתיקו את הקישור המקורי במלואו ונסו שוב.';
+          homeInviteError.hidden = false;
+          homeInviteInput.focus();
+        }
+      });
       dom.closeFirebaseSetupBtn.addEventListener("click", () => closeModalDialog(dom.firebaseSetupModal));
       dom.firebaseSetupModal.addEventListener("close", () => { state.pendingSetupConfig = null; });
       attachDialogLightDismissFallback(dom.firebaseSetupModal);
@@ -3662,7 +3735,10 @@
           const next = upsertWorkspace(registry, entry, { replace: mode === "edit" });
           const id = next.active;
           const sameProject = pending && state.workspaceProjectId === id && state.auth;
-          const launchImmediately = pending && !state.firebaseApp;
+          // An installed WebKit app can hand Google sign-in to a separate window.
+          // Review the invite first and then use a dedicated, trusted sign-in tap.
+          const installed = document.documentElement.hasAttribute('data-grocery-standalone');
+          const launchImmediately = pending && !state.firebaseApp && !installed;
           saveWorkspaceRegistry(window.localStorage, next);
           state.workspaces = next.entries;
           dom.saveFirebaseSetupBtn.disabled = true;
@@ -3671,7 +3747,7 @@
           if (sameProject) {
             renderWorkspaceSwitch();
             reconcileHouseholdWatches();
-            if (state.authStage === "signed-out") void handleGoogleAuthClick();
+            if (state.authStage === "signed-out" && !installed) void handleGoogleAuthClick();
             return;
           }
           state.workspaceSwitching = true;
@@ -3737,6 +3813,7 @@
       getStorage: () => window.localStorage,
     });
     theme.init();
+    configureHomeScreen(window);
     switchTab("shopping", false);
     bindEvents();
     connectToFirebase();
