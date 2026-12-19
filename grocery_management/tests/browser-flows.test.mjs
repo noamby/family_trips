@@ -9,6 +9,8 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import test from 'node:test';
 import { chromium } from 'playwright';
+import { exerciseUsageGuide } from './guides-browser-flow.mjs';
+import { ONBOARDING_OFF_KEY } from '../src/grocery-guides.js';
 
 const appPath = '/family_trips/grocery_management/';
 const appRoot = new URL('../', import.meta.url);
@@ -289,10 +291,10 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
       return res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(await readFile(new URL('setup.html', appRoot)));
     if (/^firestore\.new-family[\w-]+\.rules\.txt$/.test(relative) && pathname.startsWith(appPath))
       return res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }).end(await readFile(new URL(relative, appRoot)));
-    if (pathname.startsWith(appPath) && /^(?:src\/)?[\w/-]+\.(?:m?js|css)$/.test(relative)) {
+    if (pathname.startsWith(appPath) && /^(?:src\/)?[\w/-]+\.(?:m?js|css|gif|png)$/.test(relative)) {
       try {
         const asset = await readFile(new URL(relative, appRoot));
-        return res.writeHead(200, { 'Content-Type': relative.endsWith('.css') ? 'text/css' : 'text/javascript' }).end(asset);
+        return res.writeHead(200, { 'Content-Type': relative.endsWith('.css') ? 'text/css' : relative.endsWith('.gif') ? 'image/gif' : relative.endsWith('.png') ? 'image/png' : 'text/javascript' }).end(asset);
       } catch (err) {
         if (err.code !== 'ENOENT') return res.writeHead(500).end();
       }
@@ -309,11 +311,12 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
     viewport: { width: 390, height: 844 }, locale: 'he-IL', reducedMotion: 'reduce',
     serviceWorkers: 'block', permissions: ['clipboard-read', 'clipboard-write'],
   });
-  await context.addInitScript(() => {
+  await context.addInitScript(key => {
+    localStorage.setItem(key, '1'); // This context tests the grocery flows, not onboarding.
     localStorage.setItem('grocery_custom_firebase_config', JSON.stringify({
       apiKey: 'A_FAKE_CLIENT_KEY_FOR_LOCAL_TEST_ONLY', authDomain: 'fixture-project.firebaseapp.com', projectId: 'fixture-project', appId: '1:123456:web:abc123',
     }));
-  });
+  }, ONBOARDING_OFF_KEY);
   const mockRequest = route => {
     const { origin: requestOrigin, hostname, pathname } = new URL(route.request().url());
     if (requestOrigin === origin && route.request().method() === 'GET') return route.continue();
@@ -517,6 +520,7 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
   await t.test('a fresh browser can reach setup without fetching Firestore or the bulk importer', async () => {
     const clean = await browser.newContext({ serviceWorkers: 'block' });
     await clean.route('**/*', mockRequest);
+    await clean.addInitScript(key => localStorage.setItem(key,'1'), ONBOARDING_OFF_KEY);
     const fresh = await clean.newPage();
     fresh.setDefaultTimeout(5_000);
     const requests = [];
@@ -527,6 +531,53 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
       assert.equal(await fresh.evaluate(() => window.__fixtureFirebaseCalls), undefined);
       assert.ok(!requests.some(path => /(?:firebase-firestore|catalog-import|catalog-yaml)\.js$/.test(path)), requests.join(', '));
     } finally { await clean.close(); }
+  });
+  await t.test('normal-motion mode plays distinct GIF frames on all three steps without tapping Play', async () => {
+    const normal = await browser.newContext({ viewport:{width:390,height:844}, reducedMotion:'no-preference', serviceWorkers:'block' });
+    await normal.route('**/*', mockRequest);
+    try {
+      const p = await normal.newPage();
+      p.setDefaultTimeout(6000);
+      await p.goto(pageUrl);
+      assert.equal(await p.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches),false);
+      await p.locator('[data-guide="start"]').click();
+      const active = p.locator('#groceryUsageGuide[open] img');
+      for (const name of ['lists','items','catalog']) {
+        await active.evaluate(async (img, name) => {
+          await img.decode();
+          if (!img.currentSrc.endsWith(`/${name}.gif`) || img.naturalWidth !== 520) throw Error(`Wrong default image: ${img.currentSrc}`);
+        }, name);
+        await p.getByRole('button', { name:'הצגת תמונה במקום הנפשה' }).waitFor();
+        const first = await active.screenshot();
+        const deadline = Date.now() + 3800;
+        let sawMotion = false;
+        while (!sawMotion && Date.now() < deadline) {
+          // Compare rendered pixels rather than trusting an animated file extension.
+          await new Promise(resolve => setTimeout(resolve, 360));
+          sawMotion = !first.equals(await active.screenshot());
+        }
+        assert.ok(sawMotion, `${name} didn't animate until Play`);
+        if (process.env.GUIDE_SCREENSHOT_DIR) await p.screenshot({ path:`${process.env.GUIDE_SCREENSHOT_DIR}/web-normal-motion-${name}.png` });
+        await p.locator('[data-guide="next"]').click();
+      }
+      await p.getByRole('heading', { name:'סיימתם את המדריך' }).waitFor();
+    } finally { await normal.close(); }
+  });
+  await t.test('usage guide progresses, opts out locally, reopens and keeps setup separate', async () => {
+    const fresh = await browser.newContext({ viewport:{width:390,height:844}, reducedMotion:'reduce', serviceWorkers:'block' });
+    await fresh.route('**/*', mockRequest);
+    try {
+      const guidePage = await fresh.newPage();
+      guidePage.setDefaultTimeout(6000);
+      await exerciseUsageGuide(guidePage, pageUrl, { platform:'web-390', wizard:new URL('setup.html',pageUrl).href });
+      await guidePage.locator('#openSettingsDrawerBtn').click();
+      await guidePage.getByRole('link', { name:/מדריך Firebase/ }).click();
+      await guidePage.getByRole('heading', { name:'מגדירים רשימת קניות משפחתית' }).waitFor();
+      await guidePage.evaluate(key => localStorage.removeItem(key), ONBOARDING_OFF_KEY);
+      await guidePage.goto(pageUrl+'#firebase-setup=bad-test-link');
+      await guidePage.locator('#firebaseSetupModal[open]').waitFor();
+      assert.equal(await guidePage.locator('#groceryUsageGuide').evaluate(dialog => dialog.open),false);
+    } finally { await fresh.close(); }
   });
   await t.test('signed-out visitors see the sign-in gate before any household reads', async () => {
     await signedOut(page).waitFor();
