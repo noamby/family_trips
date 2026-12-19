@@ -27,7 +27,8 @@ export async function exerciseUsageGuide(page, url, { platform, wizard } = {}) {
     assert.equal(await part('previous').isDisabled(), true);
   }
   async function assertScopedMedia(ext) {
-    const media = dialog.getByRole('img');
+    const media = dialog.locator(`img[src$="${ext}"]`);
+    await media.waitFor();
     const result = await media.evaluate(async img => {
       await img.decode();
       const m = img.getBoundingClientRect(), d = img.closest('dialog').getBoundingClientRect();
@@ -43,7 +44,7 @@ export async function exerciseUsageGuide(page, url, { platform, wizard } = {}) {
   await page.goto(url);
   await dialog.getByRole('button', { name:'פתיחת המדריך' }).waitFor();
   assert.equal(await dialog.getByRole('link').count(), 0);
-  assert.equal(await part('mute').isVisible(), false);
+  assert.equal(await part('motion').count(), 0);
   await capture('launch');
   await dialog.getByRole('button', { name:'אולי אחר כך' }).click();
   await dialog.waitFor({ state:'hidden' });
@@ -57,34 +58,32 @@ export async function exerciseUsageGuide(page, url, { platform, wizard } = {}) {
   await page.keyboard.press('Enter');
   assert.equal(await part('lesson').evaluate(el => document.activeElement === el), true);
   await assertScopedMedia('.png'); // Test contexts request reduced motion.
-  await part('motion').click();
+  await page.emulateMedia({reducedMotion:'no-preference'});
   await assertScopedMedia('.gif');
   await part('next').click();
   const itemAlt = await assertScopedMedia('.gif');
   assert.match(itemAlt, /קו חוצה/);
-  assert.equal(await part('mute').isVisible(), false);
-  await part('motion').click();
+  assert.equal(await part('motion').count(), 0);
+  await page.emulateMedia({reducedMotion:'reduce'});
   await assertScopedMedia('.png');
   await capture('items');
   await part('previous').click();
   assert.equal(await part('step').textContent(), 'שלב 1 מתוך 3');
   await part('next').click(); await part('next').click();
   assert.equal(await part('step').textContent(), 'שלב 3 מתוך 3');
-  await part('motion').click();
+  await page.emulateMedia({reducedMotion:'no-preference'});
   await assertScopedMedia('.gif');
-  assert.equal(await part('mute').isVisible(), false);
+  assert.equal(await part('motion').count(), 0);
   await page.keyboard.press('Escape');
   await dialog.waitFor({ state:'hidden' });
   assert.equal(await off(), null);
   await page.waitForFunction(() => document.activeElement?.id === 'openSettingsDrawerBtn');
   await openManually();
-  for (let step=0; step<3; step++) await part('next').click();
-  await dialog.getByRole('heading', { name:'סיימתם את המדריך' }).waitFor();
-  await capture('finish');
-  await part('finish').click(); await dialog.waitFor({ state:'hidden' });
+  await part('next').click(); await part('next').click();
   assert.equal(await off(), null);
-  await page.reload(); await part('start').click();
-  for (let step=0; step<3; step++) await part('next').click();
+  assert.equal(await part('next').textContent(), 'לסיום');
+  assert.equal(await part('final').count(), 0);
+  await capture('finish');
   await page.evaluate(key => {
     const set = Storage.prototype.setItem;
     window.__restoreGuideStorage = () => { Storage.prototype.setItem = set; delete window.__restoreGuideStorage; };
@@ -93,11 +92,12 @@ export async function exerciseUsageGuide(page, url, { platform, wizard } = {}) {
       return set.call(this, k, value);
     };
   }, ONBOARDING_OFF_KEY);
-  await part('mute').click();
-  await dialog.getByRole('alert').waitFor();
+  await part('next').click(); await dialog.waitFor({ state:'hidden' });
   assert.equal(await off(), null);
   await page.evaluate(() => window.__restoreGuideStorage());
-  await part('mute').click(); await dialog.waitFor({ state:'hidden' });
+  await page.reload(); await part('start').click();
+  await part('next').click(); await part('next').click();
+  await part('next').click(); await dialog.waitFor({ state:'hidden' });
   assert.equal(await off(), '1');
   await assertOptedOutAfterFreshLoad(page, url);
   await openManually();

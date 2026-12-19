@@ -656,7 +656,7 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
           await img.decode();
           if (!img.currentSrc.endsWith(`/${name}.gif`) || img.naturalWidth !== (name === 'items' ? 320 : 520)) throw Error(`Wrong default image: ${img.currentSrc}`);
         }, name);
-        await p.getByRole('button', { name:'הצגת תמונה במקום הנפשה' }).waitFor();
+        assert.equal(await p.locator('[data-guide=motion]').count(), 0);
         const first = await active.screenshot();
         const deadline = Date.now() + 3800;
         let sawMotion = false;
@@ -669,7 +669,8 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
         if (process.env.GUIDE_SCREENSHOT_DIR) await p.screenshot({ path:`${process.env.GUIDE_SCREENSHOT_DIR}/web-normal-motion-${name}.png` });
         await p.locator('[data-guide="next"]').click();
       }
-      await p.getByRole('heading', { name:'סיימתם את המדריך' }).waitFor();
+      await p.locator('#groceryUsageGuide').waitFor({state:'hidden'});
+      assert.equal(await p.evaluate(key => localStorage.getItem(key), ONBOARDING_OFF_KEY), '1');
     } finally { await normal.close(); }
   });
   await t.test('usage guide progresses, opts out locally, reopens and keeps setup separate', async () => {
