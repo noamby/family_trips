@@ -408,11 +408,26 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
     try{
       await prepared.addInitScript(()=>{sessionStorage.setItem('fixture-scenario','owner');sessionStorage.setItem('fixture-signed-in','yes');});
       await prepared.goto(pageUrl);await openFirst(prepared);
-      for(const file of ['grocery.css','grocery-overview.js','catalog-view.js','catalog-spaces.js','grocery-app.js','grocery-bootstrap.js','grocery-splash.js']){
+      for(const file of ['grocery.css','grocery-overview.js','catalog/view.js','catalog/spaces.js','grocery-app.js','grocery-bootstrap.js','grocery-splash.js']){
         const urls=assets.map(value=>new URL(value)).filter(url=>url.pathname.endsWith('/src/'+file));
         assert.ok(urls.length&&urls.every(url=>url.searchParams.get('v')),`${file} must use a release-scoped cache entry`);
       }
       await goDrawer(prepared,'catalog');await prepared.getByText('תפוחים',{exact:true}).waitFor();
+    }finally{await prepared.close();}
+  });
+  await t.test('old catalog module paths still resolve to the same modules',async()=>{
+    const prepared=await context.newPage();
+    try{
+      await prepared.goto(pageUrl);
+      const aliases=await prepared.evaluate(async()=>{
+        const names=['import','list-picker','records','spaces','view','yaml'];
+        return Promise.all(names.map(async name=>{
+          const old=await import(`./src/catalog-${name}.js?v=catalog-115`);
+          const current=await import(`./src/catalog/${name}.js`);
+          return [name,Object.keys(old).length>0&&Object.keys(old).length===Object.keys(current).length&&Object.keys(old).every(key=>old[key]===current[key])];
+        }));
+      });
+      assert.deepEqual(aliases.map(([,same])=>same),Array(6).fill(true));
     }finally{await prepared.close();}
   });
   const legacyIndex=process.env.MAKOLET_LEGACY_INDEX_PATH;

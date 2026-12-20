@@ -28,7 +28,7 @@ try {
   });
   if (result.status !== 0) throw result.error ?? new Error('A test failed; coverage is not valid.');
   const { pageUrl, coverage } = JSON.parse(readFileSync(browserPath));
-  const names = ['setup-wizard.mjs', ...readdirSync(join(appRoot, 'src')).filter(name => name.endsWith('.js')).map(name => `src/${name}`)];
+  const names = ['setup-wizard.mjs', ...readdirSync(join(appRoot, 'src'), {recursive:true}).filter(name => name.endsWith('.js')).map(name => `src/${name}`)];
   const urlFor = name => pathToFileURL(join(appRoot, name)).href;
   const sources = new Map(names.map(name => [name,readFileSync(join(appRoot,name),'utf8')]));
   const allowed = new Set(names.map(urlFor));

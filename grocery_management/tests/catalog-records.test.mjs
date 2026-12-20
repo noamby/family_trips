@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { extractCatalogRecords } from '../src/catalog-records.js';
+import { extractCatalogRecords } from '../src/catalog/records.js';
 import { cleanDisplayText, normalizeProductName } from '../src/grocery-text.js';
 
 test('normalizes spaces and case without conflating distinct names', () => {
