@@ -189,6 +189,7 @@
 
   <!-- Main Content Container -->
   <main class="app-main">
+    <div id="groceryStickyTop">
     <header class="app-header grocery-page-header">
       <button id="openSettingsDrawerBtn" type="button" class="header-pill-btn settings-trigger"
         aria-label="פתח הגדרות ותצוגה" aria-haspopup="dialog" aria-expanded="false" aria-controls="settingsDrawer">
@@ -200,6 +201,16 @@
 
       <button id="groceryBackBtn" type="button" class="header-pill-btn grocery-back-btn" aria-label="חזרה לכל הרשימות" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
       <h1 id="groceryMainTitle" class="grocery-screen-title" tabindex="-1">רשימות קניות</h1>
+      <span id="catalogCountBadge" class="badge-indigo tabular-nums" hidden>0 מוצרים</span>
+      <div id="catalogThumbActions" class="catalog-top-actions hidden">
+        <button id="openBulkUploadBtn" type="button" title="ייבוא קטלוג" aria-label="ייבוא קטלוג JSON או YAML">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg>
+        </button>
+        <button id="openAddCatalogProductBtn" type="button" title="הוספת מוצר" aria-label="הוספת מוצר">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <input id="bulkFileInput" type="file" accept=".json,.yaml,.yml,application/json,text/yaml,text/plain" hidden />
+      </div>
       <h1 id="activeShoppingListTitle" class="grocery-screen-title" dir="auto" tabindex="-1" hidden>הקנייה הנוכחית</h1>
       <button id="newShoppingListBtn" type="button" class="new-shopping-list-btn grocery-new-list" aria-label="יצירת רשימת קניות" aria-haspopup="dialog" disabled>＋ רשימה חדשה</button>
         <div id="groceryHeaderTools" class="grocery-list-tools" hidden>
@@ -229,6 +240,17 @@
           <div id="shoppingAddResults" class="shopping-add-results" role="listbox" aria-label="הצעות להוספת פריט" hidden></div>
         </div>
     </header>
+    <div id="catalogStickySearch" hidden>
+      <div class="search-box-wrap">
+        <input id="catalogFilterInput" type="search" aria-label="חיפוש מוצר בקטלוג" placeholder="חיפוש בקטלוג" class="search-input" />
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      </div>
+      <label class="catalog-filter-button" title="סינון קטלוג לפי קטגוריה">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 7v6l-4 2v-8z"/></svg>
+        <select id="catalogCategorySelect" aria-label="סינון קטלוג לפי קטגוריה"><option value="__ALL__">כל הקטגוריות</option></select>
+      </label>
+    </div>
+    </div>
 
 
 
@@ -298,56 +320,20 @@
       </div>
     </section>
 
+    <section id="catalogSpacePage" class="catalog-space-page" aria-labelledby="groceryMainTitle" hidden>
+      <p id="catalogSpaceStatus" role="status"></p>
+      <div id="catalogSpaceChoices"></div>
+      <p class="catalog-space-note">לכל פרויקט יש קטלוג אחד. מתוך הקטלוג אפשר להוסיף רק לרשימות באותו פרויקט.</p>
+    </section>
     <!-- ==================== TAB 2: קטלוג מוצרים ==================== -->
     <section
       id="tabProductCatalog"
       role="tabpanel"
-      aria-labelledby="navTabCatalogBtn"
+      aria-labelledby="groceryMainTitle"
       class="hidden"
     >
-      <div class="section-header-bar">
-        <div class="section-title-group">
-          <span class="catalog-header-copy">
-            <span class="section-label">מאגר מוצרים לשימוש חוזר</span>
-            <span id="activeShoppingDestination"></span>
-          </span>
-          <span id="catalogCountBadge" class="badge-indigo tabular-nums">0 מוצרים</span>
-        </div>
-      </div>
-
-      <!-- Category Picklist + Text Search Bar -->
-      <div class="catalog-controls-stack">
-        <!-- Category Picklist: Select a category to view ONLY items in that category -->
-        <div class="category-picklist-wrap">
-          <svg class="category-picklist-icon" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
-          </svg>
-          <select
-            id="catalogCategorySelect"
-            aria-label="סינון קטלוג לפי קטגוריה"
-            class="category-picklist-select"
-          >
-            <option value="__ALL__">כל הקטגוריות</option>
-          </select>
-          <svg class="category-picklist-chevron" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m6 9 6 6 6-6"/>
-          </svg>
-        </div>
-
-        <!-- Quick Text Search inside Catalog -->
-        <div class="search-box-wrap">
-          <input
-            id="catalogFilterInput"
-            type="search"
-            aria-label="חיפוש מוצר בקטלוג"
-            placeholder="חיפוש מוצר בקטלוג..."
-            class="search-input"
-          />
-          <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-          </svg>
-        </div>
-      </div>
+      <p id="catalogScopeStatus" class="shopping-list-status" role="status" hidden></p>
+      <div class="catalog-scope-label"><span>קטלוג:</span><bdi id="catalogSelectedSpace"></bdi><button id="catalogChangeSpaceBtn" type="button" class="btn-dialog-neutral" hidden>בחירת קטלוג אחר</button></div>
 
       <!-- Empty State for Product Catalog -->
       <div id="catalogEmptyState" class="empty-card">
@@ -367,30 +353,7 @@
     </section>
   </main>
 
-  <!-- ==================== ONE-HANDED THUMB ACTION ZONE ==================== -->
-  <div class="thumb-action-zone">
-    <div class="thumb-action-inner">
-      <!-- Tab 2 Actions -->
-      <div id="catalogThumbActions" class="catalog-thumb-bar hidden">
-        <button id="openAddCatalogProductBtn" type="button" class="fab-primary-indigo">
-          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 5v14"/><path d="M5 12h14"/>
-          </svg>
-          <span>הוספת מוצר</span>
-        </button>
 
-        <button id="openBulkUploadBtn" type="button" class="fab-secondary-upload">
-          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--indigo-accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-            <polyline points="17 8 12 3 7 8"/>
-            <line x1="12" y1="3" x2="12" y2="15"/>
-          </svg>
-          <span>JSON / YAML</span>
-        </button>
-        <input id="bulkFileInput" type="file" accept=".json,.yaml,.yml,application/json,text/yaml,text/plain" class="hidden" />
-      </div>
-    </div>
-  </div>
 
 
 
@@ -757,6 +720,7 @@
     import { installAddItemSearch, paintListRole, setCleanupConfirmation } from './src/grocery-list-topbar.js';
     import { configureHomeScreen, invitedWorkspacePayload, homeScreenAuthMessage } from "./src/grocery-home-screen.js";
     import { installGroceryGuides } from "./src/grocery-guides.js";
+    import { installCatalogSpaces } from "./src/catalog-spaces.js";
     import { installConnectionManager } from "./src/grocery-connections.js";
     import { createFirebaseClient } from "../shared/firebase-client.js";
     import { buildShoppingListShareText } from "./src/shopping-share.js";
@@ -911,7 +875,6 @@
       newShoppingListName: document.getElementById("newShoppingListName"),
       newShoppingListError: document.getElementById("newShoppingListError"),
       submitNewShoppingListBtn: document.getElementById("submitNewShoppingListBtn"),
-      activeShoppingDestination: document.getElementById("activeShoppingDestination"),
       activeShoppingListTitle: document.getElementById("activeShoppingListTitle"),
       shoppingCountBadge: document.getElementById("shoppingCountBadge"),
       checkedCountText: document.getElementById("checkedCountText"),
@@ -1346,10 +1309,10 @@
       updateListTrash();
       dom.openAddShoppingItemBtn.disabled = !canOpenLists || !state.lists.get(state.activeListId)?.ready || !canEditList();
       dom.shareShoppingListBtn.disabled = !canOpenLists || !state.lists.get(state.activeListId)?.ready;
-      dom.openAddCatalogProductBtn.disabled = !canOpenLists || !canWriteCatalog();
-      dom.openBulkUploadBtn.disabled = !canOpenLists || !canWriteCatalog();
-      dom.navTabCatalogBtn.classList.toggle("hidden", Boolean(state.grant && !canReadCatalog()));
-      if (state.activeTab === "catalog" && state.grant && !canReadCatalog()) switchTab("shopping", false);
+      dom.openAddCatalogProductBtn.disabled = !viewedCatalogReady();
+      dom.openBulkUploadBtn.disabled = !viewedCatalogReady();
+      updateWebCatalogNavigation();
+
       renderShoppingAccess();
       const blocked = signedIn && state.accessState === "denied";
       const unavailable = signedIn && state.accessState === "unavailable";
@@ -1541,18 +1504,102 @@
     const groceryOverview=installGroceryOverview({doc:document,onOpen:key=>void openOverviewList(key),onNavigate:view=>navigateGrocery(view,true),
       onPreviewChange:()=>renderShoppingListTabs(),closeDrawer:()=>closeModalDialog(dom.settingsDrawer),
       onRename:renameOverviewList,onDelete:(key,entry)=>void deleteOverviewList(key,entry)});
+    // Catalog selection owns a separate scope; the selected shopping workspace,
+    // shopping list, and shopping-autocomplete catalog stay where they were.
+    let visibleCatalog=null, editCatalogScope=null, importCatalogScope=null;
+    const emptyCatalog=new Map();
+    function webCatalogOptions(){
+      const spaces=[];let pending=false;
+      if(!navigator.onLine||document.hidden)return {spaces,pending};
+      for(const entry of state.workspaces){
+        const key=entry.config.projectId,name=entry.label||key;
+        if(key===state.workspaceProjectId){
+          if(state.authStage==='checking'||state.accessState==='checking')pending=true;
+          const account=googleAccount(state.authUser);
+          if(account&&state.authStage==='signed-in'&&state.accessState==='allowed'&&canReadCatalog()&&state.db)
+            spaces.push({key,name,detail:account.email,accountKey:account.uid,active:true});
+        }else{
+          if(!matchingNamespace(entry.collections.shopping,entry.collections.catalog))continue;
+          const watcher=householdWatches.get(key);
+          if(!watcher||['checking','unavailable'].includes(watcher.access))pending=true;
+          if(watcher?.catalogBridge?.current())spaces.push({key,name,detail:watcher.account.email,accountKey:watcher.account.uid,bridge:watcher.catalogBridge});
+        }
+      }
+      return {spaces,pending};
+    }
+    function closeWebCatalog(){
+      visibleCatalog?.dispose?.();visibleCatalog=null;dismissCatalogPicker();
+      dom.catalogCategoriesContainer.replaceChildren();
+      closeModalDialog(dom.catalogFormModal);closeModalDialog(dom.bulkImportModal);
+      editCatalogScope=null;importCatalogScope=null;state.pendingBulkRetryFn=null;
+    }
+    const catalogSpaces=installCatalogSpaces(document,{getState:webCatalogOptions,
+      show:()=>{closeWebCatalog();navigateGrocery('catalog-pick',true);reconcileHouseholdWatches();},onChoose:openWebCatalog});
+    function openWebCatalog(choice){
+      const db=choice.active?state.db:choice.bridge.db, shopping=choice.active?state.shoppingCollectionName:choice.bridge.shopping;
+      const path=choice.active?state.catalogCollectionName:choice.bridge.catalog, generation=state.connectGeneration;
+      const scope={...choice,db,shopping,path,products:new Map(),status:'loading',dispose:null};
+      scope.current=()=>visibleCatalog===scope&&navigator.onLine&&!document.hidden&&(choice.active?
+        state.workspaceProjectId===scope.key&&state.db===db&&state.connectGeneration===generation&&state.authUser?.uid===scope.accountKey&&state.authStage==='signed-in'&&state.accessState==='allowed'&&canReadCatalog():choice.bridge.current());
+      visibleCatalog=scope;state.selectedCatalogCategory=ALL_CATEGORIES_VALUE;state.catalogFilterQuery='';state.collapsedCategories.clear();dom.catalogFilterInput.value='';
+      navigateGrocery('catalog',true);
+      if(choice.active){startCatalogSubscription(generation);return;}
+      scope.dispose=onSnapshot(collection(db,path),{includeMetadataChanges:true},snapshot=>{
+        if(!scope.current()||snapshot.metadata?.hasPendingWrites)return;
+        scope.status=freshHouseholdSnapshot(snapshot)?'ready':'loading';scope.products.clear();
+        if(scope.status==='ready')snapshot.forEach(row=>{const v=row.data(),name=cleanDisplayText(v.name||'');if(name)scope.products.set(row.id,{id:row.id,name,category:cleanDisplayText(v.category||''),normalizedName:normalizeProductName(name),updatedAt:Number(v.updatedAt||0)});});
+        renderCatalogView();
+      },()=>{if(scope.current()){scope.status='error';scope.products.clear();renderCatalogView();}});
+    }
+    const viewedCatalogProducts=()=>visibleCatalog?.current()?(visibleCatalog.active?state.catalogProducts:visibleCatalog.products):emptyCatalog;
+    const viewedCatalogStatus=()=>visibleCatalog?.current()?(visibleCatalog.active?state.catalogSyncState:visibleCatalog.status):'unavailable';
+    const viewedCatalogReady=(scope=visibleCatalog)=>Boolean(scope?.current()&&viewedCatalogStatus()==='ready');
+    function webCatalogDestinations(){
+      const scope=visibleCatalog;
+      if(!viewedCatalogReady(scope))return [];
+      const rows=scope.active?[...state.lists].filter(([id,list])=>list.ready&&!list.error&&canEditList(id)).map(([id,list])=>({id,name:list.name})):
+        scope.bridge.lists().filter(row=>roleForList(scope.bridge.grant(),row.id)==='write');
+      return rows.filter(row=>!groceryOverview.isHidden({projectId:scope.key,accountKey:scope.accountKey,listId:row.id})).map(row=>({key:cloudListKey(scope.key,row.id),id:row.id,name:row.name,scope}));
+    }
+    function sameCatalogDestination(choice){return choice&&webCatalogDestinations().some(row=>row.scope===choice.scope&&row.key===choice.key&&row.name===choice.name);}
+    async function executeCatalogWrite(scope,operation){
+      if(!viewedCatalogReady(scope))throw Error('הקטלוג השתנה. לא נשמרו שינויים.');
+      ++state.pendingWorkspaceWrites;renderWorkspaceSwitch();
+      let timer;
+      try{
+        const result=await Promise.race([operation(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('לא ניתן לאמת את השמירה. בדקו את הרשימה לפני ניסיון נוסף.')),WRITE_TIMEOUT_MS);})]);
+        if(scope.current())hideGlobalError();return result;
+      }finally{clearTimeout(timer);--state.pendingWorkspaceWrites;renderWorkspaceSwitch();}
+    }
+    function paintCatalogChrome(){
+      const catalog=groceryView==='catalog',valid=Boolean(visibleCatalog?.current());
+      dom.catalogThumbActions.classList.toggle('hidden',!catalog||!valid);
+      document.getElementById('catalogCountBadge').hidden=!catalog||!valid;
+      document.getElementById('catalogStickySearch').hidden=!catalog||!valid;
+      dom.openAddCatalogProductBtn.disabled=!viewedCatalogReady();dom.openBulkUploadBtn.disabled=!viewedCatalogReady();
+      const status=document.getElementById('catalogScopeStatus');status.hidden=!catalog||viewedCatalogStatus()==='ready';
+      status.textContent=viewedCatalogStatus()==='error'?'לא ניתן לטעון את הקטלוג.':'הקטלוג נטען או שאינו זמין כרגע.';
+    }
+    function updateWebCatalogNavigation(){
+      const {spaces}=webCatalogOptions();dom.navTabCatalogBtn.classList.toggle('hidden',Boolean(state.grant&&!canReadCatalog()&&!spaces.length));
+    }
+    function syncWebCatalog(){
+      catalogSpaces.sync();
+      if(groceryView==='catalog'&&visibleCatalog&&!visibleCatalog.current())catalogSpaces.open();
+    }
     function paintGroceryNavigation() {
       const canOpen=state.authStage==='signed-in'&&state.accessState==='allowed';
       const list=state.lists.get(state.activeListId);
       applyGroceryScreen(document,groceryView,{canOpen,canCreate:SHARED_SHOPPING_TABS_ENABLED&&Boolean(canWriteCatalog()),writable:canOpen&&list?.ready&&canEditList()});
-      dom.familyConnectionCard.classList.toggle('hidden',canOpen||groceryView==='hidden'||groceryView==='catalog');
+      dom.familyConnectionCard.classList.toggle('hidden',canOpen||groceryView==='hidden'||groceryView==='catalog'||groceryView==='catalog-pick');
       if(!canOpen)document.getElementById('groceryOverviewEmpty').hidden=true;
     }
     function navigateGrocery(view, focus=false) {
+      if(!['catalog','catalog-pick'].includes(view)){catalogSpaces.close();closeWebCatalog();}
       groceryView=view;
       state.activeTab=view==='catalog'?'catalog':'shopping';
       renderShoppingListTabs();
-      if(view==='catalog'){renderCatalogView();startCatalogSubscription(state.connectGeneration);}
+      if(view==='catalog')renderCatalogView();
       if(focus)document.getElementById(view==='list'?'activeShoppingListTitle':'groceryMainTitle')?.focus({preventScroll:true});
       if(focus)window.scrollTo({top:0,behavior:'instant'});
     }
@@ -1664,7 +1711,7 @@
         const source = workspaceSource(entry), publisher = directory.open(source);
         let closed = false, unsubscribeAuth, authListeners = [], directoryListeners = [], session = 0;
         const stop = handles => { for (const dispose of handles.splice(0)) dispose(); };
-        const watcher = {entry, refreshCounts:()=>{}, discovered:false, account:null, grant:null, listCount:null, admin:null, access:'checking', close() {
+        const watcher = {entry, refreshCounts:()=>{}, discovered:false, account:null, grant:null, listCount:null, admin:null, catalogBridge:null, access:'checking', close() {
           closed = true; ++session;
           unsubscribeAuth?.(); stop(authListeners); stop(directoryListeners); publisher.close();
         }};
@@ -1675,12 +1722,13 @@
             const account = ++session;
             watcher.refreshCounts=()=>{};
             stop(authListeners); stop(directoryListeners); publisher.update(null, []);
-            watcher.discovered=true;watcher.account=googleAccount(user);watcher.grant=null;watcher.listCount=null;watcher.admin=null;watcher.access=watcher.account?'checking':'signed-out';
+            watcher.discovered=true;watcher.account=googleAccount(user);watcher.grant=null;watcher.listCount=null;watcher.admin=null;watcher.catalogBridge=null;watcher.access=watcher.account?'checking':'signed-out';
+            updateWebCatalogNavigation();syncWebCatalog();
             syncConnectionAdmin(id);
             connectionManager?.refresh();
             const email=normalizeMembershipEmail(watcher.account?.email);
             if(!email||!user.emailVerified){
-              if(watcher.account){watcher.access='denied';connectionManager?.refresh();}
+              if(watcher.account){watcher.access='denied';connectionManager?.refresh();updateWebCatalogNavigation();syncWebCatalog();}
               return;
             }
             try {
@@ -1700,15 +1748,15 @@
                 listAccess = nextAccess;watcher.listCount=null;
                 watcher.canDelete=Boolean(grant&&deletion===1&&canManageGrocery(grant));
                 const epoch = ++watchEpoch;
-                stop(directoryListeners); watcher.refreshCounts=()=>{};watcher.admin=null;publisher.update(null, []);syncConnectionAdmin(id);
-                if (!grant) return;
+                stop(directoryListeners); watcher.refreshCounts=()=>{};watcher.admin=null;watcher.catalogBridge=null;publisher.update(null, []);syncConnectionAdmin(id);
+                if (!grant){updateWebCatalogNavigation();syncWebCatalog();return;}
                 const current = () => !closed && account === session && watchEpoch === epoch;
                 const listFrom = (snap, id=snap.id) => freshHouseholdSnapshot(snap) && isListId(id) && snap.data()?.name ? {id,name:snap.data().name} : null;
                 const rows = new Map(roleForList(grant, DEFAULT_LIST_ID) ? [[DEFAULT_LIST_ID,{id:DEFAULT_LIST_ID}]] : []);
                 const sharers = new Map(), counts = new Map();
                 const waiting=new Set(canManageGrocery(grant)?['directory']:Object.keys(grant.lists).filter(id=>id!==DEFAULT_LIST_ID));
                 let unavailable=false;
-                const publish = () => { if(current()){watcher.listCount=waiting.size||unavailable?null:rows.size;publisher.update(grant,[...rows.values()].map(row=>({...row,sharer:sharers.get(row.id),count:counts.get(row.id)})),user.uid);connectionManager?.refresh();} };
+                const publish = () => { if(current()){watcher.listCount=waiting.size||unavailable?null:rows.size;publisher.update(grant,[...rows.values()].map(row=>({...row,sharer:sharers.get(row.id),count:counts.get(row.id)})),user.uid);connectionManager?.refresh();updateWebCatalogNavigation();syncWebCatalog();} };
                 let draining = false, wasActive = id===state.workspaceProjectId;
                 const queue = () => {
                   if (!current() || typeof sdk.getCountFromServer!=='function') return;
@@ -1737,6 +1785,10 @@
                 };
                 watcher.refreshCounts=queue;
                 if (canManageGrocery(grant)) {
+                  const bridge={db,shopping:source.shopping,catalog:source.catalog,grant:()=>watcher.grant,
+                    lists:()=>!waiting.size&&!unavailable?[...rows.values()].map(row=>({id:row.id,name:row.id===DEFAULT_LIST_ID?DEFAULT_LIST_LABEL:row.name})):[],
+                    current:()=>current()&&watcher.catalogBridge===bridge&&canManageGrocery(watcher.grant)&&auth.currentUser?.uid===user.uid&&navigator.onLine&&!document.hidden};
+                  watcher.catalogBridge=bridge;
                   const admin={id,label:source.label||id,namespace:source.shopping,sdk,db,members,email,ready:false,entries:new Map(),busy:false,
                     current:()=>current()&&watcher.admin===admin&&policy===2&&canManageGrocery(watcher.grant)&&auth.currentUser?.uid===user.uid&&navigator.onLine&&document.visibilityState==='visible'};
                   watcher.admin=admin;syncConnectionAdmin(id);
@@ -1836,7 +1888,7 @@
                 recheck();
               },()=>{policy=attribution=photos=deletion=null;policySettled=false;recheck();}));
             } catch { if(!closed&&account===session){watcher.access='unavailable';publisher.update(null,[]);connectionManager?.refresh();} }
-          }, () => { ++session; stop(authListeners); stop(directoryListeners); publisher.update(null,[]); watcher.access='unavailable';watcher.grant=null;watcher.admin=null;syncConnectionAdmin(id);connectionManager?.refresh(); });
+          }, () => { ++session; stop(authListeners); stop(directoryListeners); publisher.update(null,[]); watcher.access='unavailable';watcher.grant=null;watcher.admin=null;watcher.catalogBridge=null;syncConnectionAdmin(id);updateWebCatalogNavigation();syncWebCatalog();connectionManager?.refresh(); });
         }).catch(()=>{ if(!closed)publisher.update(null,[]); });
       }
       renderShoppingListTabs();
@@ -2166,6 +2218,7 @@
         return [key,{...entry,canRename:entry.own&&entry.listId!==DEFAULT_LIST_ID,canDelete:entry.own&&entry.listId!==DEFAULT_LIST_ID&&(entry.projectId===state.workspaceProjectId?state.deletionReady:householdWatches.get(entry.projectId)?.canDelete===true),count:list?.ready?[...list.items.values()].filter(row=>!row.checked).length:list?.error?null:entry.count}];
       }));
       groceryOverview.render(rows, selected);
+      updateWebCatalogNavigation();syncWebCatalog();
       dom.newShoppingListBtn.disabled = state.listDirectoryState !== 'ready' || !canWriteCatalog();
       const notice=state.listDirectoryState==='error' && Boolean(state.grant);
       dom.shoppingListsNotice.classList.toggle('hidden',!notice);
@@ -2766,41 +2819,30 @@
 
     // ==================== TAB 2: CATALOG, CATEGORY PICKLIST & ONE-TAP ADD TO CART ====================
 
-    /**
-     * Quick one-tap Add to Cart from Catalog:
-     * Adds the catalog product to the Firestore shopping list with quantity "1".
-     */
-    async function handleAddCatalogProductToCart(prod, triggerBtn) {
-      const target = captureShoppingTarget();
-      if (!prod || !target) return;
-      if (triggerBtn) triggerBtn.disabled = true;
-
-      try {
-        const permanentId = generatePermanentId();
-        const rowRef = doc(requireShoppingTarget(target), permanentId);
-        const payload = {
-          id: permanentId,
-          name: prod.name,
-          quantity: "1",
-          note: "",
-          checked: false,
-          createdAt: Date.now()
-        };
-        await executeFirestoreWrite(() => setDoc(rowRef, payload));
-        if (isCurrentShoppingTarget(target)) showSaveConfirmation(`"${prod.name}" נוסף ל${target.list.name} (1)`);
-      } catch (err) {
-        console.error("Add catalog item to cart failed:", err);
-        if (isCurrentShoppingTarget(target)) showGlobalError(`הוספת "${prod.name}" לרשימה נכשלה. ניתן לנסות שוב.`, () =>
-          handleAddCatalogProductToCart(prod, triggerBtn)
-        );
-      } finally {
-        if (triggerBtn) triggerBtn.disabled = false;
-      }
+    async function handleAddCatalogProductToCart(prod,choice) {
+      const scope=choice?.scope,fresh=prod&&viewedCatalogProducts().get(prod.id);
+      if(!fresh||fresh.name!==prod.name||!sameCatalogDestination(choice))return;
+      const id=generatePermanentId(),payload={id,name:fresh.name,quantity:'1',note:'',checked:false,createdAt:Date.now()};
+      try{
+        await executeCatalogWrite(scope,()=>runTransaction(scope.db,async tx=>{
+          if(!sameCatalogDestination(choice))throw Error('הרשימה השתנתה. לא נשמרו שינויים.');
+          const listDoc=choice.id===DEFAULT_LIST_ID?null:doc(scope.db,LIST_GROUPS_COLLECTION,scope.shopping,'lists',choice.id);
+          if(listDoc){
+            const previous=await tx.get(listDoc);
+            if(!previous.exists()||previous.data()?.deleted===true||cleanDisplayText(previous.data()?.name||'').slice(0,MAX_LIST_NAME)!==choice.name)
+              throw Error('הרשימה השתנתה. לא נשמרו שינויים.');
+          }
+          if(!sameCatalogDestination(choice))throw Error('הרשימה השתנתה. לא נשמרו שינויים.');
+          const items=listDoc?collection(listDoc,'items'):collection(scope.db,scope.shopping);
+          tx.set(doc(items,id),payload);
+        }));
+        if(scope.current())showSaveConfirmation(`"${fresh.name}" נוסף לרשימה: ${choice.name}`);
+      }catch(err){if(scope?.current())showGlobalError(err?.message||`לא ניתן להוסיף לרשימה: ${choice.name}.`);}
     }
 
     function openAddCatalogModal() {
-      if (!canWriteCatalog() || state.catalogSyncState !== "ready") return;
-      state.editingCatalogId = null;
+      if(!viewedCatalogReady())return;
+      editCatalogScope=visibleCatalog;state.editingCatalogId = null;
       dom.catalogFormTitle.textContent = "הוספת מוצר לקטלוג";
       dom.catalogFormSubmitText.textContent = "הוספה לקטלוג";
       dom.catalogNameInput.value = "";
@@ -2817,11 +2859,11 @@
     }
 
     function openEditCatalogModal(productId) {
-      if (!canWriteCatalog() || state.catalogSyncState !== "ready") return;
-      const prod = state.catalogProducts.get(productId);
+      if(!viewedCatalogReady())return;
+      const prod = viewedCatalogProducts().get(productId);
       if (!prod) return;
 
-      state.editingCatalogId = productId;
+      editCatalogScope=visibleCatalog;state.editingCatalogId = productId;
       dom.catalogFormTitle.textContent = "עריכת מוצר בקטלוג";
       dom.catalogFormSubmitText.textContent = "שמירת שינויים";
       dom.catalogNameInput.value = prod.name;
@@ -2838,7 +2880,7 @@
     }
 
     function findCatalogProductByNormalizedName(normName, excludeId = null) {
-      for (const prod of state.catalogProducts.values()) {
+      for (const prod of viewedCatalogProducts().values()) {
         if (excludeId && prod.id === excludeId) continue;
         if (prod.normalizedName === normName) return prod;
       }
@@ -2847,7 +2889,8 @@
 
     async function submitCatalogProductForm(event) {
       if (event) event.preventDefault();
-      if (!canWriteCatalog() || state.catalogSyncState !== "ready") return;
+      const scope=editCatalogScope;
+      if(!viewedCatalogReady(scope)||dom.catalogFormSubmitBtn.disabled)return;
 
       const cleanName = cleanDisplayText(dom.catalogNameInput.value);
       let cleanCategory = cleanDisplayText(dom.catalogCategoryInput.value);
@@ -2877,8 +2920,8 @@
 
       try {
         if (state.editingCatalogId) {
-          const prodRef = doc(getCatalogCollectionRef(), state.editingCatalogId);
-          await executeFirestoreWrite(() =>
+          const prodRef = doc(scope.db,scope.path,state.editingCatalogId);
+          await executeCatalogWrite(scope,() =>
             updateDoc(prodRef, {
               name: cleanName,
               category: cleanCategory,
@@ -2886,12 +2929,13 @@
               updatedAt: Date.now()
             })
           );
+          if(!scope.current())return;
           closeCatalogModal();
           showSaveConfirmation("המוצר עודכן בקטלוג");
         } else {
           const permanentId = generatePermanentId();
-          const prodRef = doc(getCatalogCollectionRef(), permanentId);
-          await executeFirestoreWrite(() =>
+          const prodRef = doc(scope.db,scope.path,permanentId);
+          await executeCatalogWrite(scope,() =>
             setDoc(prodRef, {
               id: permanentId,
               name: cleanName,
@@ -2900,10 +2944,12 @@
               updatedAt: Date.now()
             })
           );
+          if(!scope.current())return;
           closeCatalogModal();
           showSaveConfirmation("המוצר נוסף לקטלוג");
         }
       } catch (err) {
+        if(!scope.current())return;
         console.error("Catalog save error:", err);
         dom.catalogFormErrorText.textContent =
           err?.message || "השמירה בקטלוג נכשלה. התוכן נשמר — ניתן לנסות שוב.";
@@ -2934,17 +2980,18 @@
     }
 
     function requestDeleteCatalogProduct(productId) {
-      if (!canWriteCatalog() || state.catalogSyncState !== "ready") return;
-      const prod = state.catalogProducts.get(productId);
+      const scope=visibleCatalog;
+      if(!viewedCatalogReady(scope))return;
+      const prod = viewedCatalogProducts().get(productId);
       if (!prod) return;
 
       dom.confirmDeleteTitle.textContent = "הסרת מוצר מהקטלוג";
       dom.confirmDeleteDesc.textContent = `להסיר את "${prod.name}" מקטלוג המוצרים? המוצר יוסר מההצעות, אך שורות קיימות ברשימת הקניות לא יימחקו.`;
       dom.confirmDeleteErr.classList.add("hidden");
       state.pendingDeleteAction = async () => {
-        const prodRef = doc(getCatalogCollectionRef(), productId);
-        await executeFirestoreWrite(() => deleteDoc(prodRef));
-        showSaveConfirmation("הוסר מהקטלוג");
+        const prodRef=doc(scope.db,scope.path,productId);
+        await executeCatalogWrite(scope,()=>deleteDoc(prodRef));
+        if(scope.current())showSaveConfirmation("הוסר מהקטלוג");
       };
       openModalDialog(dom.confirmDeleteModal);
     }
@@ -2973,13 +3020,13 @@
     // ==================== BULK JSON / YAML IMPORT WITH scheduler.yield() & OVERWRITE ====================
 
     async function handleBulkFileSelected(file) {
-      if (!file || !canWriteCatalog() || state.catalogSyncState !== "ready") return;
-      const generation = state.connectGeneration;
+      const scope=importCatalogScope??visibleCatalog;
+      if(!file||!viewedCatalogReady(scope))return;
 
       try {
         const [text, { parseCatalogImport, prepareCatalogImportRecords, planCatalogImportWrites }] = await Promise.all([file.text(), import("./src/catalog-import.js")]);
         await yieldToMainThread();
-        if (generation !== state.connectGeneration) return;
+        if (!scope.current()) return;
 
         const parsed = parseCatalogImport(text, file.name);
 
@@ -3002,9 +3049,9 @@
           await yieldToMainThread();
           step = preparation.next();
         }
-        if (generation === state.connectGeneration) await persistBulkCatalogRecords(step.value, planCatalogImportWrites);
+        if (scope.current()) await persistBulkCatalogRecords(step.value, planCatalogImportWrites,scope);
       } catch (err) {
-        if (generation !== state.connectGeneration) return;
+        if (!scope.current()) return;
         console.error("Bulk file parse error:", err);
         dom.bulkImportTitle.textContent = "שגיאה בקריאת הקובץ";
         dom.bulkImportStatusText.textContent = err?.message || "ודא שהקובץ בפורמט JSON או YAML תקין.";
@@ -3016,9 +3063,9 @@
       }
     }
 
-    async function persistBulkCatalogRecords(records, planCatalogImportWrites) {
-      if (!canWriteCatalog() || state.catalogSyncState !== "ready") return;
-      const { planned, addedCount, overwrittenCount } = planCatalogImportWrites(records, state.catalogProducts.values());
+    async function persistBulkCatalogRecords(records, planCatalogImportWrites,scope) {
+      if(!viewedCatalogReady(scope))return;
+      const { planned, addedCount, overwrittenCount } = planCatalogImportWrites(records, viewedCatalogProducts().values());
       const now = Date.now();
       const operations = planned.map(({ existingId, data }) => {
         const id = existingId || generatePermanentId();
@@ -3026,14 +3073,13 @@
       });
 
       try {
-        const catalogCol = getCatalogCollectionRef();
-        const generation = state.connectGeneration;
+        const catalogCol=collection(scope.db,scope.path);
         const CHUNK_SIZE = 450;
         for (let i = 0; i < operations.length; i += CHUNK_SIZE) {
-          if (generation !== state.connectGeneration || !canWriteCatalog()) return;
+          if (!viewedCatalogReady(scope)) return;
           const chunk = operations.slice(i, i + CHUNK_SIZE);
-          await executeFirestoreWrite(() => {
-            const batch = writeBatch(state.db);
+          await executeCatalogWrite(scope,() => {
+            const batch = writeBatch(scope.db);
             for (const op of chunk) {
               batch.set(doc(catalogCol, op.id), op.data);
             }
@@ -3042,6 +3088,7 @@
           await yieldToMainThread();
         }
 
+        if(!scope.current())return;
         state.pendingBulkRetryFn = null;
         showSaveConfirmation(`יובאו ${operations.length} מוצרים בהצלחה`);
 
@@ -3051,13 +3098,16 @@
         dom.bulkImportRetryBtn.classList.add("hidden");
         openModalDialog(dom.bulkImportModal);
       } catch (err) {
+        if(!scope.current())return;
         console.error("Bulk Firestore write failed:", err);
-        state.pendingBulkRetryFn = () => persistBulkCatalogRecords(records, planCatalogImportWrites);
+        // Only retry a definite rejection; an unavailable/timed-out commit may have landed.
+        const rejected=['failed-precondition','permission-denied','invalid-argument'].includes(err?.code);
+        state.pendingBulkRetryFn=rejected?()=>persistBulkCatalogRecords(records,planCatalogImportWrites,scope):null;
         dom.bulkImportTitle.textContent = "שמירת הייבוא במסד הנתונים נכשלה";
         dom.bulkImportStatusText.textContent =
-          err?.message || "הקובץ נקרא בהצלחה, אך השמירה ב-Firebase נכשלה. ניתן לנסות שוב.";
+          err?.message || 'לא ניתן לאמת שהייבוא נשמר. בדקו את הקטלוג לפני ניסיון נוסף.';
         dom.bulkImportFormatHelp.classList.add("hidden");
-        dom.bulkImportRetryBtn.classList.remove("hidden");
+        dom.bulkImportRetryBtn.classList.toggle('hidden',!rejected);
         openModalDialog(dom.bulkImportModal);
       }
     }
@@ -3176,7 +3226,7 @@
       icon.setAttribute("aria-label", label);
       icon.title = label;
       listAddSearch.refresh();
-      dom.catalogThumbActions.classList.toggle("hidden", state.activeTab !== "catalog" || (state.grant && !canWriteCatalog()));
+      paintCatalogChrome();
     }
 
     function subscribeToRoster(ref, generation) {
@@ -3539,7 +3589,7 @@
 
       dom.navTabShoppingBtn.addEventListener("click", () => {closeSettingsDrawer();switchTab("shopping",true);});
       document.getElementById("groceryBackBtn").addEventListener("click",()=>{navigateGrocery("overview",true);focusMainList(cloudListKey(state.workspaceProjectId,state.activeListId));});
-      dom.navTabCatalogBtn.addEventListener("click", () => {closeSettingsDrawer();switchTab("catalog",true);});
+      dom.navTabCatalogBtn.addEventListener("click", () => {closeSettingsDrawer();hideGlobalError();catalogSpaces.open();});
 
       dom.globalRetryBtn.addEventListener("click", () => {
         if (typeof state.pendingRetryFn === "function") {
@@ -3615,7 +3665,7 @@
       });
 
       // Bulk JSON / YAML Upload Listeners
-      dom.openBulkUploadBtn.addEventListener("click", () => { if (canWriteCatalog()) dom.bulkFileInput.click(); });
+      dom.openBulkUploadBtn.addEventListener("click", () => { if(viewedCatalogReady()){importCatalogScope=visibleCatalog;dom.bulkFileInput.click();} });
       dom.bulkFileInput.addEventListener("change", (event) => {
         const file = event.target.files?.[0];
         if (file) handleBulkFileSelected(file);
@@ -3822,7 +3872,7 @@
     }
 
     // ==================== BOOTSTRAP ====================
-    const { renderCatalogView, renderCategoryDatalistAndChips } = createCatalogView({
+    const { renderCatalogView:paintCatalogView, renderCategoryDatalistAndChips, dismissCatalogPicker } = createCatalogView({
       dom: {
         catalogCategorySelect: dom.catalogCategorySelect,
         catalogCountBadge: dom.catalogCountBadge,
@@ -3833,24 +3883,23 @@
         catalogCategoryInput: dom.catalogCategoryInput,
       },
       readModel: () => ({
-        catalogProducts: state.catalogProducts,
-        shoppingItems: state.shoppingItems,
+        catalogProducts: viewedCatalogProducts(),
+        shoppingItems: visibleCatalog?.active?state.shoppingItems:emptyCatalog,
+        catalogWritable: viewedCatalogReady(),
         selectedCategory: state.selectedCatalogCategory,
         query: state.catalogFilterQuery,
         collapsedCategories: state.collapsedCategories,
-        catalogWritable: canWriteCatalog(),
-        activeList: {
-          writable: canEditList(),
-          ready: state.lists.get(state.activeListId)?.ready,
-          name: activeShoppingListName(),
-          isDefault: state.activeListId === DEFAULT_LIST_ID,
-        },
       }),
+      catalogDestinations:webCatalogDestinations,
       resetCategory: value => { state.selectedCatalogCategory = value; },
       onAddToList: handleAddCatalogProductToCart,
       onEdit: openEditCatalogModal,
       onDelete: requestDeleteCatalogProduct,
     });
+    function renderCatalogView(){
+      paintCatalogView();paintCatalogChrome();
+      dom.catalogEmptyState.classList.toggle('hidden',viewedCatalogStatus()!=='ready'||viewedCatalogProducts().size>0);
+    }
     if (SHARED_SHOPPING_TABS_ENABLED) {
       document.documentElement.setAttribute("data-shopping-tabs", "");
     } else {
