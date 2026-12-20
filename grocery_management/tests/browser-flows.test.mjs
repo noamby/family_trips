@@ -335,6 +335,18 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
   const errors = [];
   const coverage = [];
   page.on('pageerror', e => errors.push(e.message));
+  const connections=page=>page.locator('#groceryConnectionsPage');
+  const openConnections=async page=>{
+    if(await connections(page).isVisible())return;
+    if(!await page.locator('#settingsDrawer').isVisible())await page.locator('#openSettingsDrawerBtn').click();
+    await page.locator('#manageGroceryConnectionsBtn').click();
+  };
+  const closeConnections=async page=>{
+    await connections(page).getByRole('button',{name:'חזרה לרשימות הקניות'}).click();
+    await connections(page).waitFor({state:'hidden'});
+  };
+  const startSignIn=page=>connections(page).getByRole('button',{name:/התחברות עם Google:/}).first().click();
+  const submitSignIn=page=>page.locator('#groceryConnectionSign').getByRole('button',{name:'התחברות עם Google',exact:true}).click();
   async function scenarioPage(scenario, width = 360, holdFirstList = false, keepOverview=false) {
     const extra = await context.newPage();
     extra.setDefaultTimeout(5_000);
@@ -1162,9 +1174,10 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
     await tab(page,'סופר').click();
     await row(page, 'לחם').waitFor();
     assert.equal(await tab(page, 'סופר').getAttribute('aria-current'), 'true');
-    await page.locator('#openSettingsDrawerBtn').click();
-    await page.locator('#googleAuthBtn').click();
-    await page.locator('#closeSettingsDrawerBtn').click();
+    await openConnections(page);
+    await connections(page).getByRole('button',{name:/התנתקות:/}).first().click();
+    await connections(page).getByRole('button',{name:/התחברות עם Google:/}).first().waitFor();
+    await closeConnections(page);
     await signedOut(page).waitFor();
     assert.equal(await page.locator('.shopping-row').count(), 0);
   });
@@ -1319,13 +1332,15 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
       const settings = owner.locator('#settingsDrawer');
       await settings.waitFor();
       assert.equal(await settings.getByRole('button', { name: /שיתוף/ }).count(), 0);
-      assert.equal(await settings.locator('#openGroceryAdminsBtn').isVisible(), true);
+      assert.equal(await settings.locator('#openGroceryAdminsBtn').count(),0);
+      await settings.locator('#manageGroceryConnectionsBtn').click();
+      await connections(owner).getByRole('button',{name:/ניהול מנהלים:/}).first().waitFor();
       if (process.env.GROCERY_CAPTURES) {
         await owner.setViewportSize({ width: 390, height: 920 });
         await owner.screenshot({ path: process.env.GROCERY_CAPTURES + '/sharing-settings-list-only.png' });
         await owner.setViewportSize({ width: 320, height: 780 });
       }
-      await owner.locator('#closeSettingsDrawerBtn').click();
+      await closeConnections(owner);
       await icon.click();
       await dialog.locator('#groceryInviteEmail').fill('new@example.test');
       await draftPencil.click();
@@ -1368,9 +1383,10 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
     try {
       await owner.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
       await row(owner, 'לחם').waitFor();
-      await owner.locator('#openSettingsDrawerBtn').click();
-      await owner.locator('#openGroceryAdminsBtn').click();
+      await openConnections(owner);
+      await connections(owner).getByRole('button',{name:/ניהול מנהלים:/}).first().click();
       const dialog = owner.locator('#groceryAdminsDialog');
+      await dialog.getByText(/פרויקט:/).waitFor();
       const input = dialog.locator('#groceryAdminEmail');
       const save = dialog.getByRole('button', { name: 'מינוי למנהל' });
       await input.fill('guest@example.test');
@@ -1398,18 +1414,20 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
         await owner.screenshot({ path: process.env.GROCERY_CAPTURES + '/sharing-admin-grants.png' });
       }
       await dialog.locator('#closeGroceryAdminsBtn').click();
+      await closeConnections(owner);
       await owner.locator('#manageShoppingAccessBtn').click();
       const sharing = owner.locator('#groceryInviteDialog');
       const admin = sharing.locator('[data-member-status=admin]').filter({ hasText: 'guest@example.test' });
       await admin.getByText('מנהל', { exact: true }).waitFor();
       assert.equal(await admin.getByRole('button').count(), 0);
       await sharing.locator('#closeGroceryInviteBtn').click();
-      await owner.locator('#openSettingsDrawerBtn').click();
-      await owner.locator('#openGroceryAdminsBtn').click();
+      await openConnections(owner);
+      await connections(owner).getByRole('button',{name:/ניהול מנהלים:/}).first().click();
       owner.once('dialog', confirmation => confirmation.accept());
       await revoke.click();
       await revoke.waitFor({ state: 'detached' });
       await dialog.locator('#closeGroceryAdminsBtn').click();
+      await closeConnections(owner);
       await tab(owner, 'ירקנייה').click();
       await owner.locator('#manageShoppingAccessBtn').click();
       const guest = sharing.getByRole('group', { name: 'רמת גישה עבור guest@example.test' });
@@ -1445,14 +1463,46 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
       const list = (project, id) => strip.locator(`[data-list-key="${project}:${id}"]`);
       assert.equal(await guest.locator('#groceryWorkspaceSelect, #groceryHouseholds').count(),0);
       await button.click();
-      await guest.locator('#addGroceryWorkspaceBtn').click();
-      const setup = guest.locator('#firebaseSetupModal');
-      const config = projectId => ({projectId,apiKey:'A_FAKE_KEY_FOR_WORKSPACE_TEST_ONLY',appId:'1:123456:web:abc123'});
-      await setup.locator('#fbConfigTextarea').fill(JSON.stringify(config('owner-workspace')));
-      await setup.locator('#saveFirebaseSetupBtn').click();
-      await signedOut(guest).waitFor();
-      assert.equal(await row(guest, 'מלפפונים').count(), 0, 'no loaded foreign data while owner sign-in is pending');
-      await guest.locator('#familyConnectionBtn').click();
+      assert.equal(await guest.locator('#openFirebaseConfigBtn, #addGroceryWorkspaceBtn').count(),0);
+      await guest.locator('#manageGroceryConnectionsBtn').click();
+      const manager=guest.locator('#groceryConnectionsPage');
+      const modal=guest.locator('#groceryConnectionsAdd');
+      const setup=guest.locator('#firebaseSetupModal');
+      const config=projectId=>({projectId,apiKey:'A_FAKE_KEY_FOR_WORKSPACE_TEST_ONLY',appId:'1:123456:web:abc123'});
+      await manager.getByRole('heading',{name:'ניהול חיבורים'}).waitFor();
+      assert.equal(await guest.locator('dialog[open]').count(),0);
+      assert.equal(await guest.locator('main.app-main').first().isVisible(),false);
+      await manager.getByRole('button',{name:'הוספת חיבור'}).click();
+      await modal.getByRole('button',{name:/להקים פרויקט חדש/}).click();
+      await modal.getByRole('link',{name:'פתיחת מדריך ההקמה'}).waitFor();
+      await modal.locator('textarea').fill(JSON.stringify(config('owner-workspace')));
+      await modal.getByRole('button',{name:'הוספת פרויקט'}).click();
+      const ownerConnection=manager.locator('li[data-project="owner-workspace"]');
+      await ownerConnection.getByText('לא מחובר',{exact:true}).waitFor();
+      await ownerConnection.getByRole('button',{name:/התחברות עם Google/}).click();
+      await submitSignIn(guest);
+      await manager.locator('[data-own]').getByText('owner-workspace',{exact:true}).waitFor();
+      await ownerConnection.locator('.connection-quantity').getByText(/רשימ/,{exact:false}).waitFor();
+      assert.equal(await guest.evaluate(()=>JSON.parse(localStorage.getItem('grocery_workspaces_v1')).active),'fixture-project');
+      await ownerConnection.getByText('fixture@example.test',{exact:true}).waitFor();
+      const shield=ownerConnection.locator('[data-admin-project]');
+      await shield.getByText('0',{exact:true}).waitFor();
+      assert.equal(await manager.locator('li[data-project="fixture-project"] [data-admin-project]').count(),0);
+      await shield.click();
+      const admins=guest.locator('#groceryAdminsDialog');
+      await admins.getByText('פרויקט: owner-workspace',{exact:true}).waitFor();
+      await admins.getByText('אין מנהלים נוספים.',{exact:true}).waitFor();
+      await admins.locator('#groceryAdminEmail').fill('project-manager@example.test');
+      guest.once('dialog',confirmation=>confirmation.accept());
+      await admins.getByRole('button',{name:'מינוי למנהל'}).click();
+      await admins.getByText('project-manager@example.test',{exact:true}).waitFor();
+      await admins.locator('#closeGroceryAdminsBtn').click();
+      await shield.getByText('1',{exact:true}).waitFor();
+      assert.equal(await guest.evaluate(()=>JSON.parse(localStorage.getItem('grocery_workspaces_v1')).active),'fixture-project');
+      assert.deepEqual(await guest.evaluate(()=>window.__fixtureProjectWrites.map(({project,path,id})=>[project,path,id])),[['owner-workspace','grocery_access_members','project-manager@example.test']]);
+      if(process.env.GROCERY_CAPTURES)await guest.screenshot({path:process.env.GROCERY_CAPTURES+'/makolet-dedicated-connections-web.png'});
+      await manager.getByRole('button',{name:'חזרה לרשימות הקניות'}).click();await manager.waitFor({state:'hidden'});
+      await showOverview(guest);
       await list('owner-workspace','supermarket').click();
       await row(guest, 'אורז אישי').waitFor();
       assert.equal(await list('owner-workspace','supermarket').getAttribute('aria-current'),'true');
@@ -1463,7 +1513,7 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
       }
       await row(guest, 'אורז אישי').getByRole('button', { name: 'הגדל כמות' }).click();
       await row(guest, 'אורז אישי').getByText('5', {exact:true}).waitFor();
-      assert.deepEqual(await guest.evaluate(() => window.__fixtureProjectWrites.map(write => write.project)), ['owner-workspace']);
+      assert.deepEqual(await guest.evaluate(() => window.__fixtureProjectWrites.filter(write=>write.path!=='grocery_access_members').map(write => write.project)), ['owner-workspace']);
       await goDrawer(guest,'catalog');
       await guest.getByText('קמח אישי', {exact:true}).waitFor();
       const link = new URL(pageUrl);
@@ -1498,7 +1548,7 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
       assert.equal(await row(guest, 'פסטה משותפת').count(), 0);
       await row(guest, 'מלפפונים').getByRole('button', { name: 'הגדל כמות' }).click();
       await row(guest, 'מלפפונים').getByText('3', {exact:true}).waitFor();
-      assert.deepEqual(await guest.evaluate(() => window.__fixtureProjectWrites.map(write => write.project)), ['owner-workspace','fixture-project']);
+      assert.deepEqual(await guest.evaluate(() => window.__fixtureProjectWrites.filter(write=>write.path!=='grocery_access_members').map(write => write.project)), ['owner-workspace','fixture-project']);
       await showOverview(guest);await list('owner-workspace','supermarket').click();
       await row(guest, 'אורז אישי').getByText('5', {exact:true}).waitFor();
       assert.deepEqual(await guest.evaluate(() => JSON.parse(localStorage.getItem('grocery_workspaces_v1')).entries.map(entry => entry.config.projectId)),
@@ -1597,17 +1647,17 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
       await profile.locator('#manageShoppingAccessBtn').click();
       assert.equal(await profile.locator('#groceryInviteRoster img').count(),0);
       await profile.locator('#closeGroceryInviteBtn').click();
-      await profile.locator('#openSettingsDrawerBtn').click();
-      assert.equal(await profile.locator('#groceryPhotoChoice').isVisible(),false);
-      await profile.locator('#googleAuthBtn').click();
-      const checkbox=profile.getByRole('checkbox',{name:/להציג את תמונת Google/});
+      await openConnections(profile);
+      await connections(profile).getByRole('button',{name:/התנתקות:/}).first().click();
+      await startSignIn(profile);
+      const checkbox=profile.locator('#groceryConnectionSign').getByRole('checkbox',{name:/להציג את תמונת Google/});
       await checkbox.waitFor(); assert.equal(await checkbox.isChecked(),false);
       assert.deepEqual(await profile.evaluate(()=>window.__fixtureWrites),undefined);
-      await checkbox.check(); await profile.locator('#googleAuthBtn').click();
+      await checkbox.check(); await submitSignIn(profile);
       await profile.waitForFunction(()=>window.__fixtureWrites?.some(x=>x.path==='grocery_sharer_photos'&&x.type==='added'));
-      await profile.locator('#googleAuthBtn').click(); await checkbox.waitFor();
-      assert.equal(await checkbox.isChecked(),false);
-      await profile.locator('#googleAuthBtn').click();
+      await connections(profile).getByRole('button',{name:/התנתקות:/}).first().click();
+      await startSignIn(profile);await checkbox.waitFor();assert.equal(await checkbox.isChecked(),false);
+      await submitSignIn(profile);
       await profile.waitForFunction(()=>window.__fixtureWrites?.some(x=>x.path==='grocery_sharer_photos'&&x.type==='removed'));
       assert.deepEqual(await profile.evaluate(()=>window.__fixtureWrites.map(({id,type})=>[id,type])),[['fixture','added'],['fixture','removed']]);
     }finally{await profile.close();}
