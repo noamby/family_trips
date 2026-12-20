@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { canManageGrocery, changeAdminGrant, changeListGrant, matchingNamespace, memberStatus, preserveRvAccess, resolveMembership, roleForList } from '../src/grocery-access.js';
+import { canManageGrocery, changeAdminGrant, changeListGrant, matchingNamespace, memberStatus, preserveRvAccess, resolveMembership, roleForList } from '../src/sharing/access.js';
 import { prepareExistingAdminGrants } from '../migration/prepare-admin-grants.mjs';
 
 const email = 'reader@example.test';
