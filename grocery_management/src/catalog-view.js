@@ -19,7 +19,9 @@ function getSortedUniqueCategories(catalogProducts) {
 }
 
 export function createCatalogView({ dom, readModel, resetCategory, catalogDestinations, onAddToList, onEdit, onDelete }) {
-  const picker=createCatalogListPicker(dom.catalogCategoriesContainer.ownerDocument,{getChoices:catalogDestinations,onChoose:onAddToList});
+  // A previous HTML document can outlive the deploy in a browser or edge cache.
+  const scopedCart=typeof catalogDestinations==='function';
+  const picker=scopedCart?createCatalogListPicker(dom.catalogCategoriesContainer.ownerDocument,{getChoices:catalogDestinations,onChoose:onAddToList}):null;
   /**
    * Populates the top Category Picklist (`<select>`) with "כל הקטגוריות", all active categories,
    * and "ללא קטגוריה" (when uncategorized items exist), preserving user selection safely.
@@ -74,9 +76,9 @@ export function createCatalogView({ dom, readModel, resetCategory, catalogDestin
   }
 
   function renderCatalogView() {
-    picker.close();
-    const { catalogProducts, shoppingItems, selectedCategory, query, collapsedCategories, catalogWritable } = readModel();
-    const hasDestination=catalogDestinations().length>0;
+    picker?.close();
+    const { catalogProducts, shoppingItems, selectedCategory, query, collapsedCategories, catalogWritable, activeList } = readModel();
+    const hasDestination=scopedCart?catalogDestinations().length>0:Boolean(activeList?.writable);
     const totalProducts = catalogProducts.size;
     dom.catalogCountBadge.textContent = `${totalProducts} מוצרים`;
 
@@ -191,16 +193,16 @@ export function createCatalogView({ dom, readModel, resetCategory, catalogDestin
         const addCartBtn = document.createElement("button");
         addCartBtn.type = "button";
         addCartBtn.className = "btn-add-to-cart";
-        addCartBtn.title=`לאיזו רשימה להוסיף ${prod.name}`;
-        addCartBtn.setAttribute('aria-label',addCartBtn.title);
-        addCartBtn.setAttribute('aria-controls','catalogListPicker');
-        addCartBtn.setAttribute('aria-expanded','false');
+        addCartBtn.title=scopedCart?`לאיזו רשימה להוסיף ${prod.name}`:`הוסף את "${prod.name}" ל${activeList?.name || 'רשימה'} (כמות 1)`;
+        addCartBtn.setAttribute('aria-label',!scopedCart&&activeList?.isDefault?`הוסף את ${prod.name} לעגלה בכמות 1`:addCartBtn.title);
+        if(scopedCart){addCartBtn.setAttribute('aria-controls','catalogListPicker');addCartBtn.setAttribute('aria-expanded','false');}
+        else addCartBtn.disabled=!activeList?.ready;
         addCartBtn.innerHTML = `
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/>
             <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>
           </svg>`;
-        addCartBtn.addEventListener("click", () => picker.open(prod,addCartBtn));
+        addCartBtn.addEventListener("click", () => scopedCart?picker.open(prod,addCartBtn):onAddToList(prod,addCartBtn));
 
         const infoWrap = document.createElement(catalogWritable ? "button" : "div");
         infoWrap.className = "catalog-product-info";
@@ -272,5 +274,5 @@ export function createCatalogView({ dom, readModel, resetCategory, catalogDestin
     });
   }
 
-  return { renderCatalogView, renderCategoryDatalistAndChips, dismissCatalogPicker:picker.close };
+  return { renderCatalogView, renderCategoryDatalistAndChips, dismissCatalogPicker:()=>picker?.close() };
 }
