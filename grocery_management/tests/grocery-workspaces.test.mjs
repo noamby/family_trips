@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DEFAULT_COLLECTIONS, LEGACY_COLLECTIONS_KEY, LEGACY_CONFIG_KEY, WORKSPACES_KEY, decodeSetupWorkspace,
-  encodeSetupWorkspace, readWorkspaceRegistry, saveWorkspaceRegistry, upsertWorkspace, validateWorkspaceConfig } from '../src/grocery-workspaces.js';
+  encodeSetupWorkspace, readWorkspaceRegistry, saveWorkspaceRegistry, upsertWorkspace, validateWorkspaceConfig } from '../src/connections/workspaces.js';
 const settings = (values = {}) => {
   const data = new Map(Object.entries(values));
   return { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) };

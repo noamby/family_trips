@@ -1,4 +1,4 @@
-import { applyShoppingCount, renderListSharer } from './grocery-households.js';
+import { applyShoppingCount, renderListSharer } from './connections/households.js';
 import { isListId } from './grocery-access.js';
 
 const STORAGE = 'grocery.hidden-lists.v1';

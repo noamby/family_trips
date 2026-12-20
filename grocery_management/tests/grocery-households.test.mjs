@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createHouseholdDirectory, googleAvatarUrl, householdEntries, remainingFromTotals, applyShoppingCount } from '../src/grocery-households.js';
-import { decodeSetupWorkspace, encodeSetupWorkspace } from '../src/grocery-workspaces.js';
+import { createHouseholdDirectory, googleAvatarUrl, householdEntries, remainingFromTotals, applyShoppingCount } from '../src/connections/households.js';
+import { decodeSetupWorkspace, encodeSetupWorkspace } from '../src/connections/workspaces.js';
 
 const project = id=>({id,shopping:'grocery_shopping_list',catalog:'grocery_product_catalog'});
 const rows=[{id:'supermarket',name:'wrong default label'},{id:'list-produce',name:'ירקות'}];

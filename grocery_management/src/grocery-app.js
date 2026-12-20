@@ -2,12 +2,12 @@
     import { configureHomeScreen, invitedWorkspacePayload, homeScreenAuthMessage } from "./grocery-home-screen.js";
     import { installGroceryGuides } from "./grocery-guides.js?v=hub-1";
     import { installCatalogSpaces } from "./catalog/spaces.js?v=catalog-folder-1";
-    import { installConnectionManager } from "./grocery-connections.js";
+    import { installConnectionManager } from "./connections/manager.js";
     import { createFirebaseClient } from "../../shared/firebase-client.js";
     import { buildShoppingListShareText } from "./shopping/share.js";
     import { POLICY_DOCUMENT, DEFAULT_LIST_ID, isListId, matchingNamespace, resolveMembership, roleForList, memberStatus, canManageGrocery, changeAdminGrant, changeListGrant, preserveRvAccess } from "./grocery-access.js";
     import { DEFAULT_COLLECTIONS, readWorkspaceRegistry, saveWorkspaceRegistry, validateWorkspaceConfig,
-      decodeSetupWorkspace, encodeSetupWorkspace, upsertWorkspace, workspacePresentation } from "./grocery-workspaces.js";
+      decodeSetupWorkspace, encodeSetupWorkspace, upsertWorkspace, workspacePresentation } from "./connections/workspaces.js";
     import { stepQuantityValue } from "./shopping/quantity.js";
     import { cleanDisplayText, normalizeProductName } from "./grocery-text.js";
     import { extractCatalogRecords, UNCATEGORIZED_LABEL } from "./catalog/records.js";
@@ -15,7 +15,7 @@
     import { createGroceryTheme } from "./grocery-theme.js";
     import { createShoppingRow, applyRowVisualState } from "./shopping/row.js";
     import { applyGroceryScreen, installGroceryOverview } from "./grocery-overview.js?v=catalog-115";
-    import { createGroceryAvatar, createHouseholdDirectory, googleAvatarUrl, householdEntries, MAX_HOUSEHOLDS, cloudListKey, readListSharer, remainingFromTotals } from "./grocery-households.js";
+    import { createGroceryAvatar, createHouseholdDirectory, googleAvatarUrl, householdEntries, MAX_HOUSEHOLDS, cloudListKey, readListSharer, remainingFromTotals } from "./connections/households.js";
     import { createShoppingGroups } from "./shopping/groups.js";
     import { createGroceryAdminRemoveButton } from "./grocery-admin-row.js";
     import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
