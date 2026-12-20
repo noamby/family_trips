@@ -26,12 +26,12 @@
 
   <!-- Discover startup files while the HTML is still arriving on a slow connection. -->
   <link rel="preload" as="script" href="./src/grocery-splash.js?v=script-split-1" />
-  <link rel="modulepreload" fetchpriority="low" href="./src/grocery-app.js?v=script-split-1" />
+  <link rel="modulepreload" fetchpriority="low" href="./src/grocery-app.js?v=catalog-folder-1" />
   <link rel="modulepreload" fetchpriority="low" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js" />
   <link rel="modulepreload" fetchpriority="low" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js" />
   <link rel="modulepreload" fetchpriority="low" href="./src/grocery-access.js" />
   <link rel="modulepreload" fetchpriority="low" href="./src/grocery-workspaces.js" />
-  <link rel="modulepreload" fetchpriority="low" href="./src/catalog-view.js?v=catalog-115" />
+  <link rel="modulepreload" fetchpriority="low" href="./src/catalog/view.js?v=catalog-folder-1" />
   <link rel="modulepreload" fetchpriority="low" href="./src/shopping-row.js" />
   <link rel="modulepreload" fetchpriority="low" id="groceryFirestorePreload" data-src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js" />
   <script src="./src/grocery-bootstrap.js?v=script-split-1"></script>
@@ -695,6 +695,6 @@
   </dialog>
 
   <!-- ==================== APPLICATION LOGIC & FIREBASE MODULAR SDK v10 ==================== -->
-  <script type="module" src="./src/grocery-app.js?v=script-split-1"></script>
+  <script type="module" src="./src/grocery-app.js?v=catalog-folder-1"></script>
 </body>
 </html>

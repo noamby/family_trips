@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseSimpleYaml } from '../src/catalog-yaml.js';
+import { parseSimpleYaml } from '../src/catalog/yaml.js';
 
 test('supports the documented object list under a products key', () => {
   assert.deepEqual(parseSimpleYaml(`---\r\n# Catalog\r\nproducts:\r\n  - name: 'לחם'\r\n    category: 'מאפים'\r\n  -\r\n    name: חלב\r\n    category: מוצרי חלב\r\n`), [

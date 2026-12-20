@@ -1,7 +1,7 @@
     import { installAddItemSearch, paintListRole, setCleanupConfirmation } from './grocery-list-topbar.js';
     import { configureHomeScreen, invitedWorkspacePayload, homeScreenAuthMessage } from "./grocery-home-screen.js";
     import { installGroceryGuides } from "./grocery-guides.js";
-    import { installCatalogSpaces } from "./catalog-spaces.js?v=catalog-115";
+    import { installCatalogSpaces } from "./catalog/spaces.js?v=catalog-folder-1";
     import { installConnectionManager } from "./grocery-connections.js";
     import { createFirebaseClient } from "../../shared/firebase-client.js";
     import { buildShoppingListShareText } from "./shopping-share.js";
@@ -10,8 +10,8 @@
       decodeSetupWorkspace, encodeSetupWorkspace, upsertWorkspace, workspacePresentation } from "./grocery-workspaces.js";
     import { stepQuantityValue } from "./shopping-quantity.js";
     import { cleanDisplayText, normalizeProductName } from "./grocery-text.js";
-    import { extractCatalogRecords, UNCATEGORIZED_LABEL } from "./catalog-records.js";
-    import { ALL_CATEGORIES_VALUE, afterShoppingPaint, createCatalogView } from "./catalog-view.js?v=catalog-115";
+    import { extractCatalogRecords, UNCATEGORIZED_LABEL } from "./catalog/records.js";
+    import { ALL_CATEGORIES_VALUE, afterShoppingPaint, createCatalogView } from "./catalog/view.js?v=catalog-folder-1";
     import { createGroceryTheme } from "./grocery-theme.js";
     import { createShoppingRow, applyRowVisualState } from "./shopping-row.js";
     import { applyGroceryScreen, installGroceryOverview } from "./grocery-overview.js?v=catalog-115";
@@ -2311,7 +2311,7 @@
       if(!file||!viewedCatalogReady(scope))return;
 
       try {
-        const [text, { parseCatalogImport, prepareCatalogImportRecords, planCatalogImportWrites }] = await Promise.all([file.text(), import("./catalog-import.js")]);
+        const [text, { parseCatalogImport, prepareCatalogImportRecords, planCatalogImportWrites }] = await Promise.all([file.text(), import("./catalog/import.js")]);
         await yieldToMainThread();
         if (!scope.current()) return;
 

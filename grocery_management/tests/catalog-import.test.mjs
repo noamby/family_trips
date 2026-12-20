@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { extractCatalogRecords } from '../src/catalog-records.js';
-import { parseCatalogImport, planCatalogImportWrites, prepareCatalogImportRecords } from '../src/catalog-import.js';
+import { extractCatalogRecords } from '../src/catalog/records.js';
+import { parseCatalogImport, planCatalogImportWrites, prepareCatalogImportRecords } from '../src/catalog/import.js';
 
 test('catalog import detects JSON and still uses YAML for non-JSON files', () => {
   assert.deepEqual(parseCatalogImport(' ["Milk"] ', 'fixture.txt'), ['Milk']);
