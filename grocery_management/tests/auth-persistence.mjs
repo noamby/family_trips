@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 
 // All auth assertions use synthetic credentials and all Firestore reads are mocked.
 // The only remote requests are the two version-pinned public Firebase SDK assets.
-const source=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const shell=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const source=readFileSync(new URL('../src/grocery-app.js',import.meta.url),'utf8');
 const version=source.match(/firebasejs\/([^/]+)\/firebase-auth\.js/)?.[1];
 assert.ok(version);
 assert.match(source,/persistence: \[browserLocalPersistence, indexedDBLocalPersistence\]/);
@@ -58,7 +59,12 @@ export function onSnapshot(col,_opts,cb,err){(window.__listens??=[]).push([col.n
 },window.__largeFixture?220:30);return()=>clearTimeout(t);}
 `;
 const server=createServer((req,res)=>{
- const path=new URL(req.url,'http://localhost').pathname;
+ const url=new URL(req.url,'http://localhost'),path=url.pathname;
+ if(path==='/src/grocery-app.js'){
+  const variant=url.searchParams.get('fixture');
+  const body=variant==='baseline'?oldPage:variant==='eager'?eagerPage:newPage;
+  return res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8'}).end(body);
+ }
  if(path==='/shared/firebase-client.js'){
   return res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8'}).end(readFileSync(new URL('../../shared/firebase-client.js',import.meta.url)));
  }
@@ -71,7 +77,8 @@ const server=createServer((req,res)=>{
    return res.writeHead(error.code==='ENOENT'?404:500).end();
   }
  }
- const doc=path==='/inert'?'<title>Inert fixture</title>':path==='/baseline'?oldPage:path==='/eager'?eagerPage:newPage;
+ const variant=path==='/baseline'?'baseline':path==='/eager'?'eager':'candidate';
+ const doc=path==='/inert'?'<title>Inert fixture</title>':shell.replaceAll(/(grocery-app\.js\?v=[^"]+)/g,`$1&amp;fixture=${variant}`);
  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(doc);
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));

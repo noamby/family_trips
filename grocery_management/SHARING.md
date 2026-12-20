@@ -50,7 +50,7 @@ Both clients show authorized lists in a single strip and keep projects isolated.
 - `node --test grocery_management/tests/*.test.mjs` runs app and model tests. Browser tests route Firebase calls to fixtures.
 - With a Firestore Emulator bound to loopback, set `FIRESTORE_EMULATOR_HOST=127.0.0.1:8185` (or the chosen port) and run the same command to include both rule templates. Rules tests use synthetic `demo-grocery-*` projects only. No Firebase deploy or live credentials are needed.
 
-For combined executable JavaScript line coverage (including the inline application module and setup wizard):
+For combined executable JavaScript line coverage (including the external application entry and setup wizard):
 
 ```sh
 npm install --prefix grocery_management/tests --no-save --package-lock=false playwright@1.66.0 firebase@10 @firebase/rules-unit-testing@3 @bcoe/v8-coverage@1.0.2 istanbul-lib-coverage@3.2.2 v8-to-istanbul@9.3.0 acorn@8

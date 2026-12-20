@@ -259,23 +259,22 @@ function reportFunctionCoverage(t, scripts, label) {
       functions.set(key, functions.get(key) || extent.count > 0);
     }
   }
-  assert.ok(functions.size, 'Coverage must include app functions');
+  if(!functions.size){t.diagnostic(`${label}: no nested functions (top-level script).`);return;}
   const covered = [...functions.values()].filter(Boolean).length;
   t.diagnostic(`${label}: ${covered}/${functions.size} V8-reported function ranges executed (${(100 * covered / functions.size).toFixed(1)}%). Not line or whole-app coverage.`);
 }
 
 function reportCoverage(t, coverage, pageUrl) {
-  // Combine V8 counts across page loads. Match the inline module by source as
-  // well as URL, and include only local application modules (not Firebase or mocks).
-  const inlineModule = html.match(/<script type="module">([^]*?)<\/script>/)?.[1];
-  const scripts = coverage.filter(entry => entry.url === pageUrl && entry.source === inlineModule);
-  assert.ok(scripts.length, 'Coverage must include the app inline module');
-  reportFunctionCoverage(t, scripts, 'Inline app module');
+  // Resource query strings version the delivery URL, not the coverage source.
+  const appSource=readFileSync(new URL('../src/grocery-app.js',import.meta.url),'utf8');
+  const appUrl=new URL('src/grocery-app.js',pageUrl),localAppOrigin=appUrl.origin+'/';
+  const scripts=coverage.filter(entry=>entry.url.startsWith(localAppOrigin)&&new URL(entry.url).pathname===appUrl.pathname&&entry.source===appSource);
+  assert.ok(scripts.length,'Coverage must include the external app entry');
   const localModulePrefix = new URL('src/', pageUrl).href;
   const modules = new Map();
   for (const script of coverage) {
     if (!script.url.startsWith(localModulePrefix) || !script.source) continue;
-    const path = script.url.slice(localModulePrefix.length);
+    const path = new URL(script.url).pathname.slice(new URL(localModulePrefix).pathname.length);
     if (!modules.has(path)) modules.set(path, []);
     modules.get(path).push(script);
   }
@@ -378,11 +377,38 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
     await startCoverage();
     await page.reload();
   }
-  await t.test('catalog assets cannot mix unversioned cache entries with the current HTML',async()=>{
-    const prepared=await scenarioPage('owner',390);
+  await t.test('external script order and splash recovery survive a failed startup asset',async()=>{
+    const scripts=[...html.matchAll(/<script([^>]*)>([^]*?)<\/script>/g)];
+    assert.equal(scripts.length,3);
+    assert.ok(scripts.every(([,atts,body])=>atts.includes('src=')&&!body.trim()));
+    assert.match(scripts[0][1],/grocery-bootstrap\.js/);
+    assert.match(scripts[1][1],/grocery-splash\.js/);
+    assert.match(scripts[2][1],/type="module".*grocery-app\.js/);
+    const p=await context.newPage();p.setDefaultTimeout(5_000);
     try{
-      const assets=await prepared.evaluate(()=>performance.getEntriesByType('resource').map(resource=>resource.name));
-      for(const file of ['grocery.css','grocery-overview.js','catalog-view.js','catalog-spaces.js']){
+      await p.clock.install();
+      await p.route(url=>url.pathname.endsWith('/src/grocery-app.js'),route=>route.abort());
+      await p.goto(pageUrl);
+      assert.ok(await p.locator('#appLoadingSplash').isVisible());
+      assert.equal(await p.evaluate(()=>typeof window.__dismissGrocerySplash),'function');
+      await p.clock.fastForward(8500);
+      await p.locator('#appLoadingSplash').waitFor({state:'detached'});
+    }finally{await p.close();}
+    const q=await context.newPage();q.setDefaultTimeout(5_000);
+    try{
+      await q.addInitScript(()=>{sessionStorage.setItem('fixture-scenario','owner');sessionStorage.setItem('fixture-signed-in','yes');});
+      await q.route(url=>url.pathname.endsWith('/src/grocery-splash.js'),route=>route.abort());
+      await q.goto(pageUrl);await openFirst(q);await row(q,'לחם').waitFor();
+      await q.locator('#appLoadingSplash').waitFor({state:'detached'});
+    }finally{await q.close();}
+  });
+  await t.test('catalog assets cannot mix unversioned cache entries with the current HTML',async()=>{
+    const prepared=await context.newPage();prepared.setDefaultTimeout(5_000);
+    const assets=[];prepared.on('request',req=>assets.push(req.url()));
+    try{
+      await prepared.addInitScript(()=>{sessionStorage.setItem('fixture-scenario','owner');sessionStorage.setItem('fixture-signed-in','yes');});
+      await prepared.goto(pageUrl);await openFirst(prepared);
+      for(const file of ['grocery.css','grocery-overview.js','catalog-view.js','catalog-spaces.js','grocery-app.js','grocery-bootstrap.js','grocery-splash.js']){
         const urls=assets.map(value=>new URL(value)).filter(url=>url.pathname.endsWith('/src/'+file));
         assert.ok(urls.length&&urls.every(url=>url.searchParams.get('v')),`${file} must use a release-scoped cache entry`);
       }
