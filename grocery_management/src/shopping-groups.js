@@ -1,4 +1,4 @@
-import { UNCATEGORIZED_LABEL } from "./catalog-records.js";
+import { UNCATEGORIZED_LABEL } from "./catalog/records.js";
 import { cleanDisplayText, normalizeProductName } from "./grocery-text.js";
 
 const order = new Intl.Collator("he", { numeric: true, sensitivity: "base" });
