@@ -378,6 +378,32 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
     await startCoverage();
     await page.reload();
   }
+  await t.test('catalog assets cannot mix unversioned cache entries with the current HTML',async()=>{
+    const prepared=await scenarioPage('owner',390);
+    try{
+      const assets=await prepared.evaluate(()=>performance.getEntriesByType('resource').map(resource=>resource.name));
+      for(const file of ['grocery.css','grocery-overview.js','catalog-view.js','catalog-spaces.js']){
+        const urls=assets.map(value=>new URL(value)).filter(url=>url.pathname.endsWith('/src/'+file));
+        assert.ok(urls.length&&urls.every(url=>url.searchParams.get('v')),`${file} must use a release-scoped cache entry`);
+      }
+      await goDrawer(prepared,'catalog');await prepared.getByText('תפוחים',{exact:true}).waitFor();
+    }finally{await prepared.close();}
+  });
+  const legacyIndex=process.env.MAKOLET_LEGACY_INDEX_PATH;
+  await t.test('the previous HTML can start with the new unversioned assets', {skip:!legacyIndex}, async()=>{
+    const previous=await context.newPage();previous.setDefaultTimeout(5_000);
+    const previousErrors=[];previous.on('pageerror',e=>previousErrors.push(e.message));
+    await previous.addInitScript(()=>{sessionStorage.setItem('fixture-scenario','owner');sessionStorage.setItem('fixture-signed-in','yes');});
+    try{
+      await previous.route(pageUrl,route=>route.fulfill({contentType:'text/html',path:legacyIndex}));
+      await previous.goto(pageUrl);await openFirst(previous);await row(previous,'לחם').waitFor();
+      await goDrawer(previous,'catalog');await previous.locator('.catalog-product-row').getByText('תפוחים',{exact:true}).waitFor();
+      assert.equal(await previous.locator('#catalogListPicker').count(),0);
+      await previous.locator('.catalog-product-row').filter({hasText:'תפוחים'}).locator('.btn-add-to-cart').click();
+      await previous.waitForFunction(()=>window.__fixtureWrites?.length===1);
+      assert.deepEqual(previousErrors,[]);
+    }finally{await previous.close();}
+  });
   await t.test('iPhone WebKit: standalone layout, separate invitation state and Google popup recovery',
     { skip: process.env.GROCERY_WEBKIT_TESTS === '1' ? false : 'Set GROCERY_WEBKIT_TESTS=1 after installing Playwright WebKit' }, async () => {
     const wk = await webkit.launch();
@@ -630,7 +656,11 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
   await page.goto(pageUrl);
   await t.test('loads the grocery stylesheet from the Pages subpath', async () => {
     const styles = await page.evaluate(url => {
-      const sheet = [...document.styleSheets].find(candidate => candidate.href === url);
+      const expected=new URL(url);
+      const sheet = [...document.styleSheets].find(candidate => {
+        if(!candidate.href)return false;const actual=new URL(candidate.href);
+        return actual.origin===expected.origin&&actual.pathname===expected.pathname;
+      });
       return {
         rules: sheet?.cssRules.length ?? 0,
         accent: getComputedStyle(document.documentElement).getPropertyValue('--emerald-accent').trim(),
