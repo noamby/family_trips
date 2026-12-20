@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildShoppingListShareText } from '../src/shopping-share.js';
+import { buildShoppingListShareText } from '../src/shopping/share.js';
 
 test('copies only unpurchased items, sorted by creation time', () => {
   const items = new Map([

@@ -1,6 +1,6 @@
 import { UNCATEGORIZED_LABEL } from './records.js';
 import { normalizeProductName } from '../grocery-text.js';
-import { attachRowEditDelete } from '../shopping-row.js';
+import { attachRowEditDelete } from '../shopping/row.js';
 import { createCatalogListPicker } from './list-picker.js';
 
 export const ALL_CATEGORIES_VALUE = '__ALL__';

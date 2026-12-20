@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { stepQuantityValue } from '../src/shopping-quantity.js';
+import { stepQuantityValue } from '../src/shopping/quantity.js';
 
 test('starts an empty quantity at one on either button', () => {
   assert.equal(stepQuantityValue('  ', 1), '1');
