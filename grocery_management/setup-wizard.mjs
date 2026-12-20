@@ -1,5 +1,5 @@
 // This wizard only validates public client config and prepares an app link.
-import { decodeSetupWorkspace, DEFAULT_COLLECTIONS } from './src/grocery-workspaces.js';
+import { decodeSetupWorkspace, DEFAULT_COLLECTIONS } from './src/connections/workspaces.js';
 import { renderCloudShellScript } from './src/grocery-setup-script.mjs';
 export { renderCloudShellScript };
 const expected = ['apiKey','projectId','authDomain','appId'];
