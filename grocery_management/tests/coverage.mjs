@@ -28,20 +28,18 @@ try {
   });
   if (result.status !== 0) throw result.error ?? new Error('A test failed; coverage is not valid.');
   const { pageUrl, coverage } = JSON.parse(readFileSync(browserPath));
-  const html = readFileSync(join(appRoot, 'index.html'), 'utf8');
-  const inline = html.match(/<script type="module">([^]*?)<\/script>/)?.[1];
-  if (!inline || !coverage.some(script => script.url === pageUrl && script.source === inline)) throw new Error('Missing browser coverage for the inline app module.');
-  const moduleNames = readdirSync(join(appRoot, 'src')).filter(name => name.endsWith('.js')).map(name => `src/${name}`);
-  const names = ['index.html inline module', 'setup-wizard.mjs', ...moduleNames];
+  const names = ['setup-wizard.mjs', ...readdirSync(join(appRoot, 'src')).filter(name => name.endsWith('.js')).map(name => `src/${name}`)];
   const urlFor = name => pathToFileURL(join(appRoot, name)).href;
-  const sources = new Map(names.map(name => [name, name === names[0] ? inline : readFileSync(join(appRoot, name), 'utf8')]));
+  const sources = new Map(names.map(name => [name,readFileSync(join(appRoot,name),'utf8')]));
   const allowed = new Set(names.map(urlFor));
+  const docUrl=new URL('./',pageUrl);
   const browserRuns = coverage.flatMap(script => {
-    if (!script.url.startsWith(new URL('./', pageUrl).href)) return [];
-    const name = script.url === pageUrl ? names[0] : script.url.slice(new URL('./', pageUrl).href.length);
+    if(!script.url.startsWith(docUrl.href))return [];
+    const name=new URL(script.url).pathname.slice(docUrl.pathname.length);
     if (!sources.has(name) || script.source !== sources.get(name)) return [];
     return [{ result: [{ scriptId: '0', url: urlFor(name), functions: script.functions }] }];
   });
+  if(!browserRuns.some(run=>run.result[0].url===urlFor('src/grocery-app.js')))throw new Error('Missing coverage for the external app entry.');
   const nodeRuns = readdirSync(scratch).filter(name => name.startsWith('coverage-')).map(name => ({
     result: JSON.parse(readFileSync(join(scratch, basename(name)))).result.filter(script => allowed.has(script.url)),
   }));
