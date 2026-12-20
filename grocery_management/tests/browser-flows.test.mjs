@@ -445,6 +445,18 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
       assert.deepEqual(aliases.map(([,same])=>same),Array(4).fill(true));
     }finally{await prepared.close();}
   });
+  await t.test('old connections imports remain compatible after the folder move',async()=>{
+    const prepared=await context.newPage();
+    try{
+      await prepared.goto(pageUrl);
+      const aliases=await prepared.evaluate(async()=>Promise.all([['connections','manager'],['households','households'],['workspaces','workspaces']].map(async ([oldName,newName])=>{
+        const old=await import(`./src/grocery-${oldName}.js`);
+        const current=await import(`./src/connections/${newName}.js`);
+        return Object.keys(old).length>0&&Object.keys(old).length===Object.keys(current).length&&Object.keys(old).every(key=>old[key]===current[key]);
+      })));
+      assert.deepEqual(aliases,[true,true,true]);
+    }finally{await prepared.close();}
+  });
   const legacyIndex=process.env.MAKOLET_LEGACY_INDEX_PATH;
   await t.test('the previous HTML can start with the new unversioned assets', {skip:!legacyIndex}, async()=>{
     const previous=await context.newPage();previous.setDefaultTimeout(5_000);
