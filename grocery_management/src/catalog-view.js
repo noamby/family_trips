@@ -1,6 +1,7 @@
 import { UNCATEGORIZED_LABEL } from './catalog-records.js';
 import { normalizeProductName } from './grocery-text.js';
 import { attachRowEditDelete } from './shopping-row.js';
+import { createCatalogListPicker } from './catalog-list-picker.js';
 
 export const ALL_CATEGORIES_VALUE = '__ALL__';
 
@@ -17,7 +18,8 @@ function getSortedUniqueCategories(catalogProducts) {
   return Array.from(set).sort((a, b) => a.localeCompare(b, "he"));
 }
 
-export function createCatalogView({ dom, readModel, resetCategory, onAddToList, onEdit, onDelete }) {
+export function createCatalogView({ dom, readModel, resetCategory, catalogDestinations, onAddToList, onEdit, onDelete }) {
+  const picker=createCatalogListPicker(dom.catalogCategoriesContainer.ownerDocument,{getChoices:catalogDestinations,onChoose:onAddToList});
   /**
    * Populates the top Category Picklist (`<select>`) with "כל הקטגוריות", all active categories,
    * and "ללא קטגוריה" (when uncategorized items exist), preserving user selection safely.
@@ -67,11 +69,14 @@ export function createCatalogView({ dom, readModel, resetCategory, onAddToList, 
     }
 
     dom.catalogCategorySelect.value = selectedCategory;
+    dom.catalogCategorySelect.parentElement.toggleAttribute('data-filtered',selectedCategory!==ALL_CATEGORIES_VALUE);
     return selectedCategory;
   }
 
   function renderCatalogView() {
-    const { catalogProducts, shoppingItems, selectedCategory, query, collapsedCategories, activeList, catalogWritable } = readModel();
+    picker.close();
+    const { catalogProducts, shoppingItems, selectedCategory, query, collapsedCategories, catalogWritable } = readModel();
+    const hasDestination=catalogDestinations().length>0;
     const totalProducts = catalogProducts.size;
     dom.catalogCountBadge.textContent = `${totalProducts} מוצרים`;
 
@@ -182,20 +187,20 @@ export function createCatalogView({ dom, readModel, resetCategory, onAddToList, 
         const surface = document.createElement("div");
         surface.className = "catalog-product-surface";
 
-        // Cart+ Icon Button: Adds item directly to shopping list with quantity 1
+        // Pressing the cart only opens the destination chooser.
         const addCartBtn = document.createElement("button");
         addCartBtn.type = "button";
         addCartBtn.className = "btn-add-to-cart";
-        addCartBtn.disabled = !activeList.ready;
-        addCartBtn.title = `הוסף את "${prod.name}" ל${activeList.name} (כמות 1)`;
-        addCartBtn.setAttribute("aria-label", activeList.isDefault ? `הוסף את ${prod.name} לעגלה בכמות 1` : addCartBtn.title);
+        addCartBtn.title=`לאיזו רשימה להוסיף ${prod.name}`;
+        addCartBtn.setAttribute('aria-label',addCartBtn.title);
+        addCartBtn.setAttribute('aria-controls','catalogListPicker');
+        addCartBtn.setAttribute('aria-expanded','false');
         addCartBtn.innerHTML = `
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/>
             <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>
-            <path d="M12 6v6"/><path d="M9 9h6"/>
           </svg>`;
-        addCartBtn.addEventListener("click", () => onAddToList(prod, addCartBtn));
+        addCartBtn.addEventListener("click", () => picker.open(prod,addCartBtn));
 
         const infoWrap = document.createElement(catalogWritable ? "button" : "div");
         infoWrap.className = "catalog-product-info";
@@ -216,7 +221,7 @@ export function createCatalogView({ dom, readModel, resetCategory, onAddToList, 
           infoWrap.appendChild(inCartBadge);
         }
 
-        if (activeList.writable) surface.append(addCartBtn);
+        if(hasDestination)surface.append(addCartBtn);
         surface.append(infoWrap);
         row.append(surface);
         if (catalogWritable) {
@@ -267,5 +272,5 @@ export function createCatalogView({ dom, readModel, resetCategory, onAddToList, 
     });
   }
 
-  return { renderCatalogView, renderCategoryDatalistAndChips };
+  return { renderCatalogView, renderCategoryDatalistAndChips, dismissCatalogPicker:picker.close };
 }

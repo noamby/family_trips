@@ -2241,3 +2241,47 @@ dialog.app-dialog.grocery-top-dialog {inset:max(12px,env(safe-area-inset-top,0px
   .grocery-list-tools .clear-purchased-btn { gap: .18rem; padding-inline: .28rem; }
   .grocery-page-header .shopping-guest-role { inline-size: 26px; block-size: 26px; flex-basis: 26px; }
 }
+
+/* Catalog title and search are one sticky region, without changing other screens. */
+#groceryStickyTop[data-catalog]{position:sticky;top:0;z-index:9;background:var(--bg-app);padding-block-start:env(safe-area-inset-top)}
+#groceryStickyTop [hidden],#catalogListPicker[hidden]{display:none!important}
+#groceryStickyTop[data-catalog] .grocery-page-header{min-block-size:60px;gap:.4rem;border-bottom:1px solid var(--border-subtle);padding-block:.45rem}
+#groceryStickyTop[data-catalog] #groceryMainTitle{flex:0 1 auto;white-space:nowrap;font-size:clamp(.9rem,4.2vw,1.15rem);line-height:1.2}
+#groceryStickyTop[data-catalog] #catalogCountBadge{flex:none;line-height:1.2;white-space:nowrap;padding:.18rem .42rem;font-size:clamp(.54rem,2.1vw,.71rem)}
+#groceryStickyTop .catalog-top-actions{margin-inline-start:auto;display:flex;gap:.32rem;align-items:center;flex:none}
+#groceryStickyTop .catalog-top-actions.hidden{display:none!important}
+#groceryStickyTop .catalog-top-actions button,.catalog-filter-button{display:grid;place-items:center;flex:none;inline-size:44px;block-size:44px;padding:0;border:1px solid var(--border-subtle);border-radius:.78rem;background:var(--bg-surface);color:var(--text-secondary);cursor:pointer}
+#groceryStickyTop .catalog-top-actions button:last-of-type{color:var(--emerald-text);background:var(--emerald-soft);border-color:var(--emerald-soft-border)}
+#groceryStickyTop .catalog-top-actions button:disabled{opacity:.5;cursor:default}
+#catalogStickySearch{display:flex;align-items:center;gap:.45rem;padding:.45rem 0 .55rem;border-bottom:1px solid var(--border-subtle);background:var(--bg-app);margin:0 0 .55rem}
+#catalogStickySearch .search-box-wrap{flex:1;min-inline-size:0}
+#catalogStickySearch .search-input{inline-size:100%;min-block-size:44px}
+.catalog-filter-button{position:relative;overflow:hidden}.catalog-filter-button select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0;padding:0}
+.catalog-filter-button:focus-within{outline:2px solid var(--emerald-accent);outline-offset:1px}.catalog-filter-button[data-filtered]{background:var(--emerald-soft);color:var(--emerald-text);border-color:var(--emerald-soft-border)}
+.catalog-product-surface .catalog-product-info{flex:1;min-inline-size:0}
+.catalog-product-surface .btn-add-to-cart{flex:none;inline-size:44px;min-inline-size:44px;margin-inline-start:auto}
+.catalog-product-surface .btn-add-to-cart[aria-expanded="true"]{background:var(--emerald-soft);color:var(--emerald-text)}
+.catalog-list-picker{position:fixed;inset:auto;z-index:80;margin:0;inline-size:min(14rem,calc(100vw - 12px));padding:.55rem;border:1px solid var(--border-subtle);border-radius:.85rem;background:var(--bg-surface);color:var(--text-main);box-shadow:0 .55rem 1.65rem #0005;overflow:auto;overscroll-behavior:contain;text-align:start}
+.catalog-list-picker strong{display:block;padding:.15rem .22rem .42rem;font-size:.82rem;line-height:1.3;overflow-wrap:anywhere}
+.catalog-list-picker>div{display:grid;gap:.35rem}
+.catalog-list-picker button{width:100%;min-height:44px;display:flex;align-items:center;gap:.45rem;text-align:start;padding:.3rem .45rem;background:var(--bg-app);color:var(--text-main);border:1px solid var(--border-subtle);border-radius:.6rem;font:inherit;font-size:.87rem;cursor:pointer}
+.catalog-list-picker button:focus-visible{outline:2px solid var(--emerald-accent);outline-offset:-2px}.catalog-list-picker button svg{color:var(--emerald-text);flex:none}.catalog-list-picker button bdi{overflow-wrap:anywhere}.catalog-list-picker button small{margin-inline-start:auto;color:var(--text-secondary);font-size:.68rem;overflow-wrap:anywhere}
+@media(max-width:350px){#groceryStickyTop[data-catalog] .grocery-page-header,#groceryStickyTop .catalog-top-actions{gap:.25rem}}
+.catalog-space-page[hidden],.catalog-scope-label button[hidden]{display:none!important}
+.catalog-space-page p,.catalog-scope-label{color:var(--text-secondary);font-size:.8rem;margin:.25rem 0 .75rem}
+#catalogSpaceChoices{display:grid;gap:.45rem}
+.catalog-space-choice{display:flex;align-items:center;gap:.45rem;width:100%;min-height:54px;text-align:start;padding:.5rem .7rem;background:var(--bg-surface);color:var(--text-main);border:1px solid var(--border-subtle);border-radius:.75rem;font:inherit;font-weight:750;cursor:pointer}
+.catalog-space-choice bdi{overflow-wrap:anywhere}.catalog-space-choice small{color:var(--text-secondary);font-size:.73rem;margin-inline-start:auto;font-weight:500;overflow-wrap:anywhere}
+.catalog-scope-label{display:flex;align-items:center;flex-wrap:wrap;gap:.3rem}.catalog-scope-label bdi{font-weight:750}.catalog-scope-label button{margin-inline-start:auto;min-height:36px;font-size:.73rem}
+/* Keep the pre-existing sticky shopping toolbar outside the catalog wrapper. */
+#groceryStickyTop:not([data-catalog]){display:contents}
+.app-main:has(#groceryStickyTop[data-catalog]){padding-block-start:0;padding-block-end:max(1rem,env(safe-area-inset-bottom,0px))}
+#groceryStickyTop[data-catalog] .grocery-page-header{margin-block-end:0}
+.catalog-product-surface .btn-add-to-cart{order:1}
+.catalog-space-choice{display:grid;grid-template-columns:36px minmax(0,1fr) max-content 18px;gap:.5rem;min-height:66px}
+.catalog-space-icon{display:grid;place-items:center;inline-size:34px;block-size:34px;border-radius:.65rem;background:var(--emerald-soft);color:var(--emerald-text)}
+.catalog-space-local .catalog-space-icon{background:var(--bg-subtle);color:var(--text-secondary)}
+.catalog-space-identity{display:grid;gap:.2rem;min-width:0;font-size:.91rem}
+.catalog-space-choice .catalog-space-identity small{margin:0;font-size:.7rem;text-align:right}
+.catalog-space-choice .catalog-space-tag{border:1px solid var(--border-subtle);background:var(--bg-subtle);padding:.21rem .45rem;border-radius:1rem}
+.catalog-space-note{margin-block-start:.8rem!important}

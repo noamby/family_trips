@@ -201,18 +201,22 @@ export function installGroceryOverview({doc, onOpen, onNavigate, onPreviewChange
 }
 
 export function applyGroceryScreen(doc,view,{canOpen=true,canCreate=false,writable=false}={}) {
-  const e=id=>doc.getElementById(id), list=view==='list', catalog=view==='catalog', overview=view==='overview', hidden=view==='hidden';
+  const e=id=>doc.getElementById(id), list=view==='list', catalog=view==='catalog', catalogPick=view==='catalog-pick', overview=view==='overview', hidden=view==='hidden';
   e('tabShoppingList').classList.toggle('hidden',!list);
   e('tabProductCatalog').classList.toggle('hidden',!catalog);
+  e('catalogSpacePage').hidden=!catalogPick;
   e('shoppingListSwitcher').hidden=!overview;
   e('groceryHiddenLists').hidden=!hidden;
   e('groceryBackBtn').hidden=!(list||hidden);
   e('groceryHeaderTools').hidden=!list||!canOpen;
   e('activeShoppingListTitle').hidden=!list;
   e('groceryMainTitle').hidden=list;
-  e('groceryMainTitle').textContent=hidden?'רשימות מוסתרות':catalog?'קטלוג מוצרים':'רשימות קניות';
+  e('groceryMainTitle').textContent=hidden?'רשימות מוסתרות':catalog?'קטלוג מוצרים':catalogPick?'בחירת קטלוג':'רשימות קניות';
   e('newShoppingListBtn').hidden=!overview||!canCreate;
   e('catalogThumbActions').classList.toggle('hidden',!catalog);
-  for(const [id,enabled] of [['navTabShoppingBtn',overview||list],['navTabCatalogBtn',catalog],['navHiddenListsBtn',hidden]])
+  e('groceryStickyTop').toggleAttribute('data-catalog',catalog);
+  e('catalogStickySearch').hidden=!catalog;
+  e('catalogCountBadge').hidden=!catalog;
+  for(const [id,enabled] of [['navTabShoppingBtn',overview||list],['navTabCatalogBtn',catalog||catalogPick],['navHiddenListsBtn',hidden]])
     e(id).setAttribute('aria-current',enabled?'page':'false');
 }
