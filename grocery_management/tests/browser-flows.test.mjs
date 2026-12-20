@@ -291,7 +291,7 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
     if (pathname === appPath) return res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(html);
     if (relative === 'setup.html' && pathname.startsWith(appPath))
       return res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(await readFile(new URL('setup.html', appRoot)));
-    if (/^firestore\.new-family[\w-]+\.rules\.txt$/.test(relative) && pathname.startsWith(appPath))
+    if ((relative === 'makolet-cloud-setup.sh' || /^firestore\.new-family[\w-]+\.rules\.txt$/.test(relative)) && pathname.startsWith(appPath))
       return res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }).end(await readFile(new URL(relative, appRoot)));
     if (pathname.startsWith(appPath) && /^(?:src\/)?[\w/-]+\.(?:m?js|css|gif|png|webmanifest)$/.test(relative)) {
       try {
@@ -1730,35 +1730,41 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
     } finally { await owner.close(); }
   });
 
-  await t.test('initial setup validates configuration, builds a safe project link, and copies only local rules', async () => {
-    const wizard = await scenarioPage('owner');
+  await t.test('fast setup displays one region-specific script including Google and domain', async () => {
+    const p=await scenarioPage('owner');
     try {
-      await wizard.goto(new URL('setup.html',pageUrl).href);
-      await wizard.locator('#wizardControls').waitFor();
-      const field = wizard.locator('#webConfig');
-      const next = wizard.locator('#wizardNext');
-      const check = wizard.locator('#configForm button');
-      assert.equal(await next.isEnabled(),false);
-      await field.fill('{"private_key":"example only"}'); await check.click();
-      await wizard.locator('#configFeedback').getByText(/בלי סודות/).waitFor();
+      await p.setViewportSize({width:1280,height:910});
+      await p.goto(new URL('setup.html',pageUrl).href);
+      assert.equal(await p.locator('#copyCloudSetup').isDisabled(),true);
+      await p.locator('#cloudShellRegion').selectOption('europe-west1');
+      const script=p.locator('#cloudSetupText');await script.waitFor();
+      assert.match(await script.inputValue(),/location='europe-west1'/);
+      assert.match(await script.inputValue(),/firebase deploy --only firestore:rules/);
+      assert.match(await script.inputValue(),/billingEnabled/);
+      assert.match(await script.inputValue(),/firebase deploy --only auth/);
+      assert.match(await script.inputValue(),/updateMask=authorizedDomains/);
+      assert.equal(await p.locator('[data-copy-rules], #wizardControls').count(),0);
+      if(process.env.GROCERY_CAPTURES)await p.screenshot({path:`${process.env.GROCERY_CAPTURES}/makolet-fast-setup.png`,animations:'disabled',fullPage:true});
+    } finally {await p.close();}
+  });
+
+  await t.test('fast setup accepts public Web config and removes stale connection links', async () => {
+    const page = await scenarioPage('owner');
+    try {
+      await page.goto(new URL('setup.html',pageUrl).href);
+      const field=page.locator('#webConfig'), check=page.locator('#configForm button'), link=page.locator('#openSetup');
+      await field.waitFor();
+      assert.equal(await link.isVisible(),false);
+      await field.fill('{"private_key":"example only"}');await check.click();
+      await page.locator('#configFeedback').getByText(/בלי סודות/).waitFor();
       await field.fill('const firebaseConfig = { apiKey: "A_FAKE_CLIENT_KEY_FOR_TEST_ONLY", projectId: "wizard-project", appId: "1:123456:web:abc123", authDomain: "wizard-project.firebaseapp.com" };');
       await check.click();
-      await wizard.locator('#configFeedback').getByText(/wizard-project/).waitFor();
-      await next.click(); await next.click();
-      await wizard.locator('[data-copy-rules=bootstrap]').click();
-      await wizard.locator('#database').locator('..').getByText(/הכללים הועתקו/).waitFor();
-      assert.match(await wizard.evaluate(() => navigator.clipboard.readText()), /^rules_version = '2';/);
-      await next.click();
-      const href = await wizard.locator('#openSetup').getAttribute('href');
-      const fromLink = JSON.parse(new URLSearchParams(new URL(href).hash.slice(1)).get('firebase-setup'));
+      await page.locator('#configFeedback').getByText(/wizard-project/).waitFor();
+      const href=await link.getAttribute('href');
+      const fromLink=JSON.parse(new URLSearchParams(new URL(href).hash.slice(1)).get('firebase-setup'));
       assert.equal(fromLink.projectId,'wizard-project');
-      await next.click();
-      await wizard.locator('[data-copy-rules=final]').click();
-      await wizard.locator('#owner').locator('..').getByText(/הכללים הועתקו/).waitFor();
-      assert.match(await wizard.evaluate(() => navigator.clipboard.readText()), /grocery-policy-v2/);
-      await wizard.locator('#wizardBack').click();
-      assert.equal(await wizard.locator('#openSetup').isVisible(),true);
-    } finally { await wizard.close(); }
+      await field.fill('');assert.equal(await link.isVisible(),false);
+    } finally {await page.close();}
   });
 
   assert.deepEqual(errors, []);
