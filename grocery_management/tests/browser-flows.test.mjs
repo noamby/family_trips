@@ -120,8 +120,10 @@ const modules = {
     const own = {
       grocery_access_members: { [memberEmail]: {email:memberEmail,role:'owner',authUid:'fixture'}, 'grocery-policy-v2': {version:2} },
       grocery_shopping_list: { personal:{name:'אורז אישי',quantity:'4'} },
-      grocery_product_catalog: { personal:{name:'קמח אישי',category:'אפייה'} },
-      'grocery_list_groups/grocery_shopping_list/lists': {},
+      grocery_product_catalog: { personal:{name:'קמח אישי',category:'אפייה'},
+        ...Object.fromEntries(Array.from({length:30},(_,i)=>["product-"+i,{name:"מוצר דוגמה "+(i+1),category:'מדף נוסף'}])) },
+      'grocery_list_groups/grocery_shopping_list/lists': {'list-spare':{name:'קניות נוספות',createdAt:3}},
+      'grocery_list_groups/grocery_shopping_list/lists/list-spare/items': {},
     };
     const invited = {
       grocery_access_members: { [memberEmail]: {email:memberEmail,...envelope,lists:{supermarket:'view'}}, 'grocery-policy-v2':{version:2} },
@@ -203,7 +205,7 @@ const modules = {
           write(ref, exists ? 'modified' : 'added', value);
         }),
         commit: async () => {
-          if (window.__fixtureFailNextBatch) { window.__fixtureFailNextBatch = false; throw new Error('Synthetic batch failure'); }
+          if (window.__fixtureFailNextBatch) { window.__fixtureFailNextBatch = false; throw Object.assign(new Error('Synthetic batch failure'),{code:'failed-precondition'}); }
           pending.forEach(apply => apply());
         },
       };
@@ -231,7 +233,7 @@ const tab = (page, name) => {
 };
 async function showOverview(page){
   if(await page.locator('#groceryBackBtn').isVisible())await page.locator('#groceryBackBtn').click();
-  else if(await page.locator('#tabProductCatalog').isVisible())await goDrawer(page,'shopping',false);
+  else if(await page.locator('#tabProductCatalog:visible, #catalogSpacePage:visible').count())await goDrawer(page,'shopping',false);
 }
 async function goDrawer(page,area,reopen=true){
   if(!await page.locator('#settingsDrawer').isVisible())await page.locator('#openSettingsDrawerBtn').click();
@@ -562,7 +564,7 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
       await card.waitFor();
       const edit = card.getByRole('button', { name: 'ערוך את תפוחים' });
       const remove = card.getByRole('button', { name: 'הסר את תפוחים מהקטלוג' });
-      const cart = card.getByRole('button', { name: 'הוסף את תפוחים לעגלה בכמות 1' });
+      const cart = card.getByRole('button', { name: 'לאיזו רשימה להוסיף תפוחים' });
       await card.locator('.catalog-product-name').evaluate(el => { el.textContent = 'שם מוצר ארוך במיוחד עם הרבה מילים שאסור שידחוף את הכפתורים'; });
       for (const font of [16, 32]) {
         await compact.locator('html').evaluate((el, font) => { el.style.fontSize = `${font}px`; }, font);
@@ -613,6 +615,8 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
       assert.equal(await compact.evaluate(() => window.__fixtureWrites?.length ?? 0), initialWrites, 'Delete still requires confirmation');
       await compact.locator('#confirmDeleteCancelBtn').click();
       await cart.click();
+      const chooser=compact.locator('#catalogListPicker');
+      await chooser.getByRole('button',{name:'סופר',exact:true}).click();
       await compact.waitForFunction(count => (window.__fixtureWrites?.length ?? 0) === count + 1, initialWrites);
       assert.equal(await compact.locator('#catalogFormModal').isVisible(), false, 'Add to List does not open Edit');
       await cardHandle.dispose();
@@ -1029,7 +1033,10 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
     await product.waitFor();
     assert.equal(await product.locator('.in-cart-badge').count(),0);
     const prior=await page.evaluate(()=>window.__fixtureWrites.length);
-    await product.getByRole('button',{name:/ירקנייה/}).click();
+    await product.getByRole('button',{name:'לאיזו רשימה להוסיף תפוחים'}).click();
+    assert.equal(await page.evaluate(()=>window.__fixtureWrites.length),prior,'opening the cart does not write');
+    assert.equal(await page.locator('dialog[open]').count(),0);
+    await page.locator('#catalogListPicker').getByRole('button',{name:'ירקנייה',exact:true}).click();
     await product.locator('.in-cart-badge').waitFor();
     assert.deepEqual(await page.evaluate(prior=>window.__fixtureWrites.slice(prior).map(({path,type})=>({path,type})),prior),[{path:produce,type:'added'}]);
     if (process.env.GROCERY_TEST_SCREENSHOT) await page.screenshot({path:process.env.GROCERY_TEST_SCREENSHOT,animations:'disabled'});
@@ -1525,7 +1532,7 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
       await guest.locator('#familyConnectionBtn').click();
       await list('invited-workspace','supermarket').click();
       await row(guest, 'פסטה משותפת').waitFor();
-      assert.equal(await guest.locator('#navTabCatalogBtn').isVisible(), false);
+      assert.equal(await guest.locator('#navTabCatalogBtn').isEnabled(),true,'a separate owned catalog stays available');
       assert.equal(await guest.getByText('קמח אישי', {exact:true}).count(), 0, 'no personal catalog data beside the shared list');
       if (process.env.GROCERY_CAPTURES) {
         await guest.waitForFunction(() => !document.querySelector('#saveToast')?.matches(':popover-open'));
@@ -1555,6 +1562,56 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
         ['fixture-project','owner-workspace','invited-workspace']);
       assert.equal(await guest.evaluate(() => window.__fixtureProjectReads.some(read => read.project === 'invited-workspace' && read.path === 'grocery_product_catalog')),false);
     } finally { await guest.evaluate(() => localStorage.removeItem('grocery_workspaces_v1')); await guest.close(); }
+  });
+
+  await t.test('two project catalogs are distinct and the cart writes only to the chosen catalog list',async()=>{
+    const p=await scenarioPage('owner',390);
+    try{
+      await openConnections(p);
+      await connections(p).getByRole('button',{name:'הוספת חיבור'}).click();
+      const add=p.locator('#groceryConnectionsAdd');await add.getByRole('button',{name:/להקים פרויקט חדש/}).click();
+      await add.locator('textarea').fill(JSON.stringify({projectId:'owner-workspace',apiKey:'A_FAKE_KEY_FOR_WORKSPACE_TEST_ONLY',appId:'1:123456:web:abc123'}));
+      await add.getByRole('button',{name:'הוספת פרויקט'}).click();
+      await connections(p).locator('[data-project="owner-workspace"]').getByRole('button',{name:/התחברות עם Google/}).click();
+      await submitSignIn(p);
+      await connections(p).locator('[data-own] [data-project="owner-workspace"]').waitFor();
+      await closeConnections(p);await goDrawer(p,'catalog');
+      const chooser=p.locator('#catalogSpacePage');
+      await chooser.locator('[data-catalog-space="fixture-project"]').waitFor();
+      await chooser.locator('[data-catalog-space="owner-workspace"]').waitFor();
+      assert.equal(await chooser.locator('[data-catalog-space]').count(),2);
+      if(process.env.GROCERY_CAPTURES)await p.screenshot({path:`${process.env.GROCERY_CAPTURES}/makolet-catalog-web-picker.png`});
+      await chooser.locator('[data-catalog-space="owner-workspace"]').click();
+      await p.locator('#catalogSelectedSpace').getByText('owner-workspace',{exact:true}).waitFor();
+      const item=p.locator('.catalog-product-row').filter({hasText:'קמח אישי'});
+      await item.waitFor();assert.equal(await p.locator('.catalog-product-row').getByText('תפוחים',{exact:true}).count(),0);
+      const header=p.locator('#groceryStickyTop'), search=p.locator('#catalogStickySearch');
+      await p.locator('.catalog-product-row').nth(30).waitFor();
+      await p.evaluate(()=>scrollTo({top:120,behavior:'instant'}));
+      const measured=await p.evaluate(()=>({scroll:scrollY,max:document.scrollingElement.scrollHeight-innerHeight,cat:document.getElementById('catalogCategoriesContainer').getBoundingClientRect().height,drawer:document.getElementById('settingsDrawer').open,overflow:getComputedStyle(document.documentElement).overflow}));
+      assert.ok(measured.scroll>=120,JSON.stringify(measured));
+      const a=await header.boundingBox(),q=await search.boundingBox();
+      await p.evaluate(()=>scrollTo({top:290,behavior:'instant'}));
+      await p.waitForFunction(()=>scrollY>=290);
+      const b=await header.boundingBox(),r=await search.boundingBox();assert.ok(Math.abs(b.y-a.y)<2,JSON.stringify({a,b}));assert.ok(Math.abs(r.y-q.y)<2,JSON.stringify({q,r}));
+      await p.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
+      const writes=p.evaluate(()=>window.__fixtureProjectWrites??[]);
+      await item.getByRole('button',{name:'לאיזו רשימה להוסיף קמח אישי'}).click();
+      const popup=p.locator('#catalogListPicker');
+      await popup.getByRole('button',{name:'קניות נוספות',exact:true}).waitFor();
+      assert.equal(await popup.getByRole('button',{name:'ירקנייה',exact:true}).count(),0);
+      assert.equal(await p.locator('dialog[open]').count(),0);
+      assert.deepEqual(await writes,[]);
+      if(process.env.GROCERY_CAPTURES)await p.screenshot({path:`${process.env.GROCERY_CAPTURES}/makolet-catalog-web-popover.png`});
+      await popup.getByRole('button',{name:'קניות נוספות',exact:true}).click();
+      await p.waitForFunction(()=>window.__fixtureProjectWrites?.length===1);
+      const [write]=await p.evaluate(()=>window.__fixtureProjectWrites);
+      assert.equal(write.project,'owner-workspace');assert.equal(write.path,'grocery_list_groups/grocery_shopping_list/lists/list-spare/items');
+      assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('grocery_workspaces_v1')).active),'fixture-project');
+      await p.locator('#catalogChangeSpaceBtn').click();await chooser.locator('[data-catalog-space="fixture-project"]').click();
+      await p.locator('.catalog-product-row').getByText('תפוחים',{exact:true}).waitFor();
+      assert.equal(await p.locator('.catalog-product-row').getByText('קמח אישי',{exact:true}).count(),0);
+    }finally{await p.evaluate(()=>localStorage.removeItem('grocery_workspaces_v1'));await p.close();}
   });
 
   await t.test('owned rows reveal icon-only rename and delete with top-positioned confirmations',async()=>{
