@@ -1,5 +1,5 @@
 import { applyShoppingCount, renderListSharer } from './connections/households.js';
-import { isListId } from './grocery-access.js';
+import { isListId } from './sharing/access.js';
 
 const STORAGE = 'grocery.hidden-lists.v1';
 const editIcon='m4 16-1 5 5-1L21 7l-4-4L4 16ZM15 5l4 4';
