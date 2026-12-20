@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <!-- Version the Catalog assets that depend on this markup so an older browser cache cannot mix releases. -->
   <link rel="stylesheet" fetchpriority="high" href="./src/grocery.css?v=catalog-115" />
-  <link rel="stylesheet" href="./src/grocery-guides.css" />
+  <link rel="stylesheet" href="./src/grocery-guides.css?v=hub-1" />
   <link rel="stylesheet" href="./src/grocery-connections.css" />
   <link rel="stylesheet" href="./src/grocery-home-screen.css" />
   <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400..800&amp;family=Rubik:wght@500..700&amp;display=swap" />
@@ -26,7 +26,7 @@
 
   <!-- Discover startup files while the HTML is still arriving on a slow connection. -->
   <link rel="preload" as="script" href="./src/grocery-splash.js?v=script-split-1" />
-  <link rel="modulepreload" fetchpriority="low" href="./src/grocery-app.js?v=shopping-folder-1" />
+  <link rel="modulepreload" fetchpriority="low" href="./src/grocery-app.js?v=guides-1" />
   <link rel="modulepreload" fetchpriority="low" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js" />
   <link rel="modulepreload" fetchpriority="low" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js" />
   <link rel="modulepreload" fetchpriority="low" href="./src/grocery-access.js" />
@@ -695,6 +695,6 @@
   </dialog>
 
   <!-- ==================== APPLICATION LOGIC & FIREBASE MODULAR SDK v10 ==================== -->
-  <script type="module" src="./src/grocery-app.js?v=shopping-folder-1"></script>
+  <script type="module" src="./src/grocery-app.js?v=guides-1"></script>
 </body>
 </html>

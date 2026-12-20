@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f4f7fa" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#141b26" media="(prefers-color-scheme: dark)">
   <title>הקמה מהירה של מכולת</title>
-  <script type="module" src="./setup-wizard.mjs"></script>
+  <script type="module" src="./setup-wizard.mjs?v=2"></script>
   <link rel="icon" href="./icon-192.png">
   <style>
     :root {
@@ -79,7 +79,7 @@
     <noscript><p class="notice">להקמה המהירה צריך להפעיל JavaScript בדפדפן.</p></noscript>
     <div class="steps">
       <section aria-labelledby="project" id="cloudShellFast">
-        <h2 id="project"><span class="step-number">1</span>מעתיקים סקריפט ל-Cloud Shell</h2>
+        <h2 id="project"><span class="step-number">1</span>יוצרים פרויקט ב-Cloud Shell</h2>
         <p>פתחו Cloud Shell עם חשבון Google שינהל את הרשימות. בחרו את אזור מסד הנתונים, העתיקו את הסקריפט והדביקו בטרמינל. כשהוא מציג את החשבון והאזור, אשרו רק אם שניהם נכונים.</p>
         <label for="cloudShellRegion">אזור מסד הנתונים (לא ניתן לשנות בהמשך)</label>
         <select id="cloudShellRegion">
@@ -91,11 +91,14 @@
         <p class="note">בשימוש ראשון Google עשויה לבקש אישור לתנאי Firebase. השאירו את הטרמינל פתוח להמשך ההקמה.</p>
       </section>
       <section aria-labelledby="connection">
-        <h2 id="connection"><span class="step-number">2</span>מדביקים את ההגדרות ונכנסים</h2>
-        <p>כשהטרמינל מדפיס את תצורת ה-Web, העתיקו את האובייקט והדביקו כאן. לאחר הבדיקה פתחו את מכולת, הוסיפו את הפרויקט והתחברו עם אותו חשבון Google. הודעת ״לחשבון הזה אין גישה״ בשלב הזה היא צפויה.</p>
+        <h2 id="connection"><span class="step-number">2</span>מחברים את מכולת ונכנסים עם Google</h2>
+        <p>השאירו את הטרמינל פתוח. העתיקו את כל שורת ה-JSON שמתחת ל-<bdi>MAKOLET CONNECTION</bdi>, מהסוגר הפותח עד הסוגר הסוגר. אין צורך להעתיק שדות בנפרד.</p>
+        <details class="notice"><summary><strong>מתחברים באפליקציית Android?</strong></summary><p>באפליקציה פתחו מדריכים ← מדריך Firebase ← מחברים את Android. שם מופיעים שלב האישור של לקוח Google בפרויקט החדש וכפתור לפתיחת מסך ההדבקה. הדביקו שם את אותה שורת JSON והתחברו עם חשבון Google שאישרתם בטרמינל.</p></details>
+        <p><strong>מתחברים בדפדפן?</strong> הדביקו כאן את הבלוק, פתחו את מכולת, הוסיפו את הפרויקט והתחברו עם אותו חשבון Google. אם הטרמינל הדפיס <bdi>WEB-ONLY</bdi>, השתמשו בשורה הזאת כאן, בלי להפעיל את הסקריפט שוב.</p>
+        <p class="note">אם Google קיבל את הכניסה אבל מכולת עדיין מציגה שאין גישה לפרויקט, זה צפוי לפני הגדרת הבעלים.</p>
         <form id="configForm" class="config-form" hidden novalidate>
-          <label for="webConfig">תצורת Web מהסקריפט</label>
-          <p class="note" id="configHint">מדביקים רק את תצורת ה-Web, בלי מפתח פרטי, סיסמה או פרטי חשבון שירות.</p>
+          <label for="webConfig">בלוק החיבור מהטרמינל</label>
+          <p class="note" id="configHint">הדביקו את כל הבלוק, בלי מפתח פרטי, סיסמה או פרטי חשבון שירות.</p>
           <textarea id="webConfig" dir="ltr" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="configHint configFeedback" maxlength="8192"></textarea>
           <button class="wizard-button" type="submit">בדיקת התצורה</button>
           <p id="configFeedback" data-feedback role="status" aria-live="polite"></p>
@@ -104,7 +107,7 @@
       </section>
       <section aria-labelledby="owner">
         <h2 id="owner"><span class="step-number">3</span>מסיימים את הגדרת הבעלים</h2>
-        <p>חזרו לאותו טרמינל ולחצו Enter. אחרי שמופיע <bdi>OWNER AND SHARING READY</bdi>, רעננו את מכולת. עכשיו אפשר ליצור רשימה ולהזמין אליה את המשפחה.</p>
+        <p>אחרי הכניסה עם Google, חזרו לאותו טרמינל ולחצו Enter. אחרי שמופיע <bdi>OWNER AND SHARING READY</bdi>, רעננו את מכולת. עכשיו אפשר ליצור רשימה ולהזמין אליה את המשפחה.</p>
         <p class="note">אם הטרמינל נסגר אחרי יצירת הפרויקט, שמרו את מזהה הפרויקט. אל תריצו את הסקריפט מהתחלה, כי הוא ייצור פרויקט נוסף.</p>
       </section>
     </div>
