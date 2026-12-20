@@ -18,6 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" fetchpriority="high" href="./src/grocery.css" />
   <link rel="stylesheet" href="./src/grocery-guides.css" />
+  <link rel="stylesheet" href="./src/grocery-connections.css" />
   <link rel="stylesheet" href="./src/grocery-home-screen.css" />
   <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400..800&amp;family=Rubik:wght@500..700&amp;display=swap" />
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400..800&amp;family=Rubik:wght@500..700&amp;display=swap" /></noscript>
@@ -141,27 +142,14 @@
       </section>
       <section class="settings-drawer-section" aria-labelledby="drawerConnectionTitle">
         <h3 id="drawerConnectionTitle">חיבור</h3>
-        <button id="googleAuthBtn" type="button" class="settings-row">
+        <button id="manageGroceryConnectionsBtn" type="button" class="settings-row" aria-controls="groceryConnectionsPage">
+          <span class="settings-row-label"><span class="settings-row-title">ניהול חיבורים</span><span class="settings-row-caption">הפרויקטים, הרשימות ומי שיתף</span></span>
+        </button>
+        <button id="googleAuthBtn" type="button" class="settings-row" hidden>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="8" r="3.4"/><path d="M5 20v-1a7 7 0 0 1 14 0v1H5z"/>
           </svg>
           <span class="settings-row-label"><span id="googleAuthLabel" class="settings-row-title">התחברות עם Google</span><span id="googleAuthCaption" class="settings-row-caption"></span></span>
-        </button>
-        <button id="openGroceryAdminsBtn" type="button" class="settings-row hidden" aria-haspopup="dialog" aria-controls="groceryAdminsDialog">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m12 22 1.5-.8A12 12 0 0 0 20 11V6l-8-4-8 4v5a12 12 0 0 0 6.5 10.2L12 22Z"/><path d="m9 12 2 2 4-4"/>
-          </svg>
-          <span class="settings-row-label"><span class="settings-row-title">ניהול מנהלים</span><span class="settings-row-caption">מינוי והסרת הרשאת מנהל</span></span>
-        </button>
-        <button id="addGroceryWorkspaceBtn" type="button" class="settings-row hidden" aria-haspopup="dialog" aria-controls="firebaseSetupModal">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-          <span class="settings-row-label"><span class="settings-row-title">הוספת פרויקט קניות</span><span class="settings-row-caption">חיבור Firebase נוסף בלי להחליף את החיבור הקיים</span></span>
-        </button>
-        <button id="openFirebaseConfigBtn" type="button" class="settings-row" aria-haspopup="dialog" aria-controls="firebaseSetupModal">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5M3 12a9 3 0 0 0 18 0"/>
-          </svg>
-          <span class="settings-row-label"><span class="settings-row-title">הגדרות מסד נתונים</span><span class="settings-row-caption">חיבור Firebase</span></span>
         </button>
       </section>
       <section class="settings-drawer-section" aria-labelledby="drawerDisplayTitle">
@@ -674,7 +662,7 @@
         <h2 id="groceryHomeInviteTitle" class="sheet-title">חיבור לרשימה משותפת</h2>
         <button id="closeGroceryHomeInviteBtn" type="button" class="close-x-btn" aria-label="סגור" autofocus>✕</button>
       </div>
-      <p class="field-hint" id="groceryHomeInviteHint">אם ההזמנה נפתחה בספארי, העתיקו את קישור ההזמנה המקורי והדביקו אותו כאן במכולת שבמסך הבית.</p>
+      <p class="field-hint" id="groceryHomeInviteHint">העתיקו והדביקו את קישור ההזמנה המקורי שקיבלתם. הוספת חיבור אינה מעניקה גישה בלי הרשאה מבעל הרשימה.</p>
       <label for="groceryHomeInviteUrl" class="field-label">קישור ההזמנה</label>
       <input id="groceryHomeInviteUrl" class="text-input" type="text" dir="ltr" inputmode="url" maxlength="8192" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" aria-describedby="groceryHomeInviteHint" required />
       <p id="groceryHomeInviteError" class="form-error-box" role="alert" hidden></p>
@@ -719,6 +707,7 @@
         <button id="closeGroceryAdminsBtn" type="button" autofocus class="close-x-btn" aria-label="סגור ניהול מנהלים">✕</button>
       </div>
       <div class="grocery-invite-scroll">
+        <p id="groceryAdminsProject" class="connection-admin-project"></p>
         <p class="invite-access-note">מנהלים יכולים לערוך וליצור רשימות, לנהל את הקטלוג ולנהל שיתוף. אי אפשר להסיר או לשנות את הרשאת הבעלים.</p>
         <div id="groceryAdminsRoster" class="grocery-invite-roster"></div>
         <form id="groceryAdminsForm" class="form-stack">
@@ -768,6 +757,7 @@
     import { installAddItemSearch, paintListRole, setCleanupConfirmation } from './src/grocery-list-topbar.js';
     import { configureHomeScreen, invitedWorkspacePayload, homeScreenAuthMessage } from "./src/grocery-home-screen.js";
     import { installGroceryGuides } from "./src/grocery-guides.js";
+    import { installConnectionManager } from "./src/grocery-connections.js";
     import { createFirebaseClient } from "../shared/firebase-client.js";
     import { buildShoppingListShareText } from "./src/shopping-share.js";
     import { POLICY_DOCUMENT, DEFAULT_LIST_ID, isListId, matchingNamespace, resolveMembership, roleForList, memberStatus, canManageGrocery, changeAdminGrant, changeListGrant, preserveRvAccess } from "./src/grocery-access.js";
@@ -857,8 +847,6 @@
       inviteNewAccess: "view",
       recentlySharedEmail: null,
       inviteDialogRevision: 0,
-      adminsDialogRevision: 0,
-      adminsBusy: false,
       configGeneration: 0,
       shoppingCollectionName: DEFAULT_SHOPPING_COLLECTION,
       catalogCollectionName: DEFAULT_CATALOG_COLLECTION,
@@ -891,9 +879,7 @@
       retryDrawerSyncBtn: document.getElementById("retryDrawerSyncBtn"),
       syncProblemDot: document.getElementById("syncProblemDot"),
       syncAlertAnnouncement: document.getElementById("syncAlertAnnouncement"),
-      addGroceryWorkspaceBtn: document.getElementById("addGroceryWorkspaceBtn"),
       groceryWorkspaceSetupLink: document.getElementById("groceryWorkspaceSetupLink"),
-      openFirebaseConfigBtn: document.getElementById("openFirebaseConfigBtn"),
 
       globalErrorBanner: document.getElementById("globalErrorBanner"),
       globalErrorText: document.getElementById("globalErrorText"),
@@ -1010,7 +996,6 @@
       groceryInviteStatus: document.getElementById("groceryInviteStatus"),
       groceryInviteSubmitBtn: document.getElementById("groceryInviteSubmitBtn"),
       groceryInviteCopyBtn: document.getElementById("groceryInviteCopyBtn"),
-      openGroceryAdminsBtn: document.getElementById("openGroceryAdminsBtn"),
       closeGroceryAdminsBtn: document.getElementById("closeGroceryAdminsBtn"),
       groceryAdminsDialog: document.getElementById("groceryAdminsDialog"),
       groceryAdminsRoster: document.getElementById("groceryAdminsRoster"),
@@ -1346,7 +1331,7 @@
       dom.googleAuthBtn.disabled = state.authBusy || stage === "checking";
       const photoLabel = document.getElementById('groceryPhotoLabel');
       const photoChoice = document.getElementById('groceryPhotoChoice');
-      const parentButton = dom.settingsDrawer.open ? dom.googleAuthBtn : dom.familyConnectionBtn;
+      const parentButton = dom.familyConnectionBtn;
       if (photoLabel.nextElementSibling !== parentButton) parentButton.before(photoLabel);
       photoLabel.hidden = !signedOut;
       photoChoice.disabled = state.authBusy;
@@ -1355,7 +1340,6 @@
         photoChoice.checked = false;
       }
       renderWorkspaceSwitch();
-      dom.openGroceryAdminsBtn.classList.toggle("hidden", !canOpenLists || !state.canInvite);
       paintGroceryNavigation();
       dom.shoppingListPanel.hidden = !canOpenLists;
       document.querySelector(".grocery-list-details").hidden = !canOpenLists;
@@ -1379,10 +1363,11 @@
       dom.familyConnectionBtn.classList.toggle("hidden", !needsSetup && !signedOut && !blocked);
       dom.familyConnectionBtn.disabled = state.authBusy;
       dom.familyConnectionBtn.textContent = needsSetup ? "הגדרת חיבור" : blocked ? "התנתקות והחלפת חשבון" : "התחברות עם Google";
+      connectionManager?.refresh();
     }
 
-    async function saveSharePhotoChoice(auth, config, user, enabled) {
-      const current = () => state.auth === auth && auth.currentUser?.uid === user.uid && state.activeConfig === config;
+    async function saveSharePhotoChoice(auth, config, user, enabled, isExpected = () => state.auth === auth && state.activeConfig === config) {
+      const current = () => isExpected() && auth.currentUser?.uid === user.uid;
       if (!current()) return;
       const sdk = await import(firestoreModuleUrl);
       if (!current()) return;
@@ -1549,7 +1534,8 @@
 
     const workspaceClients = new Map();
     const householdWatches = new Map();
-    let householdRows = [];
+    let householdRows = [], connectionManager, activeAdmin;
+    const googleAccount = user => user?.providerData?.some(profile=>profile.providerId==='google.com') ? user : null;
     let shoppingStripEntries = new Map();
     let groceryView='overview';
     const groceryOverview=installGroceryOverview({doc:document,onOpen:key=>void openOverviewList(key),onNavigate:view=>navigateGrocery(view,true),
@@ -1609,7 +1595,7 @@
       }catch(error){showSaveConfirmation(error.message||'לא ניתן למחוק את הרשימה.');}
     }
 
-    const directory = createHouseholdDirectory(rows => { householdRows = rows; renderShoppingListTabs(); });
+    const directory = createHouseholdDirectory(rows => { householdRows = rows; renderShoppingListTabs(); connectionManager?.refresh(); });
     const workspaceSource = entry => ({ id:entry.config.projectId, label:entry.label,
       shopping:entry.collections.shopping, catalog:entry.collections.catalog });
     const freshHouseholdSnapshot = snapshot => !snapshot.metadata?.fromCache && !snapshot.metadata?.hasPendingWrites;
@@ -1666,10 +1652,11 @@
       // Re-create only metadata listeners; never sign into a project silently
       // or download an inactive project's items or catalog.
       const visible = navigator.onLine && document.visibilityState === 'visible';
-      const candidates = visible && (state.workspaces.length > 1 || state.attributionReady) ? state.workspaces.filter(entry => matchingNamespace(entry.collections.shopping, entry.collections.catalog)).slice(0, MAX_HOUSEHOLDS) : [];
+      const candidates = visible && (state.workspaces.length > 1 || state.attributionReady || connectionManager?.isOpen()) ? state.workspaces.filter(entry => matchingNamespace(entry.collections.shopping, entry.collections.catalog)).slice(0, MAX_HOUSEHOLDS) : [];
       for (const [id, watch] of householdWatches) {
         if (candidates.includes(watch.entry)) continue;
         watch.close(); householdWatches.delete(id);
+        syncConnectionAdmin(id);
       }
       for (const entry of candidates) {
         const id = entry.config.projectId;
@@ -1677,7 +1664,7 @@
         const source = workspaceSource(entry), publisher = directory.open(source);
         let closed = false, unsubscribeAuth, authListeners = [], directoryListeners = [], session = 0;
         const stop = handles => { for (const dispose of handles.splice(0)) dispose(); };
-        const watcher = {entry, refreshCounts:()=>{}, close() {
+        const watcher = {entry, refreshCounts:()=>{}, discovered:false, account:null, grant:null, listCount:null, admin:null, access:'checking', close() {
           closed = true; ++session;
           unsubscribeAuth?.(); stop(authListeners); stop(directoryListeners); publisher.close();
         }};
@@ -1688,30 +1675,40 @@
             const account = ++session;
             watcher.refreshCounts=()=>{};
             stop(authListeners); stop(directoryListeners); publisher.update(null, []);
-            const email = normalizeMembershipEmail(user?.email);
-            if (!email || !user.emailVerified || !user.providerData.some(profile => profile.providerId === 'google.com')) return;
+            watcher.discovered=true;watcher.account=googleAccount(user);watcher.grant=null;watcher.listCount=null;watcher.admin=null;watcher.access=watcher.account?'checking':'signed-out';
+            syncConnectionAdmin(id);
+            connectionManager?.refresh();
+            const email=normalizeMembershipEmail(watcher.account?.email);
+            if(!email||!user.emailVerified){
+              if(watcher.account){watcher.access='denied';connectionManager?.refresh();}
+              return;
+            }
             try {
               const sdk = await import(firestoreModuleUrl);
               if (closed || account !== session) return;
               const db = sdk.getFirestore(client.app);
               const members = sdk.collection(db, GROCERY_MEMBERS_COLLECTION);
               const listsRef = sdk.collection(db, LIST_GROUPS_COLLECTION, source.shopping, 'lists');
-              let member, policy, attribution, photos, deletion, policySettled=false, listAccess, watchEpoch = 0;
+              let member, policy, attribution, photos, deletion, policySettled=false, memberSettled=false, listAccess, watchEpoch = 0;
               const recheck = () => {
                 if (closed || account !== session) return;
                 const grant = policySettled && resolveMembership(member, email, user.uid, source.shopping, policy === 2);
+                watcher.grant=grant||null;watcher.access=grant?'allowed':(policySettled&&memberSettled?'denied':'checking');
+                connectionManager?.refresh();
                 const nextAccess = JSON.stringify([grant || null, attribution === 1, photos === 1, deletion === 1]);
                 if (nextAccess === listAccess) return;
-                listAccess = nextAccess;
+                listAccess = nextAccess;watcher.listCount=null;
                 watcher.canDelete=Boolean(grant&&deletion===1&&canManageGrocery(grant));
                 const epoch = ++watchEpoch;
-                stop(directoryListeners); watcher.refreshCounts=()=>{}; publisher.update(null, []);
+                stop(directoryListeners); watcher.refreshCounts=()=>{};watcher.admin=null;publisher.update(null, []);syncConnectionAdmin(id);
                 if (!grant) return;
                 const current = () => !closed && account === session && watchEpoch === epoch;
                 const listFrom = (snap, id=snap.id) => freshHouseholdSnapshot(snap) && isListId(id) && snap.data()?.name ? {id,name:snap.data().name} : null;
                 const rows = new Map(roleForList(grant, DEFAULT_LIST_ID) ? [[DEFAULT_LIST_ID,{id:DEFAULT_LIST_ID}]] : []);
                 const sharers = new Map(), counts = new Map();
-                const publish = () => { if(current())publisher.update(grant,[...rows.values()].map(row=>({...row,sharer:sharers.get(row.id),count:counts.get(row.id)})),user.uid); };
+                const waiting=new Set(canManageGrocery(grant)?['directory']:Object.keys(grant.lists).filter(id=>id!==DEFAULT_LIST_ID));
+                let unavailable=false;
+                const publish = () => { if(current()){watcher.listCount=waiting.size||unavailable?null:rows.size;publisher.update(grant,[...rows.values()].map(row=>({...row,sharer:sharers.get(row.id),count:counts.get(row.id)})),user.uid);connectionManager?.refresh();} };
                 let draining = false, wasActive = id===state.workspaceProjectId;
                 const queue = () => {
                   if (!current() || typeof sdk.getCountFromServer!=='function') return;
@@ -1740,15 +1737,42 @@
                 };
                 watcher.refreshCounts=queue;
                 if (canManageGrocery(grant)) {
+                  const admin={id,label:source.label||id,namespace:source.shopping,sdk,db,members,email,ready:false,entries:new Map(),busy:false,
+                    current:()=>current()&&watcher.admin===admin&&policy===2&&canManageGrocery(watcher.grant)&&auth.currentUser?.uid===user.uid&&navigator.onLine&&document.visibilityState==='visible'};
+                  watcher.admin=admin;syncConnectionAdmin(id);
+                  let releaseRoster;
+                  watcher.refreshAdmins=enabled=>{
+                    if(!enabled){releaseRoster?.();releaseRoster=null;admin.ready=false;admin.entries.clear();syncConnectionAdmin(id);return;}
+                    if(releaseRoster||!admin.current())return;
+                    // Scope even the owner's query to this shopping namespace.
+                    const rosterQuery=sdk.query(members,sdk.where('listCollection','==',source.shopping));
+                    let listening=true;
+                    const consume=snapshot=>{
+                      if(!listening||!admin.current()||snapshot?.metadata?.hasPendingWrites)return;
+                      admin.entries.clear();admin.ready=Boolean(snapshot&&freshHouseholdSnapshot(snapshot));
+                      if(admin.ready) snapshot.forEach(row=>{
+                        const address=normalizeMembershipEmail(row.id),data=row.data();
+                        if(!address||!['shared','admin'].includes(data?.role))return;
+                        const memberGrant=resolveMembership(data,address,null,source.shopping,true);
+                        if(memberGrant)admin.entries.set(address,{grant:memberGrant});
+                      });
+                      syncConnectionAdmin(id);
+                    };
+                    const unsub=sdk.onSnapshot(rosterQuery,{includeMetadataChanges:true},consume,()=>consume(null));
+                    releaseRoster=()=>{listening=false;unsub();};
+                  };
+                  directoryListeners.push(()=>{releaseRoster?.();watcher.refreshAdmins=null;});
+                  watcher.refreshAdmins(Boolean(connectionManager?.isOpen()));
                   directoryListeners.push(sdk.onSnapshot(listsRef, {includeMetadataChanges:true}, snapshot => {
                     if (!current()) return;
-                    if (!freshHouseholdSnapshot(snapshot)) { rows.clear(); counts.clear(); publisher.update(null,[]); return; }
+                    if (!freshHouseholdSnapshot(snapshot)) { waiting.add('directory');rows.clear();counts.clear();watcher.listCount=null;publisher.update(null,[]);connectionManager?.refresh();return; }
+                    waiting.delete('directory');
                     const next = new Map([[DEFAULT_LIST_ID,{id:DEFAULT_LIST_ID}]]);
                     snapshot.forEach(doc => { const list=listFrom(doc); if(list)next.set(list.id,list); });
                     for (const existing of rows.keys()) if (!next.has(existing)) { rows.delete(existing); counts.delete(existing); }
                     for (const [listId,row] of next) if(rows.get(listId)?.name!==row.name || !rows.has(listId)) rows.set(listId,row);
                     publish(); queue();
-                  }, () => { if(current()) { rows.clear(); counts.clear(); publisher.update(null,[]); } }));
+                  }, () => { if(current()) { unavailable=true;rows.clear();counts.clear();watcher.listCount=null;publisher.update(null,[]);connectionManager?.refresh(); } }));
                 } else {
                   if (attribution === 1) for (const id of Object.keys(grant.lists)) {
                     const ref = sdk.doc(members,email,'share_attribution',id);
@@ -1793,25 +1817,26 @@
                   for (const id of Object.keys(grant.lists).filter(id=>id!==DEFAULT_LIST_ID)) {
                     directoryListeners.push(sdk.onSnapshot(sdk.doc(listsRef,id),{includeMetadataChanges:true}, snap=>{
                       if(!current())return;
+                      if(freshHouseholdSnapshot(snap))waiting.delete(id);else waiting.add(id);
                       const item=listFrom(snap,id);
                       if(item) { if(rows.get(id)?.name!==item.name) rows.set(id,item); }
                       else { rows.delete(id); counts.delete(id); }
                       publish(); queue();
-                    },()=>{if(current()){ rows.delete(id); counts.delete(id); publish(); }}));
+                    },()=>{if(current()){ unavailable=true;rows.delete(id);counts.delete(id);publish(); }}));
                   }
                   publish(); queue();
                 }
               };
               authListeners.push(sdk.onSnapshot(sdk.doc(members,email), {includeMetadataChanges:true}, snap=>{
-                member=freshHouseholdSnapshot(snap)?snap.data():null; recheck();
-              },()=>{member=null;recheck();}));
+                memberSettled=freshHouseholdSnapshot(snap);member=memberSettled?snap.data():null;recheck();
+              },error=>{member=null;memberSettled=error?.code==='permission-denied';recheck();}));
               authListeners.push(sdk.onSnapshot(sdk.doc(members,POLICY_DOCUMENT), {includeMetadataChanges:true}, snap=>{
                 if (!freshHouseholdSnapshot(snap)) { policySettled=false; policy=attribution=photos=deletion=null; }
                 else { policySettled=true; policy=snap.data()?.version; attribution=snap.data()?.listAttribution; photos=snap.data()?.listPhotos; deletion=snap.data()?.listDeletion; }
                 recheck();
               },()=>{policy=attribution=photos=deletion=null;policySettled=false;recheck();}));
-            } catch { if(!closed&&account===session) publisher.update(null,[]); }
-          }, () => { ++session; stop(authListeners); stop(directoryListeners); publisher.update(null,[]); });
+            } catch { if(!closed&&account===session){watcher.access='unavailable';publisher.update(null,[]);connectionManager?.refresh();} }
+          }, () => { ++session; stop(authListeners); stop(directoryListeners); publisher.update(null,[]); watcher.access='unavailable';watcher.grant=null;watcher.admin=null;syncConnectionAdmin(id);connectionManager?.refresh(); });
         }).catch(()=>{ if(!closed)publisher.update(null,[]); });
       }
       renderShoppingListTabs();
@@ -2148,6 +2173,7 @@
       dom.activeShoppingListTitle.tabIndex=-1;
       renderShoppingAccess();
       paintGroceryNavigation();
+      connectionManager?.refresh();
     }
 
     function selectShoppingList(id, moveFocus = false) {
@@ -3039,7 +3065,7 @@
     // ==================== PROJECT SETUP ====================
 
     function renderWorkspaceSwitch() {
-      dom.addGroceryWorkspaceBtn.classList.toggle("hidden", !state.activeConfig);
+      connectionManager?.refresh();
     }
 
     async function selectWorkspace(id, listId = null) {
@@ -3168,14 +3194,12 @@
         });
         renderShoppingListTabs();
         if (dom.groceryInviteDialog.open) renderInviteRoster();
-        if (dom.groceryAdminsDialog.open) renderGroceryAdmins();
       }, () => {
         if (generation !== state.connectGeneration) return;
         state.roster.clear();
         state.rosterReady = false;
         renderShoppingListTabs();
         if (dom.groceryInviteDialog.open) renderInviteRoster();
-        if (dom.groceryAdminsDialog.open) renderGroceryAdmins();
       });
     }
 
@@ -3283,85 +3307,62 @@
       return row;
     }
 
+    function syncConnectionAdmin(id) {
+      if(activeAdmin?.id===id&&dom.groceryAdminsDialog.open){
+        if(!activeAdmin.current()) closeModalDialog(dom.groceryAdminsDialog);
+        else renderGroceryAdmins();
+      }
+      connectionManager?.refresh();
+    }
+
     function renderGroceryAdmins() {
-      const roster = dom.groceryAdminsRoster;
+      const context=activeAdmin, roster=dom.groceryAdminsRoster;
       roster.replaceChildren();
-      dom.groceryAdminSave.disabled = !state.rosterReady || state.adminsBusy;
-      dom.groceryAdminEmail.disabled = state.adminsBusy;
-      if (!state.rosterReady) {
-        roster.textContent = "לא ניתן לאמת את רשימת המנהלים כרגע.";
-        return;
-      }
-      const admins = [...state.roster].filter(([, { grant }]) => grant.admin).sort(([a], [b]) => a.localeCompare(b));
-      if (!admins.length) roster.textContent = "אין מנהלים נוספים.";
-      for (const [email] of admins) {
-        const row = document.createElement("div");
-        row.className = "grocery-admin-row";
-        const name = document.createElement("bdi");
-        name.dir = "ltr";
-        name.textContent = email;
-        name.title = email;
-        row.append(name, createGroceryAdminRemoveButton(document, email, () => changeGroceryAdmin(email, false), state.adminsBusy));
-        appendRosterAvatar(row, email);
-        roster.append(row);
+      dom.groceryAdminSave.disabled=!context?.ready||context.busy;
+      dom.groceryAdminEmail.disabled=!context?.ready||context.busy;
+      if(!context?.ready){roster.textContent='לא ניתן לאמת את רשימת המנהלים כרגע.';return;}
+      const admins=[...context.entries].filter(([, {grant}])=>grant.admin).sort(([a],[b])=>a.localeCompare(b));
+      if(!admins.length)roster.textContent='אין מנהלים נוספים.';
+      for(const [email] of admins){
+        const row=document.createElement('div'),name=document.createElement('bdi');
+        row.className='grocery-admin-row';name.dir='ltr';name.textContent=email;name.title=email;
+        row.append(name);
+        row.append(createGroceryAdminRemoveButton(document,email,()=>changeGroceryAdmin(email,false),context.busy));
+        appendRosterAvatar(row,email);roster.append(row);
       }
     }
 
-    function openGroceryAdmins() {
-      if (!state.canInvite || state.accessState !== "allowed") return;
-      ++state.adminsDialogRevision;
-      state.adminsBusy = false;
-      dom.groceryAdminsStatus.textContent = "";
-      dom.groceryAdminsForm.reset();
-      renderGroceryAdmins();
-      openModalDialog(dom.groceryAdminsDialog);
+    function openGroceryAdmins(id) {
+      const context=householdWatches.get(id)?.admin;
+      if(!connectionManager?.isOpen()||!context?.current()||context.busy||dom.groceryAdminsDialog.open)return;
+      activeAdmin=context;
+      document.getElementById('groceryAdminsProject').textContent=`פרויקט: ${context.label}`;
+      dom.groceryAdminsStatus.textContent='';dom.groceryAdminsForm.reset();renderGroceryAdmins();openModalDialog(dom.groceryAdminsDialog);
     }
 
-    async function changeGroceryAdmin(input, enabled) {
-      const email = normalizeMembershipEmail(input);
-      const db = state.db;
-      const generation = state.connectGeneration;
-      const revision = state.adminsDialogRevision;
-      const current = () => state.canInvite && db === state.db && generation === state.connectGeneration;
-      const visible = () => dom.groceryAdminsDialog.open && revision === state.adminsDialogRevision;
-      if (!db || !current() || !visible() || !state.rosterReady || state.adminsBusy) return;
-      const expected = state.roster.get(email)?.grant ?? null;
-      if (!email || (enabled && email === normalizeMembershipEmail(state.authUser?.email))) {
-        dom.groceryAdminsStatus.textContent = "יש להזין כתובת של חשבון Google אחר.";
-        return;
-      }
-      if (enabled === Boolean(expected?.admin)) {
-        dom.groceryAdminsStatus.textContent = enabled ? "לחשבון כבר יש הרשאת מנהל." : "לא נמצאה הרשאת מנהל לחשבון.";
-        return;
-      }
-      const warning = enabled ? `למנות את ${email} למנהל? לחשבון תהיה גישה גם לרשימות חדשות, לקטלוג ולניהול השיתוף.`
-        : `להסיר את הרשאת המנהל של ${email}? רק הרשאות שניתנו לרשימות מסוימות יישארו.`;
-      if (!confirm(warning)) return;
-      state.adminsBusy = true;
-      renderGroceryAdmins();
-      dom.groceryAdminsStatus.textContent = "שומר הרשאה…";
-      try {
-        const listCollection = state.shoppingCollectionName;
-        const ref = doc(db, GROCERY_MEMBERS_COLLECTION, email);
-        await executeFirestoreWrite(() => runTransaction(db, async transaction => {
-          const result = await transaction.get(ref);
-          const grant = result.exists() ? resolveMembership(result.data(), email, null, listCollection, true) : null;
-          if (!current() || (result.exists() && !grant) || JSON.stringify(grant) !== JSON.stringify(expected)) throw new Error("changed");
-          transaction.set(ref, preserveRvAccess(changeAdminGrant({ email, listCollection, grant, enabled }), result.data()));
-        }));
-        if (current() && visible()) {
-          if (enabled) dom.groceryAdminEmail.value = "";
-          dom.groceryAdminsStatus.textContent = "הרשאת המנהל עודכנה.";
-        }
-      } catch (_) {
-        if (current() && visible()) dom.groceryAdminsStatus.textContent = "לא ניתן לעדכן את ההרשאה. בדקו שאין התנגשות עם חשבון קיים ונסו שוב.";
-      } finally {
-        if (visible()) {
-          state.adminsBusy = false;
-          renderGroceryAdmins();
-          (enabled ? dom.groceryAdminEmail : dom.closeGroceryAdminsBtn).focus({ preventScroll: true });
-        }
-      }
+    async function changeGroceryAdmin(input,enabled) {
+      const context=activeAdmin, email=normalizeMembershipEmail(input);
+      const visible=()=>dom.groceryAdminsDialog.open&&activeAdmin===context;
+      if(!context?.current()||!visible()||!context.ready||context.busy)return;
+      const {sdk,db,members,namespace}=context;
+      const expected=context.entries.get(email)?.grant??null;
+      if(!email||(enabled&&email===context.email)){dom.groceryAdminsStatus.textContent='יש להזין כתובת של חשבון Google אחר.';return;}
+      if(enabled===Boolean(expected?.admin)){dom.groceryAdminsStatus.textContent=enabled?'לחשבון כבר יש הרשאת מנהל.':'לא נמצאה הרשאת מנהל לחשבון.';return;}
+      const warning=enabled?`למנות את ${email} למנהל בפרויקט ${context.label}? לחשבון תהיה גישה גם לרשימות חדשות, לקטלוג ולניהול השיתוף.`
+        :`להסיר את הרשאת המנהל של ${email} בפרויקט ${context.label}? רק הרשאות שניתנו לרשימות מסוימות יישארו.`;
+      if(!confirm(warning)||!context.current()||!visible())return;
+      context.busy=true;renderGroceryAdmins();dom.groceryAdminsStatus.textContent='שומר הרשאה…';
+      try{
+        await sdk.runTransaction(db,async tx=>{
+          if(!context.current()||!visible())throw Error('changed');
+          const ref=sdk.doc(members,email),result=await tx.get(ref);
+          const grant=result.exists()?resolveMembership(result.data(),email,null,namespace,true):null;
+          if(!context.current()||!visible()||(result.exists()&&!grant)||JSON.stringify(grant)!==JSON.stringify(expected))throw Error('changed');
+          tx.set(ref,preserveRvAccess(changeAdminGrant({email,listCollection:namespace,grant,enabled}),result.data()));
+        });
+        if(context.current()&&visible()){if(enabled)dom.groceryAdminEmail.value='';dom.groceryAdminsStatus.textContent='הרשאת המנהל עודכנה.';}
+      }catch{if(context.current()&&visible())dom.groceryAdminsStatus.textContent='לא ניתן לעדכן את ההרשאה. בדקו שאין התנגשות עם חשבון קיים ונסו שוב.';}
+      finally{context.busy=false;if(context.current()&&visible()){renderGroceryAdmins();(enabled?dom.groceryAdminEmail:dom.closeGroceryAdminsBtn).focus({preventScroll:true});}}
     }
 
     function resetInviteResult() {
@@ -3647,11 +3648,6 @@
         closeModalDialog(dom.confirmDeleteModal);
       });
 
-      dom.openFirebaseConfigBtn.addEventListener("click", () => {
-        closeSettingsDrawer();
-        showFirebaseSetup();
-      });
-      dom.addGroceryWorkspaceBtn.addEventListener("click", () => { closeSettingsDrawer(); showFirebaseSetup("add"); });
       dom.googleAuthBtn.addEventListener("click", () => {
         if (state.authStage === "unconfigured" || state.authStage === "config-error") closeSettingsDrawer();
         handleGoogleAuthClick();
@@ -3672,9 +3668,9 @@
       dom.groceryInviteCopyBtn.addEventListener("click", copyGroceryInviteLink);
       attachDialogLightDismissFallback(dom.groceryInviteDialog);
       decorateGroceryRoleControl(dom.groceryAdminSave, "save", "מינוי למנהל");
-      dom.openGroceryAdminsBtn.addEventListener("click", () => { closeSettingsDrawer(); openGroceryAdmins(); });
       dom.closeGroceryAdminsBtn.addEventListener("click", () => closeModalDialog(dom.groceryAdminsDialog));
       dom.groceryAdminsForm.addEventListener("submit", event => { event.preventDefault(); changeGroceryAdmin(dom.groceryAdminEmail.value, true); });
+      dom.groceryAdminsDialog.addEventListener('close',()=>{const id=activeAdmin?.id;activeAdmin=null;if(id)connectionManager?.focusAdmins(id);});
       attachDialogLightDismissFallback(dom.groceryAdminsDialog);
       const homeInvite = document.getElementById('groceryHomeInviteDialog');
       const homeInviteInput = document.getElementById('groceryHomeInviteUrl');
@@ -3704,6 +3700,62 @@
           homeInviteError.hidden = false;
           homeInviteInput.focus();
         }
+      });
+      connectionManager=installConnectionManager({
+        trigger:document.getElementById('manageGroceryConnectionsBtn'),drawer:dom.settingsDrawer,enter:dom.openSettingsDrawerBtn,
+        guideUrl:new URL('./setup.html',location.href).href,
+        storage:'החיבורים נשמרים בדפדפן. הרשימות נשמרות ב-Firebase.',
+        onOpen:()=>{reconcileHouseholdWatches();for(const watch of householdWatches.values())watch.refreshAdmins?.(true);},
+        onClose:()=>{if(dom.groceryAdminsDialog.open)closeModalDialog(dom.groceryAdminsDialog);for(const watch of householdWatches.values())watch.refreshAdmins?.(false);reconcileHouseholdWatches();},
+        onAdmins:openGroceryAdmins,adminDialogId:'groceryAdminsDialog',
+        rows:()=>state.workspaces.map(entry=>{
+          const id=entry.config.projectId,active=id===state.workspaceProjectId,watch=householdWatches.get(id);
+          const account=active?googleAccount(state.authUser):watch?.account;
+          const grant=active?state.grant:watch?.grant;
+          const ready=active?['signed-in','signed-out'].includes(state.authStage):watch?.discovered;
+          const valid=Boolean(account&&grant&&navigator.onLine&&document.visibilityState==='visible');
+          const lists=valid?householdRows.filter(row=>row.projectId===id&&row.accountKey===account.uid):[];
+          const activeCount=state.listDirectoryState==='ready'?[...state.lists.keys()].filter(listId=>roleForList(grant,listId)).length:null;
+          return {id,label:entry.label,email:account?.email,connected:Boolean(account),own:valid&&grant.owner===true,shared:valid&&!grant.owner,
+            count:valid?(active?activeCount:watch?.listCount):null,lists,manageAdmins:watch?.admin?.current()===true,
+            adminCount:watch?.admin?.ready?[...watch.admin.entries.values()].filter(x=>x.grant.admin).length:null,
+            action:account?'logout':ready?'login':null,disabled:state.authBusy||state.workspaceSwitching||state.pendingWorkspaceWrites>0};
+        }),
+        onConnection:async(id,connect,{sharePhoto,onPhotoError})=>{
+          if(state.authBusy||state.workspaceSwitching||state.pendingWorkspaceWrites)return false;
+          const entry=state.workspaces.find(item=>item.config.projectId===id);
+          if(!entry)return false;
+          const pending=workspaceClient(entry);
+          const {auth}=pending instanceof Promise ? await pending : pending;
+          if(Boolean(googleAccount(auth.currentUser))===connect)return true;
+          if(!connect){await signOut(auth);return !googleAccount(auth.currentUser);}
+          const provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});
+          try{
+            const result=await signInWithPopup(auth,provider,browserPopupRedirectResolver);
+            try{await saveSharePhotoChoice(auth,entry.config,result.user,sharePhoto,()=>state.workspaces.includes(entry)&&workspaceClients.get(id)?.ready===pending);}
+            catch(error){if(sharePhoto)onPhotoError(error?.message||'לא ניתן לשמור את הבחירה לגבי תמונת Google.');}
+            return Boolean(googleAccount(result.user));
+          }
+          catch(error){if(['auth/popup-closed-by-user','auth/cancelled-popup-request'].includes(error?.code))return true;throw error;}
+        },
+        onAdd:async(mode,value)=>{
+          if(state.authBusy||state.workspaceSwitching||state.pendingWorkspaceWrites)throw Error('המתינו לסיום הפעולה ונסו שוב.');
+          let parsed;
+          if(mode==='link'){
+            try{parsed=decodeSetupWorkspace(JSON.parse(invitedWorkspacePayload(value,location.href,FIREBASE_SETUP_FRAGMENT)));}
+            catch{throw Error('זה לא קישור הזמנה תקין למכולת. הדביקו את הקישור המקורי.');}
+          }else{
+            if(/private[\s_-]*key|refresh[\s_-]*token|client[\s_-]*secret|password/i.test(value))throw Error('הדביקו רק תצורת Web, בלי סיסמה או מפתח פרטי.');
+            parsed=decodeSetupWorkspace(parseFirebaseConfigInput(value));
+          }
+          const registry=readWorkspaceRegistry(window.localStorage);
+          if(!registry.entries.some(item=>item.config.projectId===parsed.config.projectId)&&registry.entries.length>=MAX_HOUSEHOLDS)throw Error('אפשר לחבר עד שמונה משקי בית.');
+          const next=upsertWorkspace(registry,{...parsed,source:mode==='link'?'link':'manual'});
+          if(registry.active)next.active=registry.active;
+          saveWorkspaceRegistry(window.localStorage,next);state.workspaces=next.entries;
+          if(state.workspaceProjectId)reconcileHouseholdWatches();else await connectToFirebase(next.active);
+          connectionManager?.refresh();
+        },
       });
       dom.closeFirebaseSetupBtn.addEventListener("click", () => closeModalDialog(dom.firebaseSetupModal));
       dom.firebaseSetupModal.addEventListener("close", () => { state.pendingSetupConfig = null; });
