@@ -1,5 +1,5 @@
 // Pure preview: no credentials, project access, writes, or live effects.
-import { matchingNamespace, preserveRvAccess } from '../src/grocery-access.js';
+import { matchingNamespace, preserveRvAccess } from '../src/sharing/access.js';
 
 export function prepareExistingAdminGrants({ listCollection, catalogCollection, recipientEmails, memberRecords, ownerEmail, ownerUid }) {
   if (!matchingNamespace(listCollection, catalogCollection)) throw new Error('Unrecognized namespace');

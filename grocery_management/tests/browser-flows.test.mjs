@@ -457,6 +457,18 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
       assert.deepEqual(aliases,[true,true,true]);
     }finally{await prepared.close();}
   });
+  await t.test('old sharing imports resolve to the same access and admin-row modules',async()=>{
+    const prepared=await context.newPage();
+    try{
+      await prepared.goto(pageUrl);
+      const aliases=await prepared.evaluate(async()=>Promise.all(['access','admin-row'].map(async name=>{
+        const previous=await import(`./src/grocery-${name}.js`);
+        const current=await import(`./src/sharing/${name}.js`);
+        return Object.keys(previous).length>0&&Object.keys(previous).length===Object.keys(current).length&&Object.keys(previous).every(key=>previous[key]===current[key]);
+      })));
+      assert.deepEqual(aliases,[true,true]);
+    }finally{await prepared.close();}
+  });
   const legacyIndex=process.env.MAKOLET_LEGACY_INDEX_PATH;
   await t.test('the previous HTML can start with the new unversioned assets', {skip:!legacyIndex}, async()=>{
     const previous=await context.newPage();previous.setDefaultTimeout(5_000);

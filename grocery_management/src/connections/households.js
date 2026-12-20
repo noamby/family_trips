@@ -1,4 +1,4 @@
-import { DEFAULT_LIST_ID, isListId, matchingNamespace, roleForList } from '../grocery-access.js';
+import { DEFAULT_LIST_ID, isListId, matchingNamespace, roleForList } from '../sharing/access.js';
 import { cleanDisplayText } from '../grocery-text.js';
 
 export const MAX_HOUSEHOLDS = 8;
