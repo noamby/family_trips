@@ -23,3 +23,24 @@ dialog.app-dialog.grocery-guide-dialog {
 .grocery-guide-actions button { min-block-size:44px; inline-size:100%; white-space:normal; }
 .grocery-guide-actions button:disabled { opacity:.52; cursor:default; }
 .grocery-guide-body [hidden] { display:none !important; }
+
+/* Dedicated guide pages inside Makolet. The usage dialog keeps its own viewer. */
+.grocery-guide-hub.app-dialog {
+  position:fixed; inset:0; margin:0; inline-size:100%; max-inline-size:none; block-size:100%; max-block-size:none;
+  border:0; border-radius:0; padding:0; overflow:auto; overscroll-behavior:contain;
+  background:var(--bg-app,#f6f8fb); color:var(--text-main,#172236);
+}
+.grocery-guide-hub-header {position:sticky;z-index:1;inset-block-start:0;display:flex;align-items:center;gap:.7rem;
+  padding:calc(.45rem + env(safe-area-inset-top)) max(.9rem,env(safe-area-inset-right)) .45rem;
+  background:var(--bg-surface,#fff);border-block-end:1px solid var(--border-subtle,#dce4ec);}
+.grocery-guide-hub-header h2 {font-size:1.25rem;margin:0;outline:none;}
+.grocery-guide-hub-header button {inline-size:44px;min-block-size:44px;font-size:1.75rem;line-height:1;}
+.grocery-guide-hub-body {max-inline-size:44rem;margin:auto;padding:1rem 1rem calc(1.25rem + env(safe-area-inset-bottom));}
+.grocery-guide-hub-body [hidden] {display:none!important;}
+.grocery-guide-intro {line-height:1.6;margin:0 0 .85rem;color:var(--text-secondary,#46566a);}
+.grocery-guide-tile {display:grid;gap:.3rem;text-align:start;inline-size:100%;min-block-size:55px;padding:.7rem .9rem;
+  margin-block-end:.65rem;border:1px solid var(--border-subtle,#dce4ec);border-radius:.8rem;background:var(--bg-surface,#fff);
+  color:inherit;font:inherit;cursor:pointer;text-decoration:none;}
+.grocery-guide-tile small {color:var(--text-secondary,#46566a);font-size:.9rem;line-height:1.5;}
+.grocery-guide-tile :is(strong,small) {overflow-wrap:anywhere;}
+.grocery-guide-hub :is(button,a,select,textarea):focus-visible {outline:2px solid var(--emerald-accent,#087153);outline-offset:2px;}

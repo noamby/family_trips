@@ -17,11 +17,16 @@ export async function exerciseUsageGuide(page, url, { platform, wizard } = {}) {
   async function openManually() {
     await appMenu.click();
     const drawer = page.locator('#settingsDrawer');
-    await drawer.getByRole('heading', { name:'מדריכים', exact:true }).waitFor();
-    const link = drawer.getByRole('link', { name:/מדריך Firebase/ });
-    assert.equal(await link.evaluate(a => a.href), wizard);
+    const entry=drawer.getByRole('button',{name:'מדריכים',exact:true});
+    assert.equal(await drawer.getByRole('button',{name:/מדריך שימוש/}).count(),0);
     await capture('menu');
-    await drawer.getByRole('button', { name:/מדריך שימוש/ }).click();
+    await entry.click();
+    const hub=page.getByRole('dialog',{name:'מדריכים',exact:true});
+    await hub.waitFor();
+    const firebase=hub.getByRole(wizard?'link':'button',{name:/מדריך Firebase/});
+    await firebase.waitFor();
+    if(wizard)assert.equal(await firebase.evaluate(a=>a.href),wizard);
+    await hub.getByRole('button',{name:/מדריך שימוש/}).click();
     await dialog.waitFor();
     assert.equal(await part('step').textContent(), 'שלב 1 מתוך 3');
     assert.equal(await part('previous').isDisabled(), true);

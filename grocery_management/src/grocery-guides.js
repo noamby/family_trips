@@ -24,11 +24,50 @@ export function unseenReleaseLessons(lessons, seen) {
   return lessons.filter(({ id }) => !seen.has(id));
 }
 
-export function installGroceryGuides({ getStorage = () => localStorage } = {}) {
+export function installGroceryGuides({ getStorage = () => localStorage, nativeSetup } = {}) {
   const drawer = document.getElementById('settingsDrawer');
-  const trigger = document.getElementById('openUsageGuideBtn');
+  const legacy = drawer.querySelector('.grocery-guide-menu');
+  const hubTrigger = document.createElement('button');
+  hubTrigger.id='openGroceryGuidesBtn';hubTrigger.type='button';hubTrigger.className='grocery-drawer-link';
+  hubTrigger.setAttribute('aria-haspopup','dialog');hubTrigger.setAttribute('aria-controls','groceryGuidesHub');
+  hubTrigger.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v15M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Z"/></svg><span>מדריכים</span>';
+  // Cached HTML or JS can still show the previous guide links during an upgrade.
+  legacy.replaceWith(hubTrigger);
   const drawerTrigger = document.getElementById('openSettingsDrawerBtn');
-  const releaseMenu = document.getElementById('groceryReleaseGuides');
+  const hub = document.createElement('dialog');
+  hub.id = 'groceryGuidesHub'; hub.className = 'app-dialog grocery-guide-hub';
+  hub.setAttribute('aria-labelledby','groceryGuidesHubTitle');
+  hub.innerHTML = `<header class="grocery-guide-hub-header">
+    <button type="button" class="close-x-btn" data-guides-back aria-label="חזרה">‹</button>
+    <h2 id="groceryGuidesHubTitle" tabindex="-1">מדריכים</h2></header>
+    <div class="grocery-guide-hub-body" data-guides-list>
+      <p class="grocery-guide-intro">הסברים לשימוש במכולת ולהקמה של רשימות משותפות.</p>
+      <button class="grocery-guide-tile" id="openUsageGuideBtn" type="button" aria-controls="groceryUsageGuide" aria-haspopup="dialog"><strong>מדריך שימוש</strong><small>רשימות, פריטים וקטלוג</small></button>
+      <div data-firebase-entry></div><div id="groceryReleaseGuides"></div>
+    </div><div class="grocery-guide-hub-body" data-firebase-panel hidden></div>`;
+  document.body.append(hub);
+  const hubTitle = hub.querySelector('h2'), list = hub.querySelector('[data-guides-list]'), panel = hub.querySelector('[data-firebase-panel]');
+  const firebaseEntry = document.createElement(nativeSetup ? 'button' : 'a');
+  firebaseEntry.id='openFirebaseGuideLink'; firebaseEntry.className='grocery-guide-tile';
+  firebaseEntry.innerHTML='<strong>מדריך <bdi>Firebase</bdi></strong><small>הקמת פרויקט לרשימות משותפות</small>';
+  hub.querySelector('[data-firebase-entry]').append(firebaseEntry);
+  function showList() { list.hidden=false;panel.hidden=true;hubTitle.textContent='מדריכים';hub.scrollTop=0;hubTitle.focus({preventScroll:true}); }
+  function showSetup(title) { list.hidden=true;panel.hidden=false;hubTitle.textContent=title;hub.scrollTop=0;hubTitle.focus({preventScroll:true}); }
+  if (nativeSetup) {
+    firebaseEntry.type='button';
+    const setup=nativeSetup({panel,showSetup,closeHub:()=>hub.close()});
+    firebaseEntry.addEventListener('click',()=>setup.show('overview'));
+    hub.querySelector('[data-guides-back]').addEventListener('click',()=>{
+      if(panel.hidden) hub.close(); else if(!setup.back()) showList();
+    });
+  } else {
+    firebaseEntry.href='./setup.html';
+    hub.querySelector('[data-guides-back]').addEventListener('click',()=>hub.close());
+  }
+  hubTrigger.addEventListener('click',()=>{ drawer.close();hub.showModal();showList(); });
+  hub.addEventListener('close',()=>{ if(!document.querySelector('dialog[open]'))drawerTrigger?.focus({preventScroll:true}); });
+  const trigger = hub.querySelector('#openUsageGuideBtn');
+  const releaseMenu = hub.querySelector('#groceryReleaseGuides');
   const dialog = document.createElement('dialog');
   dialog.id = 'groceryUsageGuide';
   dialog.className = 'app-dialog grocery-guide-dialog';
@@ -82,7 +121,7 @@ export function installGroceryGuides({ getStorage = () => localStorage } = {}) {
       button.type = 'button';
       button.className = 'settings-row grocery-guide-release';
       button.textContent = unseen.length ? `${entry.title} (${unseen.length} חדשים)` : entry.title;
-      button.addEventListener('click', () => { drawer.close(); open(entry, unseen.length ? unseen : entry.lessons, 'example'); });
+      button.addEventListener('click', () => { hub.close(); open(entry, unseen.length ? unseen : entry.lessons, 'example'); });
       releaseMenu.append(button);
     }
   }
@@ -141,7 +180,7 @@ export function installGroceryGuides({ getStorage = () => localStorage } = {}) {
     if (!splash || splash.dataset.dismissed) maybeOffer();
     else document.addEventListener('grocery:splash-dismissed', maybeOffer, { once:true });
   }
-  trigger.addEventListener('click', () => { drawer.close(); open(onboarding, onboarding.lessons, 'example'); });
+  trigger.addEventListener('click', () => { hub.close(); open(onboarding, onboarding.lessons, 'example'); });
   part('start').addEventListener('click', () => paint('example'));
   for (const key of ['close', 'later']) part(key).addEventListener('click', () => dialog.close());
   part('previous').addEventListener('click', () => { if (index > 0) { index--; paint('example'); } });

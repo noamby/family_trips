@@ -1,8 +1,14 @@
-// This wizard has no Firebase credentials or SDK. It only prepares links and instructions.
+// This wizard only validates public client config and prepares an app link.
+import { decodeSetupWorkspace, DEFAULT_COLLECTIONS } from './src/grocery-workspaces.js';
+import { renderCloudShellScript } from './src/grocery-setup-script.mjs';
+export { renderCloudShellScript };
 const expected = ['apiKey','projectId','authDomain','appId'];
+function assertPublicConfig(source) {
+  if(!source || source.length>8192 || /private[\s_-]*key|service[\s_-]*account|refresh[\s_-]*token|BEGIN\s+[\w ]*PRIVATE KEY|client[\s_-]*secret|password/i.test(source)) throw new Error('הדביקו רק את בלוק החיבור, בלי סודות או פרטי חשבון שירות.');
+}
 export function parseWebConfig(input) {
   const source=String(input??'').trim();
-  if(!source || source.length>8192 || /private[\s_-]*key|service[\s_-]*account|refresh[\s_-]*token|BEGIN\s+[\w ]*PRIVATE KEY|client[\s_-]*secret|password/i.test(source)) throw new Error('מותר להדביק רק תצורת Web, בלי סודות או פרטי חשבון שירות.');
+  assertPublicConfig(source);
   let parsed;
   try { parsed=JSON.parse(source); } catch {
     // Accept the quoted properties in Firebase Console's usual Web JS snippet, without evaluating it.
@@ -21,11 +27,18 @@ export function parseWebConfig(input) {
   return {apiKey,projectId,authDomain,appId};
 }
 
-export function renderCloudShellScript(template, region) {
-  if (!['europe-west1','nam5'].includes(region)) throw new Error('בחרו אזור למסד הנתונים.');
-  const token='__REGION__';
-  if (typeof template!=='string' || template.split(token).length!==2 || !template.startsWith('(\n  set -euo pipefail')) throw new Error('לא ניתן לטעון את הסקריפט.');
-  return template.replace(token,region);
+export function parseConnectionBlock(input) {
+  const source=String(input??'').trim();
+  assertPublicConfig(source);
+  let raw;
+  try { raw=JSON.parse(source); } catch { return parseWebConfig(source); }
+  if (!Object.hasOwn(raw ?? {}, 'version')) return parseWebConfig(source);
+  if (raw.version !== 1 || !raw.native || raw.collections?.shopping !== DEFAULT_COLLECTIONS.shopping ||
+      raw.collections?.catalog !== DEFAULT_COLLECTIONS.catalog) throw new Error('העתיקו את כל בלוק החיבור שהטרמינל הדפיס.');
+  const {config,collections,native}=decodeSetupWorkspace(raw);
+  if (!config.appId || config.appId.split(':')[1] !== native.appId.split(':')[1])
+    throw new Error('הגדרות ה-Web וה-Android אינן מאותו פרויקט Firebase.');
+  return {version:1,config,collections,native};
 }
 
 if(typeof document!=='undefined') {
@@ -42,8 +55,8 @@ if(typeof document!=='undefined') {
   $('configForm').addEventListener('submit',event=>{
     event.preventDefault();
     try{
-      const value=parseWebConfig(input.value);showConfig(value);
-      const id=document.createElement('bdi');id.textContent=value.projectId;
+      const value=parseConnectionBlock(input.value);showConfig(value);
+      const id=document.createElement('bdi');id.textContent=(value.config??value).projectId;
       $('configFeedback').replaceChildren('התצורה תקינה. בדקו שזה הפרויקט החדש: ',id,'.');
     }catch(error){showConfig(null);$('configFeedback').textContent=error.message;input.focus();}
   });
@@ -53,7 +66,7 @@ if(typeof document!=='undefined') {
     copy.disabled=true;script.hidden=true;feedback.textContent='';
     if(!region.value)return;
     try{
-      loading??=fetch('./makolet-cloud-setup.sh',{credentials:'same-origin'}).then(response=>{if(!response.ok)throw Error();return response.text();});
+      loading??=fetch('./makolet-cloud-setup.sh?v=2',{credentials:'same-origin'}).then(response=>{if(!response.ok)throw Error();return response.text();});
       template??=await loading;
       if(!region.value)return;
       script.value=renderCloudShellScript(template,region.value);script.hidden=false;copy.disabled=false;

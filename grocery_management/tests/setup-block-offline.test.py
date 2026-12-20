@@ -38,10 +38,23 @@ elif cmd=='firebase':
         need('--project='+project in args)
         if args[0]=='firestore:databases:create':
             need(args[1]=='(default)' and '--location=europe-west1' in args and '--edition=standard' in args); log('database')
-        elif args[0]=='apps:create': log('register'); print(json.dumps({'result':{'appId':'1:1234:web:a1234'}}))
+        elif args[0]=='apps:create':
+            if args[1]=='ANDROID':
+                need('--package-name=com.noamby.grocery' in args);log('register Android')
+                if name=='android-create-error':sys.exit(1)
+                print(json.dumps({'result':{'appId':'1:1234:android:bc234'}}))
+            else:
+                need(args[1]=='WEB');log('register');print(json.dumps({'result':{'appId':'1:1234:web:a1234'}}))
         elif args[0]=='apps:sdkconfig':
-            need(args[1:3]==['WEB','1:1234:web:a1234']);log('config')
-            print(json.dumps({'result':{'sdkConfig':{'apiKey':'FAKE_PUBLIC_CONFIG_FOR_TESTS','projectId':project,'authDomain':project+'.firebaseapp.com','appId':'1:1234:web:a1234'}}}))
+            if args[1]=='ANDROID':
+                need(args[2]=='1:1234:android:bc234');log('config Android')
+                correct={'client_info':{'android_client_info':{'package_name':'com.noamby.grocery' if name!='android-wrong-package' else 'example.other'},'mobilesdk_app_id':'1:1234:android:bc234' if name!='android-wrong-id' else '1:1234:android:de345'},'api_key':[{'current_key':'FAKE_ANDROID_KEY_FOR_TESTS'}]}
+                if name=='android-ambiguous-key':correct['api_key'].append({'current_key':'ANOTHER_FAKE_KEY_FOR_TESTS'})
+                data={'project_info':{'project_number':'1234' if name!='android-other-project' else '9876','project_id':project},'client':[{'client_info':{'android_client_info':{'package_name':'example.wrong'}},'api_key':[{'current_key':'WRONG_UNRELATED_CLIENT_KEY'}]},correct]}
+                print(json.dumps({'result':{'fileName':'google-services.json','fileContents':json.dumps(data)}}))
+            else:
+                need(args[1:3]==['WEB','1:1234:web:a1234']);log('config')
+                print(json.dumps({'result':{'sdkConfig':{'apiKey':'FAKE_PUBLIC_CONFIG_FOR_TESTS','projectId':project,'authDomain':project+'.firebaseapp.com','appId':'1:1234:web:a1234'}}}))
         elif args[0]=='deploy':
             if args[1:3]==['--only','auth']:
                 need('--config=firebase-auth.json' in args)
@@ -127,8 +140,24 @@ class SetupBlock(unittest.TestCase):
     def test_one_paste_setup_and_owner_flow(self):
         rc,events,out=self.drive('ok')
         self.assertEqual(rc,0,out)
-        self.assertEqual(events,['create','billing','firebase','services','database','register','config','rules','auth deploy','google verified','domain patch','domain verified','lookup','atomic owner and policy'])
+        self.assertEqual(events,['create','billing','firebase','services','database','register','config','rules','auth deploy','google verified','domain patch','domain verified','register Android','config Android','lookup','atomic owner and policy'])
         self.assertIn('OWNER AND SHARING READY',out);self.assertNotIn('FICTIONAL_SHELL_TOKEN_ONLY',out);self.assertNotIn('MOCK_SECRET_MUST_NOT_PRINT',out)
+        blocks=[json.loads(line) for line in out.splitlines() if line.startswith('{')]
+        self.assertEqual(len(blocks),1)
+        self.assertEqual(blocks[0]['native'],{'appId':'1:1234:android:bc234','apiKey':'FAKE_ANDROID_KEY_FOR_TESTS'})
+        self.assertEqual(blocks[0]['config']['appId'],'1:1234:web:a1234')
+        self.assertLess(out.index('MAKOLET CONNECTION'),out.index('press Enter to finish'))
+        self.assertNotIn('WRONG_UNRELATED_CLIENT_KEY',out)
+    def test_android_failure_uses_only_validated_web_config_and_keeps_project(self):
+        failures=('android-create-error','android-wrong-package','android-wrong-id','android-ambiguous-key','android-other-project')
+        for mode in failures:
+            with self.subTest(mode=mode):
+                rc,events,out=self.drive(mode)
+                self.assertEqual(rc,0,out)
+                self.assertEqual(events.count('create'),1)
+                self.assertIn('WEB-ONLY',out);self.assertIn('OWNER AND SHARING READY',out)
+                self.assertNotIn('FAKE_ANDROID_KEY_FOR_TESTS',out)
+                self.assertNotIn('MAKOLET CONNECTION',out)
     def test_cancel_creates_nothing(self):
         rc,events,_=self.drive('ok',answer='n');self.assertEqual((rc,events),(0,[]))
     def test_billing_stops_before_enabling_services(self):

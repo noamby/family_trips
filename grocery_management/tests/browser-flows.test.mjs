@@ -783,6 +783,7 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
       guidePage.setDefaultTimeout(6000);
       await exerciseUsageGuide(guidePage, pageUrl, { platform:'web-390', wizard:new URL('setup.html',pageUrl).href });
       await guidePage.locator('#openSettingsDrawerBtn').click();
+      await guidePage.locator('#openGroceryGuidesBtn').click();
       await guidePage.getByRole('link', { name:/מדריך Firebase/ }).click();
       await guidePage.getByRole('heading', { name:'מגדירים רשימת קניות משפחתית' }).waitFor();
       await guidePage.evaluate(key => localStorage.removeItem(key), ONBOARDING_OFF_KEY);
@@ -1956,6 +1957,14 @@ test('grocery browser flows on synthetic data', { timeout: 110_000 }, async t =>
       const href=await link.getAttribute('href');
       const fromLink=JSON.parse(new URLSearchParams(new URL(href).hash.slice(1)).get('firebase-setup'));
       assert.equal(fromLink.projectId,'wizard-project');
+      const both={version:1,config:fromLink,collections:{shopping:'grocery_shopping_list',catalog:'grocery_product_catalog'},native:{appId:'1:123456:android:ab123',apiKey:'A_FAKE_ANDROID_KEY_FOR_TEST_ONLY'}};
+      await field.fill(JSON.stringify(both));await check.click();
+      await page.locator('#configFeedback').getByText(/wizard-project/).waitFor();
+      const connection=JSON.parse(new URLSearchParams(new URL(await link.getAttribute('href')).hash.slice(1)).get('firebase-setup'));
+      assert.deepEqual(connection,both);
+      both.native.appId='1:99999:android:ab123';await field.fill(JSON.stringify(both));await check.click();
+      await page.locator('#configFeedback').getByText(/אינן מאותו פרויקט/).waitFor();
+      assert.equal(await link.isVisible(),false);
       await field.fill('');assert.equal(await link.isVisible(),false);
     } finally {await page.close();}
   });

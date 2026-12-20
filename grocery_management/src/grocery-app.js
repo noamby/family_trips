@@ -1,6 +1,6 @@
     import { installAddItemSearch, paintListRole, setCleanupConfirmation } from './grocery-list-topbar.js';
     import { configureHomeScreen, invitedWorkspacePayload, homeScreenAuthMessage } from "./grocery-home-screen.js";
-    import { installGroceryGuides } from "./grocery-guides.js";
+    import { installGroceryGuides } from "./grocery-guides.js?v=hub-1";
     import { installCatalogSpaces } from "./catalog/spaces.js?v=catalog-folder-1";
     import { installConnectionManager } from "./grocery-connections.js";
     import { createFirebaseClient } from "../../shared/firebase-client.js";

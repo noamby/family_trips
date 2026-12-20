@@ -26,7 +26,12 @@
   firebase apps:create WEB Makolet --project="$project" --non-interactive --json >app.json
   app=$(jq -er '.result.appId | select(type=="string" and test("^1:[0-9]+:web:[a-f0-9]+$"))' app.json)
   firebase apps:sdkconfig WEB "$app" --project="$project" --non-interactive --json >config-envelope.json
-  jq --arg p "$project" -e '.result.sdkConfig | select(.projectId==$p and .authDomain==($p+".firebaseapp.com")) | {apiKey,projectId,authDomain,appId}' config-envelope.json >firebaseConfig.json
+  jq --arg p "$project" --arg id "$app" -e '.result.sdkConfig |
+    select(.projectId==$p and .authDomain==($p+".firebaseapp.com") and .appId==$id and
+      (.apiKey|type=="string" and test("^[A-Za-z0-9_-]{20,128}$"))) |
+    {apiKey,projectId,authDomain,appId}' config-envelope.json >firebaseConfig.json || {
+    echo 'The Web configuration could not be verified. Keep the project ID; do not rerun project creation.'; exit 1;
+  }
   curl -fsSL --retry 2 --proto '=https' --proto-redir '=https' https://raw.githubusercontent.com/noamby/family_trips/0551229bc8a370aab6718d1e525f9b2e703d0172/grocery_management/firestore.new-family-sharing-v2.rules.txt -o firestore.rules
   printf '%s  %s\n' 4cd4ca75c7670f6696f5aac478a8f607404cbb16749639ebc692fcc952f29b84 firestore.rules | sha256sum -c -
   printf '%s\n' '{"firestore":{"database":"(default)","rules":"firestore.rules"}}' >firebase.json
@@ -74,10 +79,30 @@ final=request('/config').get('authorizedDomains',[])
 if host not in final or not set(domains).issubset(final): raise SystemExit('Firebase authorized domains could not be verified.')
 print('GOOGLE SIGN-IN AND MAKOLET DOMAIN READY')
 MAKOLET_AUTH_DOMAIN
-  printf '\nPROJECT, RULES AND GOOGLE SIGN-IN READY: %s\n' "$project"
-  printf 'Copy just this Web configuration back to the Makolet setup guide:\n\n'
-  cat firebaseConfig.json
-  printf '\nOpen the project in Makolet. Sign in to it with %s once; no access yet is expected.\n' "$account"
+  # This project was just created above. Only register the installed Android package here.
+  package='com.noamby.grocery'
+  if firebase apps:create ANDROID Makolet --package-name="$package" --project="$project" --non-interactive --json >android-app.json 2>android-cli.log &&
+    android_app=$(jq -er '.result.appId | select(type=="string" and test("^1:[0-9]+:android:[a-f0-9]+$"))' android-app.json) &&
+    firebase apps:sdkconfig ANDROID "$android_app" --project="$project" --non-interactive --json >android-envelope.json 2>android-cli.log &&
+    jq -ce --slurpfile web firebaseConfig.json --arg p "$project" --arg pkg "$package" --arg id "$android_app" '
+      $web[0] as $w | .result.fileContents | fromjson |
+      select(.project_info.project_id==$p and (.project_info.project_number|tostring)==($w.appId|split(":")[1]) and
+        ($id|split(":")[1])==($w.appId|split(":")[1])) |
+      [.client[] | select(.client_info.android_client_info.package_name==$pkg)] |
+      select(length==1) | .[0] | select(.client_info.mobilesdk_app_id==$id) |
+      [.api_key[].current_key] | select(length==1 and (.[0]|type=="string" and test("^[A-Za-z0-9_-]{20,128}$"))) |
+      {version:1,config:$w,collections:{shopping:"grocery_shopping_list",catalog:"grocery_product_catalog"},native:{appId:$id,apiKey:.[0]}}
+    ' android-envelope.json >makolet-connection.json 2>android-parse.log; then
+    printf '\nPROJECT READY: %s\n' "$project"
+    printf 'MAKOLET CONNECTION: copy the complete JSON line below, from { through }.\n\n'
+    cat makolet-connection.json
+    printf '\nFor Android sign-in, follow the Google client step in the Makolet guide.\n'
+  else
+    printf '\nANDROID CONFIG NOT READY for %s. Do not run this script again; it would make a second project.\n' "$project"
+    printf 'You can finish setup now in Makolet Web using this WEB-ONLY JSON line:\n\n'
+    jq -c . firebaseConfig.json
+  fi
+  printf '\nOpen the new project in Makolet and sign in with %s once. A no-access message after successful sign-in is expected.\n' "$account"
   printf 'Return here and press Enter to finish the verified owner and sharing setup.\n'
   read -r ready </dev/tty
   python3 - "$project" "$account" <<'MAKOLET_OWNER_BOOTSTRAP'
