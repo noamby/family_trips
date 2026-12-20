@@ -16,7 +16,8 @@
   <!-- Google Fonts: Heebo & Rubik for crisp Hebrew typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" fetchpriority="high" href="./src/grocery.css" />
+  <!-- Version the Catalog assets that depend on this markup so an older browser cache cannot mix releases. -->
+  <link rel="stylesheet" fetchpriority="high" href="./src/grocery.css?v=catalog-115" />
   <link rel="stylesheet" href="./src/grocery-guides.css" />
   <link rel="stylesheet" href="./src/grocery-connections.css" />
   <link rel="stylesheet" href="./src/grocery-home-screen.css" />
@@ -28,7 +29,7 @@
   <link rel="modulepreload" fetchpriority="low" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js" />
   <link rel="modulepreload" fetchpriority="low" href="./src/grocery-access.js" />
   <link rel="modulepreload" fetchpriority="low" href="./src/grocery-workspaces.js" />
-  <link rel="modulepreload" fetchpriority="low" href="./src/catalog-view.js" />
+  <link rel="modulepreload" fetchpriority="low" href="./src/catalog-view.js?v=catalog-115" />
   <link rel="modulepreload" fetchpriority="low" href="./src/shopping-row.js" />
   <link rel="modulepreload" fetchpriority="low" id="groceryFirestorePreload" data-src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js" />
   <script>
@@ -720,7 +721,7 @@
     import { installAddItemSearch, paintListRole, setCleanupConfirmation } from './src/grocery-list-topbar.js';
     import { configureHomeScreen, invitedWorkspacePayload, homeScreenAuthMessage } from "./src/grocery-home-screen.js";
     import { installGroceryGuides } from "./src/grocery-guides.js";
-    import { installCatalogSpaces } from "./src/catalog-spaces.js";
+    import { installCatalogSpaces } from "./src/catalog-spaces.js?v=catalog-115";
     import { installConnectionManager } from "./src/grocery-connections.js";
     import { createFirebaseClient } from "../shared/firebase-client.js";
     import { buildShoppingListShareText } from "./src/shopping-share.js";
@@ -730,10 +731,10 @@
     import { stepQuantityValue } from "./src/shopping-quantity.js";
     import { cleanDisplayText, normalizeProductName } from "./src/grocery-text.js";
     import { extractCatalogRecords, UNCATEGORIZED_LABEL } from "./src/catalog-records.js";
-    import { ALL_CATEGORIES_VALUE, afterShoppingPaint, createCatalogView } from "./src/catalog-view.js";
+    import { ALL_CATEGORIES_VALUE, afterShoppingPaint, createCatalogView } from "./src/catalog-view.js?v=catalog-115";
     import { createGroceryTheme } from "./src/grocery-theme.js";
     import { createShoppingRow, applyRowVisualState } from "./src/shopping-row.js";
-    import { applyGroceryScreen, installGroceryOverview } from "./src/grocery-overview.js";
+    import { applyGroceryScreen, installGroceryOverview } from "./src/grocery-overview.js?v=catalog-115";
     import { createGroceryAvatar, createHouseholdDirectory, googleAvatarUrl, householdEntries, MAX_HOUSEHOLDS, cloudListKey, readListSharer, remainingFromTotals } from "./src/grocery-households.js";
     import { createShoppingGroups } from "./src/shopping-groups.js";
     import { createGroceryAdminRemoveButton } from "./src/grocery-admin-row.js";
