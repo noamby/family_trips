@@ -1,4 +1,4 @@
-import { matchingNamespace } from '../grocery-access.js';
+import { matchingNamespace } from '../sharing/access.js';
 
 export const WORKSPACES_KEY = 'grocery_workspaces_v1';
 export const LEGACY_CONFIG_KEY = 'grocery_custom_firebase_config';
