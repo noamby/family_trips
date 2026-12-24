@@ -115,11 +115,11 @@ const owner = { uid: 'owner-fixture', email: 'owner@example.test', emailVerified
 const member = { uid: 'member-fixture', email: 'member@example.test', emailVerified: true };
 
 await test('RV app and sharing flow run against isolated browser and service fixtures', { timeout: 60_000 }, async t => {
-  const log = [], documents = new Map([
+  const log = [], blockedGroceryRequests = [], documents = new Map([
     ['grocery_access_members/owner@example.test', { email: owner.email, role: 'owner', authUid: owner.uid }],
     ['grocery_access_members/member@example.test', { email: member.email, role: 'member', access: 'write' }],
   ]);
-  const asset = new Set(['src/itineraries.js','src/rv-cloud.js','src/rv-cloud-lifecycle.js','src/partner-checklists.js','src/side-menu.js','src/install.js','src/celiac-card.js','src/planner-map.js','src/plan-card.js','src/trip-media-cache.js','styles.css']);
+  const asset = new Set(['src/itineraries.js','src/rv-cloud.js','src/trip-family-config.js','src/rv-cloud-lifecycle.js','src/partner-checklists.js','src/side-menu.js','src/install.js','src/celiac-card.js','src/planner-map.js','src/plan-card.js','src/trip-media-cache.js','styles.css']);
   const server = createServer(async (request, response) => {
     try {
       const target = new URL(request.url, 'http://fixture.test');
@@ -138,8 +138,11 @@ await test('RV app and sharing flow run against isolated browser and service fix
       }
       if (request.method !== 'GET') return response.writeHead(404).end();
       if (target.pathname === '/family_trips/RV_August_2027/') return response.writeHead(200,{'Content-Type':'text/html'}).end(await readFile(new URL('../../RV_August_2027/index.html',import.meta.url)));
-      if (target.pathname === '/family_trips/shared/firebase-client.js') return response.writeHead(200, {'Content-Type':'text/javascript'}).end(await readFile(new URL('../../shared/firebase-client.js', import.meta.url)));
-      if (['/family_trips/grocery_management/src/grocery-workspaces.js', '/family_trips/grocery_management/src/grocery-access.js'].includes(target.pathname))
+      if (target.pathname.startsWith('/family_trips/grocery_management/')) {
+        blockedGroceryRequests.push(target.pathname);
+        return response.writeHead(404).end();
+      }
+      if (['/family_trips/shared/firebase-client.js','/family_trips/shared/firebase-workspace-registry.js'].includes(target.pathname))
         return response.writeHead(200, {'Content-Type':'text/javascript'}).end(await readFile(new URL('../../' + target.pathname.slice('/family_trips/'.length), import.meta.url)));
       if (!target.pathname.startsWith(appPath)) return response.writeHead(404).end();
       if (relative === '') return response.writeHead(200, { 'Content-Type': 'text/html' }).end(html);
@@ -430,7 +433,16 @@ await test('RV app and sharing flow run against isolated browser and service fix
         assert.equal(await dialog.evaluate(el=>el.contains(document.activeElement)),true);
         if(name==='planner' && process.env.RV_TEST_SCREENSHOTS) await page.screenshot({path:process.env.RV_TEST_SCREENSHOTS+'/drawer-guest.png',animations:'disabled'});
         if(name==='planner') await page.keyboard.press('Escape');
-        else if(name==='map') await page.mouse.click(2,100);
+        else if(name==='map') {
+          const bounds=await dialog.boundingBox();
+          if (bounds.x>2) await page.mouse.click(2,100);
+          else {
+            // Full-width phone drawer has no clickable backdrop. Tap inside without closing.
+            await page.mouse.click(2,100);
+            assert.equal(await dialog.isVisible(),true);
+            await close.click();
+          }
+        }
         else await close.click();
         await dialog.waitFor({state:'hidden'});
         await page.waitForFunction(()=>document.activeElement?.id==='rv-menu-open' && document.activeElement.getAttribute('aria-expanded')==='false');
@@ -557,6 +569,31 @@ await test('RV app and sharing flow run against isolated browser and service fix
       assert.deepEqual(documents.get('grocery_access_members/member@example.test'), {...converted,rvAccess:false});
       assert.deepEqual(alice.errors,[]); assert.deepEqual(admin.errors,[]);
     } finally { await alice.ctx.close(); await admin.ctx.close(); }
+  });
+
+  await t.test('fresh trip-only setup works with the grocery route unavailable and preserves existing data', async () => {
+    const {ctx,page,errors}=await context({seedConfig:false,width:390});
+    try {
+      await go(page,'short-trip');await plannerTitle(page).waitFor();await menu(page);
+      await config(page);
+      const details=page.locator('#rv-connection-setup'), input=page.locator('#rv-project-config');
+      await input.waitFor();assert.equal(await details.getAttribute('open'),'');
+      await input.fill('{"type":"service_account","private_key":"fixture-only"}');
+      await page.getByRole('button',{name:'Save and connect'}).click();
+      await page.locator('#rv-config-status').getByText('Could not save', {exact:false}).waitFor();
+      assert.equal(await page.evaluate(()=>localStorage.getItem('rv_family_firebase_config_v1')),null);
+      await input.fill(JSON.stringify(sourceConfig));
+      await page.getByRole('button',{name:'Save and connect'}).click();
+      await signIn(page,owner);await ready(page);
+      assert.equal(await page.evaluate(()=>localStorage.getItem('grocery_custom_firebase_config')),null);
+      assert.equal(await page.evaluate(()=>localStorage.getItem('grocery_workspaces_v1')),null);
+      assert.equal(await page.evaluate(()=>localStorage.getItem('rv_cloud_project')),sourceConfig.projectId);
+      assert.equal(await input.inputValue(),'');
+      if(process.env.RV_TEST_SCREENSHOTS){await details.locator('summary').click();await page.locator('#rv-project-config').scrollIntoViewIfNeeded();await page.screenshot({path:process.env.RV_TEST_SCREENSHOTS+'/trip-family-setup.png',animations:'disabled'});}
+      await page.reload();await plannerTitle(page).waitFor();await ready(page);
+      assert.deepEqual(blockedGroceryRequests,[]);
+      assert.deepEqual(errors,[]);
+    } finally { await ctx.close(); }
   });
 
   await t.test('planner and map cards use the same gear key and keep each view’s layout', async () => {
