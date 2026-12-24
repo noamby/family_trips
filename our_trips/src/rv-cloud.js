@@ -1,9 +1,10 @@
 import { createFirebaseClient } from '../../shared/firebase-client.js';
 import { createPartnerChecklists } from './partner-checklists.js';
 import { createTripCloudLifecycle, isRvShareCandidate } from './rv-cloud-lifecycle.js';
-import { LEGACY_CONFIG_KEY, WORKSPACES_KEY, readWorkspaceRegistry } from '../../grocery_management/src/grocery-workspaces.js';
+import { LEGACY_CONFIG_KEY, LEGACY_COLLECTIONS_KEY, WORKSPACES_KEY } from '../../shared/firebase-workspace-registry.js';
+import { TRIP_CONFIG_KEY, findTripProject, saveTripProject, SELECTED_TRIP_PROJECT } from './trip-family-config.js';
 
-const selectedKey = 'rv_cloud_project';
+const selectedKey = SELECTED_TRIP_PROJECT;
 const cloudRoot = 'grocery_access_members';
 const get = id => document.getElementById(id);
 const useFamily = get('rv-use-family');
@@ -11,20 +12,16 @@ const signIn = get('rv-sign-in');
 const disconnectButton = get('rv-disconnect');
 const form = get('rv-share-form');
 const contextLine = get('rv-family-context');
+const setup = get('rv-connection-setup');
+const configForm = get('rv-connection-form');
+const configInput = get('rv-project-config');
+const configStatus = get('rv-config-status');
 const emailInput = get('rv-share-email');
 const shareStatus = get('rv-share-status');
 const statusLine = get('sync-status-msg');
 const cache = new Map();
 let connection, epoch = 0, sdk, ownerEpoch = 0, ownerContext;
 const status = value => { statusLine.textContent = value; };
-
-function groceryConfig(selectedProject) {
-  try {
-    const registry = readWorkspaceRegistry(localStorage);
-    const selected = selectedProject ?? registry.active;
-    return registry.entries.find(entry => entry.config.projectId === selected)?.config ?? null;
-  } catch (_) { return null; }
-}
 
 function setOwner(candidate) {
   if (ownerContext === candidate) return;
@@ -66,7 +63,7 @@ const lifecycle = createTripCloudLifecycle({
       setOwner(null);
       contextLine.textContent = user?.email ? `Project: ${project} · Google: ${user.email}` : `Project: ${project}`;
       signIn.hidden = Boolean(user);
-      if (!user) status('Sign in with the Google account shared in Groceries.');
+      if (!user) status('Sign in with the Google account authorized for this family project.');
       else status('Checking your family membership…');
       next(null);
       if (!user) return;
@@ -144,7 +141,7 @@ async function useProject(config) {
       cache.set(name, client);
     }
     if (client.app.options.apiKey !== config.apiKey || client.app.options.appId !== config.appId) {
-      status('The grocery settings changed. Reload and confirm the project again.');
+      status('The family project settings changed. Reload and confirm the project again.');
       return;
     }
     const auth = client.auth ??= sdk.auth.initializeAuth(client.app, {
@@ -162,10 +159,24 @@ async function useProject(config) {
 }
 
 useFamily.addEventListener('click', () => {
-  const config = groceryConfig();
-  if (!config) { stop('Set up your family Firebase in Groceries first. View only.'); return; }
+  const config = findTripProject(localStorage);
+  if (!config) { stop('Set up a family project first. View only.'); setup.open = true; configInput.focus(); return; }
   localStorage.setItem(selectedKey, config.projectId);
   useProject(config);
+});
+configForm.addEventListener('submit', event => {
+  event.preventDefault();
+  configStatus.textContent = '';
+  try {
+    const config = saveTripProject(localStorage, configInput.value);
+    configInput.value = '';
+    setup.open = false;
+    useFamily.focus();
+    void useProject(config);
+  } catch (_) {
+    configStatus.textContent = 'Could not save this config. Check that it is valid Firebase web app JSON for the existing family project.';
+    configInput.focus();
+  }
 });
 signIn.addEventListener('click', async () => {
   const c = connection;
@@ -201,7 +212,7 @@ form.addEventListener('submit', async event => {
     const original = (await sdk.firestore.getDocFromServer(ref)).data();
     if (current !== ownerEpoch || connection !== c) return;
     if (!isRvShareCandidate(original, email)) {
-      shareStatus.textContent = 'No matching grocery member. Share Groceries first.';
+      shareStatus.textContent = 'This account is not an existing family project member.';
       return;
     }
     await sdk.firestore.updateDoc(ref, { rvAccess: enable });
@@ -217,20 +228,20 @@ form.addEventListener('submit', async event => {
 function restore() {
   const selected = localStorage.getItem(selectedKey);
   if (!selected) return;
-  const config = groceryConfig(selected);
+  const config = findTripProject(localStorage, selected);
   if (config) useProject(config);
-  else stop('The grocery project changed. Confirm the active project to connect.');
+  else stop('The saved family project changed. Confirm the active project to connect.');
 }
 
 window.rvToggleCloudChecklist = checklist.toggle;
 window.addEventListener('offline', () => stop('Offline. Itineraries are view only.'));
 window.addEventListener('online', restore);
 window.addEventListener('storage', event => {
-  if (event.key === selectedKey || event.key === LEGACY_CONFIG_KEY || event.key === WORKSPACES_KEY || event.key === null) {
+  if (event.key === selectedKey || event.key === TRIP_CONFIG_KEY || event.key === LEGACY_CONFIG_KEY || event.key === LEGACY_COLLECTIONS_KEY || event.key === WORKSPACES_KEY || event.key === null) {
     if (!localStorage.getItem(selectedKey)) stop('RV checklist connection is off.');
     else {
       const project = localStorage.getItem(selectedKey);
-      const config = groceryConfig(project);
+      const config = findTripProject(localStorage, project);
       if (!connection || !config || connection.config.projectId !== project || connection.config.apiKey !== config.apiKey || connection.config.appId !== config.appId) restore();
     }
   }
