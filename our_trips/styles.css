@@ -117,6 +117,9 @@
 .rv-share-actions button[hidden], .rv-share-form[hidden] { display: none; }
 .rv-share-actions button:disabled { opacity: .55; cursor: not-allowed; }
 .rv-share-form { border-top: 1px solid #cbd5e1; margin-top: .8rem; padding-top: .8rem; }
-.rv-share-form input { width: 100%; border: 1px solid #94a3b8; border-radius: .45rem; margin-top: .4rem; padding: .45rem; font-size: .85rem; }
+.rv-share-form input, #rv-project-config { width: 100%; border: 1px solid #94a3b8; border-radius: .45rem; margin-top: .4rem; padding: .45rem; font-size: .85rem; }
+#rv-connection-setup summary { cursor: pointer; min-height: 44px; align-content: center; }
+#rv-connection-form { border-top: 0; margin-top: 0; padding-top: .2rem; }
+#rv-project-config { box-sizing: border-box; display: block; resize: vertical; font-family: ui-monospace, monospace; direction: ltr; }
 
 #itinerary-transport:not([hidden])::before { content: " · "; }

@@ -879,18 +879,27 @@
         </div>
         <div id="partner-sync-panel" class="rv-menu-checklist">
                     <h3 class="text-sm font-black text-slate-800 mb-2">Family checklist</h3>
-                    <p id="sync-status-msg" role="status" class="text-sm text-slate-600 mb-3">View only. Connect your grocery Firebase project to save checklists.</p>
+                    <p id="sync-status-msg" role="status" class="text-sm text-slate-600 mb-3">View only. Connect your family Firebase project to save checklists.</p>
                     <p id="rv-family-context" class="text-xs text-slate-600" hidden></p>
                     <div class="rv-share-actions">
-                        <button id="rv-use-family" type="button">Use grocery project</button>
+                        <button id="rv-use-family" type="button">Use family project</button>
                         <button id="rv-sign-in" type="button" hidden>Sign in with Google</button>
                         <button id="rv-disconnect" type="button" hidden>Disconnect RV</button>
                     </div>
-                    <a class="text-blue-700 underline text-xs" href="../grocery_management/">Set up your family project in Groceries</a>
+                    <details id="rv-connection-setup" class="rv-share-form">
+                        <summary class="text-sm font-bold">Set up a family project</summary>
+                        <form id="rv-connection-form" class="rv-share-form">
+                            <label for="rv-project-config" class="text-sm font-bold">Firebase web app config (JSON)</label>
+                            <p id="rv-config-help" class="text-xs text-slate-600">Paste the existing family Firebase web app config from the project owner. It is saved only in this browser. Do not paste a private key or service account file.</p>
+                            <textarea id="rv-project-config" rows="4" maxlength="3000" required spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="rv-config-help"></textarea>
+                            <div class="rv-share-actions"><button type="submit">Save and connect</button></div>
+                            <p id="rv-config-status" role="status" class="text-xs text-slate-600"></p>
+                        </form>
+                    </details>
                     <form id="rv-share-form" class="rv-share-form" hidden>
                         <label for="rv-share-email" class="block text-sm font-bold">Share checklists for all trips</label>
-                        <p class="text-xs text-slate-600">Choose someone already shared in Groceries. They can edit checklists for current and future trips.</p>
-                        <input id="rv-share-email" type="email" required maxlength="254" placeholder="Grocery member’s Google email" autocomplete="off">
+                        <p class="text-xs text-slate-600">Choose an existing member of this family project. They can edit checklists for current and future trips.</p>
+                        <input id="rv-share-email" type="email" required maxlength="254" placeholder="Family member’s Google email" autocomplete="off">
                         <div class="rv-share-actions">
                             <button type="submit" value="grant">Grant all-trip access</button>
                             <button type="submit" value="revoke">Revoke RV access</button>
